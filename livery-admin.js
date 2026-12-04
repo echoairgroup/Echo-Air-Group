@@ -83,6 +83,7 @@
         $("#liveryGithubConnect").hidden = Boolean(githubToken);
         $("#liveryGithubDisconnect").hidden = !githubToken;
         $("#liveryUploadButton").disabled = !githubToken || uploading || !aircraft.length;
+        $("#liveryGithubSync").disabled = !githubToken || uploading || !pendingRelease || !pendingFiles.length;
         renderQueue();
     }
     function refreshAircraftSelect(selectedId) {
