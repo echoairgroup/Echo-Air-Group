@@ -66,7 +66,7 @@
             <h2>Choose your <span>aircraft.</span></h2>
             <p>Browse the Echo Air community repaints currently located. Each download opens the original creator's listing, where you can check aircraft requirements and download the files.</p>
           </div>
-          <div class="livery-total"><strong id="liveryResultCount" aria-live="polite">7 liveries</strong><span>available listings</span></div>
+          <div class="livery-total"><strong id="liveryResultCount" aria-live="polite">Loading…</strong><span>available listings</span></div>
         </div>
 
         <div class="livery-controls">
@@ -74,53 +74,19 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
             <input id="liverySearch" type="search" placeholder="Search aircraft or registration…" autocomplete="off" aria-label="Search liveries">
           </label>
-          <div class="livery-filters" role="group" aria-label="Filter liveries by aircraft family">
-            <button type="button" class="livery-filter active" data-filter="all" aria-pressed="true">All aircraft</button>
-            <button type="button" class="livery-filter" data-filter="airbus" aria-pressed="false">Airbus</button>
-            <button type="button" class="livery-filter" data-filter="boeing" aria-pressed="false">Boeing</button>
-            <button type="button" class="livery-filter" data-filter="embraer" aria-pressed="false">Embraer</button>
-            <button type="button" class="livery-filter" data-filter="regional" aria-pressed="false">Regional</button>
+          <div class="livery-filters" role="group" aria-label="Filter liveries by simulator">
+            <button type="button" class="livery-filter active" data-filter="all" aria-pressed="true">All simulators</button>
+            <button type="button" class="livery-filter" data-filter="msfs2020" aria-pressed="false">MSFS 2020</button>
+            <button type="button" class="livery-filter" data-filter="msfs2024" aria-pressed="false">MSFS 2024</button>
+            <button type="button" class="livery-filter" data-filter="xplane" aria-pressed="false">X-Plane</button>
           </div>
         </div>
 
         <div class="livery-grid" id="liveryGrid">
-          <article class="livery-card" data-family="embraer" data-search="fss flight sim studio embraer e190 e-jets i-aaaa">
-            <div class="livery-card-art art-embraer"><div class="art-label"><span>ECHO AIR GROUP</span><span>6L · CLOVER</span></div><svg viewBox="0 0 620 220" aria-hidden="true"><path d="M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z"/><path d="M249 104 320 22 357 22 331 105M249 112 320 194 357 194 331 112"/></svg><span class="art-type">FLIGHT SIM STUDIO · E-JETS</span></div>
-            <div class="livery-card-body"><div class="livery-card-top"><span class="family-tag">EMBRAER</span><span class="file-size">469.35 MB</span></div><h3>Embraer E190</h3><p class="livery-model">FlightSim Studio E-Jets 190/195</p><div class="registration-list"><span>I-AAAA</span></div><div class="livery-card-bottom"><span class="sim-label">MSFS 2020 · 2024</span><a class="livery-download" href="https://flightsim.to/addon/91984/fss-e190-echo-air-fictional" target="_blank" rel="noopener noreferrer">Download <span aria-hidden="true">↗</span></a></div></div>
-          </article>
-
-          <article class="livery-card" data-family="embraer" data-search="fss flight sim studio embraer e175 e-jets 9h-spa 9h-spb">
-            <div class="livery-card-art art-embraer"><div class="art-label"><span>ECHO AIR GROUP</span><span>6L · CLOVER</span></div><svg viewBox="0 0 620 220" aria-hidden="true"><path d="M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z"/><path d="M249 104 320 22 357 22 331 105M249 112 320 194 357 194 331 112"/></svg><span class="art-type">FLIGHT SIM STUDIO · E-JETS</span></div>
-            <div class="livery-card-body"><div class="livery-card-top"><span class="family-tag">EMBRAER</span><span class="file-size">64.66 MB</span></div><h3>Embraer E175</h3><p class="livery-model">FlightSim Studio E-Jets 175</p><div class="registration-list"><span>9H-SPA</span><span>9H-SPB</span></div><div class="livery-card-bottom"><span class="sim-label">MSFS 2020 · 2024</span><a class="livery-download" href="https://da.flightsim.to/addon/81274/fss-e175-echo-air-group-eco-fictional" target="_blank" rel="noopener noreferrer">Download <span aria-hidden="true">↗</span></a></div></div>
-          </article>
-
-          <article class="livery-card" data-family="airbus" data-search="fenix simulations airbus a319 9h-era 9h-erb">
-            <div class="livery-card-art art-airbus"><div class="art-label"><span>ECHO AIR GROUP</span><span>6L · CLOVER</span></div><svg viewBox="0 0 620 220" aria-hidden="true"><path d="M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z"/><path d="M249 104 320 22 357 22 331 105M249 112 320 194 357 194 331 112"/></svg><span class="art-type">FENIX SIMULATIONS</span></div>
-            <div class="livery-card-body"><div class="livery-card-top"><span class="family-tag">AIRBUS</span><span class="file-size">275.88 MB</span></div><h3>Airbus A319</h3><p class="livery-model">Fenix Simulations A319</p><div class="registration-list"><span>9H-ERA</span><span>9H-ERB</span></div><div class="livery-card-bottom"><span class="sim-label">MSFS 2020 · 2024</span><a class="livery-download" href="https://fr.flightsim.to/addon/81426/fenix-a319-echo-air-fictional" target="_blank" rel="noopener noreferrer">Download <span aria-hidden="true">↗</span></a></div></div>
-          </article>
-
-          <article class="livery-card" data-family="airbus" data-search="latinvfr lvfr airbus a321neo 9h-ama 9h-amb">
-            <div class="livery-card-art art-airbus"><div class="art-label"><span>ECHO AIR GROUP</span><span>6L · CLOVER</span></div><svg viewBox="0 0 620 220" aria-hidden="true"><path d="M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z"/><path d="M249 104 320 22 357 22 331 105M249 112 320 194 357 194 331 112"/></svg><span class="art-type">LATINVFR</span></div>
-            <div class="livery-card-body"><div class="livery-card-top"><span class="family-tag">AIRBUS</span><span class="file-size">22.03 MB</span></div><h3>Airbus A321neo</h3><p class="livery-model">LatinVFR A321neo</p><div class="registration-list"><span>9H-AMA</span><span>9H-AMB</span></div><div class="livery-card-bottom"><span class="sim-label">MSFS</span><a class="livery-download" href="https://fr.flightsim.to/addon/80310/lvfr-a321neo-echo-air-group-eco-fictional" target="_blank" rel="noopener noreferrer">Download <span aria-hidden="true">↗</span></a></div></div>
-          </article>
-
-          <article class="livery-card" data-family="boeing" data-search="pmdg boeing 737-800 9h-lga">
-            <div class="livery-card-art art-boeing"><div class="art-label"><span>ECHO AIR GROUP</span><span>6L · CLOVER</span></div><svg viewBox="0 0 620 220" aria-hidden="true"><path d="M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z"/><path d="M249 104 320 22 357 22 331 105M249 112 320 194 357 194 331 112"/></svg><span class="art-type">PMDG</span></div>
-            <div class="livery-card-body"><div class="livery-card-top"><span class="family-tag">BOEING</span><span class="file-size">129.37 MB</span></div><h3>Boeing 737-800</h3><p class="livery-model">PMDG 737-800 · BW variant</p><div class="registration-list"><span>9H-LGA</span></div><div class="livery-card-bottom"><span class="sim-label">MSFS 2020 · 2024</span><a class="livery-download" href="https://de.flightsim.to/addon/75586/echo-air-boeing-737-800-pmdg-bw-9h-lga-fictional" target="_blank" rel="noopener noreferrer">Download <span aria-hidden="true">↗</span></a></div></div>
-          </article>
-
-          <article class="livery-card" data-family="boeing" data-search="pmdg boeing 737-700 9h-leb">
-            <div class="livery-card-art art-boeing"><div class="art-label"><span>ECHO AIR GROUP</span><span>6L · CLOVER</span></div><svg viewBox="0 0 620 220" aria-hidden="true"><path d="M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z"/><path d="M249 104 320 22 357 22 331 105M249 112 320 194 357 194 331 112"/></svg><span class="art-type">PMDG</span></div>
-            <div class="livery-card-body"><div class="livery-card-top"><span class="family-tag">BOEING</span><span class="file-size">140.67 MB</span></div><h3>Boeing 737-700</h3><p class="livery-model">PMDG 737-700 · BW variant</p><div class="registration-list"><span>9H-LEB</span></div><div class="livery-card-bottom"><span class="sim-label">MSFS 2020 · 2024</span><a class="livery-download" href="https://de.flightsim.to/addon/85364/echo-air-boeing-737-700-pmdg-bw-9h-leb-fictional" target="_blank" rel="noopener noreferrer">Download <span aria-hidden="true">↗</span></a></div></div>
-          </article>
-
-          <article class="livery-card" data-family="regional" data-search="aerosoft bombardier crj700 crj 700 9h-ysa">
-            <div class="livery-card-art art-regional"><div class="art-label"><span>ECHO AIR GROUP</span><span>6L · CLOVER</span></div><svg viewBox="0 0 620 220" aria-hidden="true"><path d="M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z"/><path d="M249 104 320 22 357 22 331 105M249 112 320 194 357 194 331 112"/></svg><span class="art-type">AEROSOFT</span></div>
-            <div class="livery-card-body"><div class="livery-card-top"><span class="family-tag">REGIONAL</span><span class="file-size">23.24 MB</span></div><h3>Bombardier CRJ700</h3><p class="livery-model">Aerosoft CRJ 700</p><div class="registration-list"><span>9H-YSA</span></div><div class="livery-card-bottom"><span class="sim-label">MSFS 2020 · 2024</span><a class="livery-download" href="https://da.flightsim.to/addon/76305/echo-air-bombardier-crj700-9h-ysa-fictional" target="_blank" rel="noopener noreferrer">Download <span aria-hidden="true">↗</span></a></div></div>
-          </article>
+          <div class="livery-loading" id="liveryLoading" role="status">Loading the Echo Air Group livery collection…</div>
         </div>
 
-        <div class="livery-empty" id="liveryEmpty" hidden><strong>No matching liveries found.</strong><span>Try another aircraft name or registration.</span></div>
+        <div class="livery-empty" id="liveryEmpty" hidden><strong>No liveries found.</strong><span>Try another search or simulator filter.</span></div>
       </div>
     </section>
 
@@ -131,7 +97,7 @@
         <a href="manual.html" class="install-link">Open pilot manual <span aria-hidden="true">↗</span></a>
       </div>
     </section>
-    <section class="livery-notice"><div class="container"><p><strong>About these downloads:</strong> The files are hosted by their original community creators on Flightsim.to, not on Echo Air Group's server. Each download link opens the creator's listing in a new tab. Check aircraft requirements and the creator's installation notes before downloading. Liveries removed by their creator are not shown as available.</p></div></section>
+    <section class="livery-notice"><div class="container"><p><strong>About these downloads:</strong> Files published by Echo Air Group are delivered directly from our file storage. The Download button downloads the actual archive or package. Check the aircraft add-on and simulator shown on each livery before installing it.</p></div></section>
   </main>
 
   <footer>
