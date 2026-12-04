@@ -16,6 +16,9 @@
     let githubToken = "";
     let githubAccount = "";
     let storageSummary = { usedBytes: 0, fileCount: 0 };
+    let pendingRelease = null;
+    let pendingFiles = [];
+    let pendingContext = null;
 
     function authHeaders() {
         const token = sessionStorage.getItem(TOKEN_KEY) || "";
@@ -326,8 +329,8 @@
                     release = await githubRequest("/repos/" + GITHUB_REPO + "/releases/tags/" + encodeURIComponent(tag));
                 }
             }
-            if (!release.upload_url || !String(release.upload_url).startsWith("https://uploads.github.com/")) {
-                throw new Error("GitHub did not return a valid release upload endpoint.");
+            if (!release.id || !release.tag_name || !release.html_url) {
+                throw new Error("GitHub did not return a valid release.");
             }
             if (Array.isArray(release.assets) && release.assets.length >= 1000) continue;
             return release;
@@ -335,52 +338,11 @@
         throw new Error("This aircraft and simulator already have too many release files. Contact an EAG administrator.");
     }
 
-    function uniqueAssetName(filename, release) {
-        const clean = String(filename || "livery-file")
-            .replace(/[^a-zA-Z0-9._() -]/g, "_")
-            .replace(/^\.+/, "")
-            .slice(0, 170) || "livery-file";
-        const existing = new Set((release.assets || []).map(asset => String(asset.name || "").toLowerCase()));
-        if (!existing.has(clean.toLowerCase())) return clean;
-        const dot = clean.lastIndexOf(".");
-        const stem = dot > 0 ? clean.slice(0, dot) : clean;
-        const extension = dot > 0 ? clean.slice(dot) : "";
-        return stem.slice(0, 150) + "-" + crypto.randomUUID().slice(0, 8) + extension;
-    }
-
-    function uploadFile(release, file, assetName, onProgress) {
-        return new Promise((resolve, reject) => {
-            const uploadBase = release.upload_url.replace(/\{\?name,label\}$/, "");
-            const url = uploadBase + "?name=" + encodeURIComponent(assetName);
-            const xhr = new XMLHttpRequest();
-            xhr.open("POST", url);
-            xhr.setRequestHeader("Authorization", "Bearer " + githubToken);
-            xhr.setRequestHeader("Accept", "application/vnd.github+json");
-            xhr.setRequestHeader("X-GitHub-Api-Version", "2022-11-28");
-            xhr.setRequestHeader("Content-Type", "application/octet-stream");
-            xhr.upload.addEventListener("progress", event => {
-                if (event.lengthComputable && onProgress) onProgress(Math.round(event.loaded / event.total * 100));
-            });
-            xhr.addEventListener("load", () => {
-                let payload = {};
-                try { payload = xhr.responseText ? JSON.parse(xhr.responseText) : {}; } catch { payload = {}; }
-                if (xhr.status === 201 && payload.id && payload.browser_download_url) resolve(payload);
-                else reject(new Error(payload.message || "GitHub rejected " + file.name + " (HTTP " + xhr.status + ")."));
-            });
-            xhr.addEventListener("error", () => reject(new Error(
-                "The direct GitHub upload connection failed for " + file.name +
-                ". Check your connection and browser access to GitHub's upload service, then retry."
-            )));
-            xhr.addEventListener("abort", () => reject(new Error("Upload cancelled for " + file.name + ".")));
-            xhr.send(file);
-        });
-    }
-
-    async function uploadSelectedFiles(event) {
+    async function prepareReleaseUpload(event) {
         event.preventDefault();
         if (uploading) return;
         clearStatus("#liveryUploadStatus");
-        if (!githubToken) return showStatus("#liveryUploadStatus", "Connect GitHub Releases before uploading.", true);
+        if (!githubToken) return showStatus("#liveryUploadStatus", "Connect GitHub Releases before preparing an upload.", true);
         const files = collectFiles();
         const supported = files.filter(file => allowedFile.test(file.name) && file.size > 0 && file.size <= MAX_FILE_BYTES);
         const skipped = files.length - supported.length;
@@ -389,34 +351,94 @@
         const aircraftItem = aircraft.find(item => String(item.id) === String(aircraftId));
         if (!aircraftItem) return showStatus("#liveryUploadStatus", "Choose a valid aircraft block first.", true);
         if (!supported.length) return showStatus("#liveryUploadStatus", "Choose at least one supported file smaller than 2 GiB.", true);
+        const duplicateNames = supported.map(file => file.name.toLowerCase()).filter((name, index, list) => list.indexOf(name) !== index);
+        if (duplicateNames.length) return showStatus("#liveryUploadStatus", "The selected files contain duplicate filenames. Rename those files first so each release asset has a unique name.", true);
+
         uploading = true;
+        $("#liveryUploadButton").disabled = true;
+        $("#liveryGithubSync").disabled = true;
+        $("#liveryUploadProgressBar").style.width = "0%";
+        try {
+            const release = await getOrCreateRelease(aircraftId, simulator, aircraftItem.name);
+            pendingRelease = release;
+            pendingFiles = supported;
+            pendingContext = {
+                aircraftId,
+                simulator,
+                aircraftName: aircraftItem.name,
+                multiple: supported.length > 1,
+                skipped
+            };
+            const editUrl = "https://github.com/" + GITHUB_REPO + "/releases/edit/" + encodeURIComponent(release.tag_name);
+            const releaseLink = $("#liveryGithubReleaseLink");
+            releaseLink.href = editUrl;
+            releaseLink.hidden = false;
+            $("#liveryGithubSync").disabled = false;
+            showStatus("#liveryUploadStatus",
+                "Release prepared for " + aircraftItem.name + " (" + simulatorLabel(simulator) + "). " +
+                supported.length + " selected file(s) are ready. Open GitHub, add those files, save the release, then return here and import them." +
+                (skipped ? " Skipped " + skipped + " unsupported or over-2-GiB file(s)." : ""));
+        } catch (error) {
+            pendingRelease = null;
+            pendingFiles = [];
+            pendingContext = null;
+            $("#liveryGithubSync").disabled = true;
+            showStatus("#liveryUploadStatus", error.message, true);
+        } finally {
+            uploading = false;
+            renderQueue();
+        }
+    }
+
+    async function syncReleaseAssets() {
+        if (uploading) return;
+        clearStatus("#liveryUploadStatus");
+        if (!githubToken) return showStatus("#liveryUploadStatus", "Reconnect GitHub before importing assets.", true);
+        if (!pendingRelease || !pendingFiles.length || !pendingContext) {
+            return showStatus("#liveryUploadStatus", "Prepare a release and select its files first.", true);
+        }
+
+        uploading = true;
+        $("#liveryGithubSync").disabled = true;
         $("#liveryUploadButton").disabled = true;
         $("#liveryUploadProgressBar").style.width = "0%";
         let completed = 0;
-        const total = supported.length;
+        const existingIds = new Set(liveries.map(item => String(item.external_asset_id || "")));
         try {
-            for (const file of supported) {
-                const label = (completed + 1) + "/" + total + " · " + file.name;
-                showStatus("#liveryUploadStatus", "Preparing GitHub release for " + label);
-                const release = await getOrCreateRelease(aircraftId, simulator, aircraftItem.name);
-                const assetName = uniqueAssetName(file.name, release);
-                showStatus("#liveryUploadStatus", "Uploading " + label + " · 0%");
-                const asset = await uploadFile(release, file, assetName, percent => {
-                    const overall = Math.round(((completed + percent / 100) / total) * 100);
-                    $("#liveryUploadProgressBar").style.width = overall + "%";
-                    showStatus("#liveryUploadStatus", "Uploading " + label + " · " + percent + "%");
-                });
+            const assets = [];
+            for (let page = 1; page <= 10; page += 1) {
+                const batch = await githubRequest(
+                    "/repos/" + GITHUB_REPO + "/releases/" + pendingRelease.id + "/assets?per_page=100&page=" + page
+                );
+                if (!Array.isArray(batch)) throw new Error("GitHub returned an unexpected release asset list.");
+                assets.push(...batch);
+                if (batch.length < 100) break;
+            }
+
+            const remaining = [];
+            for (const file of pendingFiles) {
+                const asset = assets.find(item =>
+                    String(item.name || "") === file.name &&
+                    Number(item.size) === file.size &&
+                    String(item.state || "") === "uploaded" &&
+                    !existingIds.has(String(item.id))
+                );
+                if (!asset) {
+                    remaining.push(file);
+                    continue;
+                }
+
+                const displayName = !pendingContext.multiple && $("#liveryUploadDisplayName").value.trim()
+                    ? $("#liveryUploadDisplayName").value.trim() : filenameTitle(file.name);
+                const registration = !pendingContext.multiple && $("#liveryUploadRegistration").value.trim()
+                    ? $("#liveryUploadRegistration").value.trim() : findRegistration(file.name);
+
                 try {
-                    const multiple = total > 1;
-                    const displayName = !multiple && $("#liveryUploadDisplayName").value.trim()
-                        ? $("#liveryUploadDisplayName").value.trim() : filenameTitle(file.name);
-                    const registration = !multiple && $("#liveryUploadRegistration").value.trim()
-                        ? $("#liveryUploadRegistration").value.trim() : findRegistration(file.name);
                     await request("/admin/liveries", {
                         method: "POST",
                         body: JSON.stringify({
-                            aircraftId,
-                            simulator,
+                            aircraftId: pendingContext.aircraftId,
+                            simulator: pendingContext.simulator,
                             filename: file.name,
                             displayName: displayName || file.name,
                             registration,
@@ -426,29 +448,47 @@
                             sizeBytes: asset.size
                         })
                     });
+                    existingIds.add(String(asset.id));
+                    completed += 1;
+                    $("#liveryUploadProgressBar").style.width = Math.round(completed / pendingFiles.length * 100) + "%";
+                    showStatus("#liveryUploadStatus", "Imported " + completed + "/" + pendingFiles.length + " file(s) into the EAG library.");
                 } catch (error) {
-                    await githubRequest("/repos/" + GITHUB_REPO + "/releases/assets/" + asset.id, { method: "DELETE" }).catch(() => {});
-                    throw error;
+                    remaining.push(file);
+                    showStatus("#liveryUploadStatus", "Could not import " + file.name + ": " + error.message, true);
                 }
-                completed += 1;
-                $("#liveryUploadProgressBar").style.width = Math.round(completed / total * 100) + "%";
             }
-            $("#liveryUploadFiles").value = "";
-            $("#liveryUploadFolder").value = "";
-            $("#liveryUploadDisplayName").value = "";
-            $("#liveryUploadRegistration").value = "";
-            $("#liveryUploadQueue").textContent = "No files selected.";
-            showStatus("#liveryUploadStatus", "Uploaded " + completed + " livery file(s) to GitHub Releases." +
-                (skipped ? " Skipped " + skipped + " unsupported, empty or over-2-GiB file(s)." : ""));
+
+            pendingFiles = remaining;
+            if (!pendingFiles.length) {
+                $("#liveryUploadFiles").value = "";
+                $("#liveryUploadFolder").value = "";
+                $("#liveryUploadDisplayName").value = "";
+                $("#liveryUploadRegistration").value = "";
+                $("#liveryUploadQueue").textContent = "No files selected.";
+                $("#liveryGithubReleaseLink").hidden = true;
+                $("#liveryGithubSync").disabled = true;
+                const skipped = pendingContext.skipped || 0;
+                pendingRelease = null;
+                pendingContext = null;
+                showStatus("#liveryUploadStatus", "Imported " + completed + " livery file(s) successfully." +
+                    (skipped ? " Skipped " + skipped + " unsupported or over-2-GiB file(s)." : ""));
+            } else {
+                const missing = pendingFiles.map(file => file.name).join(", ");
+                $("#liveryGithubSync").disabled = false;
+                showStatus("#liveryUploadStatus",
+                    "Imported " + completed + " file(s). Still waiting for these files on the saved GitHub release: " + missing +
+                    ". Upload them on GitHub, save the release, and retry this button.", true);
+            }
             await loadLibrary();
         } catch (error) {
             showStatus("#liveryUploadStatus", error.message, true);
-            await loadLibrary();
         } finally {
             uploading = false;
             renderQueue();
+            $("#liveryGithubSync").disabled = !pendingRelease || !pendingFiles.length || !githubToken;
         }
     }
+
     function editLivery(item) {
         $("#liveryEditId").value = String(item.id);
         $("#liveryEditName").value = item.display_name || "";
@@ -525,13 +565,17 @@
     window.addEventListener("pagehide", () => {
         githubToken = "";
         githubAccount = "";
+        pendingRelease = null;
+        pendingFiles = [];
+        pendingContext = null;
         const input = $("#liveryGithubToken");
         if (input) input.value = "";
     });
     $("#liveryUploadFiles").addEventListener("change", renderQueue);
     $("#liveryUploadFolder").addEventListener("change", renderQueue);
     $("#liveryUploadAircraft").addEventListener("change", renderQueue);
-    $("#liveryUploadForm").addEventListener("submit", uploadSelectedFiles);
+    $("#liveryUploadForm").addEventListener("submit", prepareReleaseUpload);
+    $("#liveryGithubSync").addEventListener("click", syncReleaseAssets);
     $("#liveryRefreshButton").addEventListener("click", loadLibrary);
     $("#liveryEditCancel").addEventListener("click", () => { $("#liveryEditForm").hidden = true; });
     $("#liveryEditForm").addEventListener("submit", async event => {
