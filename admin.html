@@ -454,7 +454,7 @@
                 </div>
             <section class="admin-view livery-admin-view" data-admin-view="liveries" hidden>
                 <div class="admin-view-header">
-                    <div><h2>Echo Air Group livery library</h2><p>Create aircraft blocks and upload multiple livery files for MSFS 2020, MSFS 2024 and X-Plane. Large files upload directly to object storage.</p></div>
+                    <div><h2>Echo Air Group livery library</h2><p>Create aircraft blocks and upload multiple livery files for MSFS 2020, MSFS 2024 and X-Plane. Files upload directly from this browser to GitHub Releases, not through the EAG API.</p></div>
                     <button class="admin-button secondary" id="liveryRefreshButton" type="button">Refresh library</button>
                 </div>
                 <div class="livery-admin-storage">
@@ -464,12 +464,21 @@
                     </div>
                     <div class="livery-storage-track"><span id="liveryStorageBar"></span></div>
                 </div>
-                <div class="livery-admin-setup" id="liveryStorageSetup" hidden>
-                    <h3>Connect file storage once</h3>
-                    <p>The livery records are ready, but large file uploads need a Cloudflare R2 bucket. Add these environment variables to the <strong>Echo-Air-Group-api</strong> service in Render. Keep the access key and secret private; they are used only by the backend.</p>
-                    <div class="livery-env-list"><code>R2_ACCOUNT_ID</code><code>R2_ACCESS_KEY_ID</code><code>R2_SECRET_ACCESS_KEY</code><code>R2_BUCKET_NAME</code></div>
-                    <p class="admin-help">Create an R2 bucket and an API token with Object Read &amp; Write access to that bucket. In the bucket's CORS settings, allow origin <code>https://echoairgroup.github.io</code>, method <code>PUT</code> and header <code>Content-Type</code>. The library has a 9 GiB safety cap so it stays within the 10 GB monthly free storage allowance when the bucket is otherwise empty.</p>
-                    <a class="admin-button secondary" href="https://developers.cloudflare.com/r2/get-started/" target="_blank" rel="noopener noreferrer">Cloudflare R2 setup guide ↗</a>
+                <div class="livery-admin-setup" id="liveryStorageSetup">
+                    <h3>Connect GitHub Releases</h3>
+                    <p>Create a <strong>fine-grained personal access token</strong> for this repository only. Choose <strong>Contents: Read and write</strong>, and set an expiry date. The token stays in this page's memory, is sent directly from your browser to GitHub, and is never stored by the EAG API.</p>
+                    <div class="admin-field full">
+                        <label for="liveryGithubToken">Fine-grained GitHub token</label>
+                        <input id="liveryGithubToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-describedby="liveryGithubHelp">
+                    </div>
+                    <div class="admin-actions">
+                        <button class="admin-button primary" id="liveryGithubConnect" type="button">Connect GitHub</button>
+                        <button class="admin-button secondary" id="liveryGithubDisconnect" type="button" hidden>Disconnect</button>
+                        <a class="admin-button secondary" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create token ↗</a>
+                    </div>
+                    <p class="admin-help" id="liveryGithubHelp">When creating the token, select only <code>echoairgroup/Echo-Air-Group</code> under repository access and grant <strong>Contents: Read and write</strong>. Do not paste the token into chat or commit it to the repository.</p>
+                    <div id="liveryGithubStatus" class="admin-status" role="status" aria-live="polite"></div>
+                    <p class="admin-help">GitHub Releases has no total release-size or download-bandwidth quota listed, but each individual file must be smaller than 2 GiB. Releases are public so visitors can download the liveries without signing in.</p>
                 </div>
                 <div class="livery-admin-columns">
                     <section class="admin-panel livery-admin-form-panel">
