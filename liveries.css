@@ -80,3 +80,24 @@
 @media(max-width:700px){#eagLiveriesPage .livery-hero{min-height:0;padding:140px 0 25px}.livery-hero-inner{grid-template-columns:1fr;gap:30px}.livery-hero h1{font-size:clamp(44px,12vw,68px)}.livery-hero-copy p{font-size:15px}.livery-hero-mark{min-height:210px;padding:19px}.livery-hero-mark svg{max-height:120px}.livery-hero-footer{margin-top:34px;font-size:7px}.livery-library{padding:65px 0}.livery-heading-row{align-items:flex-start;flex-direction:column;gap:18px}.livery-total{min-width:0}.livery-grid{grid-template-columns:1fr;gap:16px}.livery-install-inner{grid-template-columns:auto minmax(0,1fr);gap:16px;padding:20px}.install-link{grid-column:2}}
 @media(max-width:420px){.livery-controls{padding:11px}.livery-filter{flex:1;padding-inline:8px}.livery-card-body{padding:18px}.livery-card-bottom{align-items:flex-start;flex-direction:column}.livery-download{width:100%;justify-content:center}.livery-install-inner{grid-template-columns:1fr}.install-link{grid-column:1}.livery-hero-footer{flex-direction:column;gap:8px}}
 @media(prefers-reduced-motion:reduce){.livery-card,.livery-hero-button,.livery-download{transition:none}}
+
+/* Live aircraft cards populated by the livery API */
+.livery-loading{grid-column:1/-1;padding:55px 20px;border:1px dashed #cfd9c7;border-radius:15px;background:#fff;color:#778273;text-align:center;font-size:13px}
+.livery-aircraft-tile{min-width:0;overflow:hidden;border:1px solid #e1e7dd;border-radius:17px;background:#fff;box-shadow:0 10px 28px rgba(20,30,15,.055);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.livery-aircraft-tile:hover{transform:translateY(-3px);border-color:#c9dfa7;box-shadow:0 20px 42px rgba(20,30,15,.11)}
+.livery-aircraft-visual{position:relative;display:grid;min-height:180px;place-items:center;overflow:hidden;background:radial-gradient(circle at 80% 20%,rgba(172,227,54,.18),transparent 33%),linear-gradient(145deg,#101710,#263326)}
+.livery-aircraft-visual.image-fallback svg{width:88%;max-height:135px;fill:#ace336;filter:drop-shadow(0 7px 17px rgba(172,227,54,.12))}
+.livery-aircraft-image{width:100%;height:210px;object-fit:cover;display:block}
+.livery-aircraft-visual-label{position:absolute;left:15px;bottom:13px;color:#bdc9b5;font-size:8px;font-weight:900;letter-spacing:.13em}
+.livery-aircraft-body{padding:21px}
+.livery-aircraft-maker{color:#638b1a;font-size:9px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.livery-aircraft-title{margin:8px 0;color:#192016;font-size:23px;line-height:1.2;letter-spacing:-.04em}
+.livery-aircraft-description{margin:0 0 15px;color:#788473;font-size:12px;line-height:1.65}
+.livery-aircraft-files{display:grid;gap:8px;margin-top:16px}
+.livery-download-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #e5ebdf;border-radius:10px;background:#fbfcfa}
+.livery-download-row[hidden]{display:none}
+.livery-download-details{display:grid;min-width:0;gap:4px}
+.livery-download-name{color:#263025;font-size:11px;font-weight:900;overflow-wrap:anywhere}
+.livery-download-meta{color:#879182;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.livery-download-row .livery-download{flex:0 0 auto}
+@media(max-width:500px){.livery-aircraft-body{padding:17px}.livery-download-row{align-items:flex-start;flex-direction:column}.livery-download-row .livery-download{width:100%;justify-content:center}}
