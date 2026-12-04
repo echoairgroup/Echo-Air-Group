@@ -302,7 +302,7 @@
         }
     }
 
-    async function getOrCreateRelease(aircraftId, simulator, aircraftName) {
+    async function getOrCreateRelease(aircraftId, simulator, aircraftName, selectedFiles = []) {
         const baseTag = "eag-livery-" + aircraftId + "-" + simulator;
         for (let sequence = 1; sequence <= 100; sequence += 1) {
             const tag = baseTag + (sequence === 1 ? "" : "-" + sequence);
@@ -333,7 +333,10 @@
             if (!release.id || !release.tag_name || !release.html_url) {
                 throw new Error("GitHub did not return a valid release.");
             }
-            if (Array.isArray(release.assets) && release.assets.length >= 1000) continue;
+            const existingNames = new Set((Array.isArray(release.assets) ? release.assets : [])
+                .map(asset => String(asset.name || "").toLowerCase()));
+            const hasDuplicateName = selectedFiles.some(file => existingNames.has(String(file.name || "").toLowerCase()));
+            if ((Array.isArray(release.assets) && release.assets.length >= 1000) || hasDuplicateName) continue;
             return release;
         }
         throw new Error("This aircraft and simulator already have too many release files. Contact an EAG administrator.");
@@ -360,7 +363,7 @@
         $("#liveryGithubSync").disabled = true;
         $("#liveryUploadProgressBar").style.width = "0%";
         try {
-            const release = await getOrCreateRelease(aircraftId, simulator, aircraftItem.name);
+            const release = await getOrCreateRelease(aircraftId, simulator, aircraftItem.name, supported);
             pendingRelease = release;
             pendingFiles = supported;
             pendingContext = {
