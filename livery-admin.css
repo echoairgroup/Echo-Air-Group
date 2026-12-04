@@ -7,7 +7,11 @@
 .livery-admin-storage-top strong{color:#202a1b;font-size:14px;font-weight:900}
 .livery-admin-storage-top span{margin-top:4px;color:#778372;font-size:11px}
 .livery-storage-pill{display:inline-flex!important;align-items:center;justify-content:center;padding:6px 10px;border:1px solid #dce5d3;border-radius:999px;background:#fff;color:#5a781f!important;font-size:10px!important;font-weight:900!important;white-space:nowrap}
-.livery-storage-track,.livery-upload-progress{height:8px;overflow:hidden;border-radius:999px;background:#e6ecdf}
+.livery-storage-track{display:none}
+.livery-admin-setup .admin-field{max-width:560px;margin:14px 0}
+.livery-admin-setup .admin-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.livery-admin-setup .admin-actions .admin-button{width:auto}
+.livery-upload-progress{height:8px;overflow:hidden;border-radius:999px;background:#e6ecdf}
 .livery-storage-track span,.livery-upload-progress span{display:block;width:0;height:100%;border-radius:inherit;background:#ace336;transition:width .18s ease}
 .livery-admin-setup{padding:20px;border:1px solid #eadcbb;border-radius:14px;background:#fffaf0;color:#625537}
 .livery-admin-setup h3{margin:0 0 8px;color:#423817}
