@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="site-shell.css">
     <link rel="stylesheet" href="admin-panel.css">
     <link rel="stylesheet" href="platform-admin.css">
+    <link rel="stylesheet" href="livery-admin.css">
     
     
     
@@ -139,6 +140,7 @@
                 <button class="admin-tab" type="button" data-admin-tab="operations">Pilot activity</button>
                 <button class="admin-tab" type="button" data-admin-tab="routes">Route network</button>
                 <button class="admin-tab" type="button" data-admin-tab="fleet">Fleet intelligence</button>
+                <button class="admin-tab" type="button" data-admin-tab="liveries">Livery library</button>
                 <button class="admin-tab" type="button" data-admin-tab="system">System monitoring</button>
                 <button class="admin-tab" type="button" data-admin-tab="roles">Admin roles</button>
                 <button class="admin-tab" type="button" data-admin-tab="audit">Audit log</button>
@@ -450,6 +452,84 @@
                         <button class="admin-button primary" type="submit">Create Academy course</button>
                     </form>
                 </div>
+            <section class="admin-view livery-admin-view" data-admin-view="liveries" hidden>
+                <div class="admin-view-header">
+                    <div><h2>Echo Air Group livery library</h2><p>Create aircraft blocks and upload multiple livery files for MSFS 2020, MSFS 2024 and X-Plane. Large files upload directly to object storage.</p></div>
+                    <button class="admin-button secondary" id="liveryRefreshButton" type="button">Refresh library</button>
+                </div>
+                <div class="livery-admin-storage">
+                    <div class="livery-admin-storage-top">
+                        <div><strong id="liveryStorageTitle">Checking file storage…</strong><span id="liveryStorageDetail">Storage usage will appear here.</span></div>
+                        <span class="livery-storage-pill" id="liveryStorageState">Checking</span>
+                    </div>
+                    <div class="livery-storage-track"><span id="liveryStorageBar"></span></div>
+                </div>
+                <div class="livery-admin-setup" id="liveryStorageSetup" hidden>
+                    <h3>Connect file storage once</h3>
+                    <p>The livery records are ready, but large file uploads need a Cloudflare R2 bucket. Add these environment variables to the <strong>Echo-Air-Group-api</strong> service in Render. Keep the access key and secret private; they are used only by the backend.</p>
+                    <div class="livery-env-list"><code>R2_ACCOUNT_ID</code><code>R2_ACCESS_KEY_ID</code><code>R2_SECRET_ACCESS_KEY</code><code>R2_BUCKET_NAME</code></div>
+                    <p class="admin-help">Create an R2 bucket and an API token with Object Read &amp; Write access to that bucket. In the bucket's CORS settings, allow origin <code>https://echoairgroup.github.io</code>, method <code>PUT</code> and header <code>Content-Type</code>. The library has a 9 GiB safety cap so it stays within the 10 GB monthly free storage allowance when the bucket is otherwise empty.</p>
+                    <a class="admin-button secondary" href="https://developers.cloudflare.com/r2/get-started/" target="_blank" rel="noopener noreferrer">Cloudflare R2 setup guide ↗</a>
+                </div>
+                <div class="livery-admin-columns">
+                    <section class="admin-panel livery-admin-form-panel">
+                        <h3 id="liveryAircraftFormTitle">Add an aircraft block</h3>
+                        <p class="admin-help">Each block appears as a group on the public Liveries page. You can add several simulator variants to the same aircraft.</p>
+                        <form id="liveryAircraftForm" class="admin-form">
+                            <input id="liveryAircraftId" type="hidden">
+                            <div class="admin-fields">
+                                <div class="admin-field"><label for="liveryAircraftName">Aircraft name *</label><input id="liveryAircraftName" maxlength="120" required placeholder="Airbus A320neo"></div>
+                                <div class="admin-field"><label for="liveryAircraftManufacturer">Manufacturer</label><input id="liveryAircraftManufacturer" maxlength="60" placeholder="Airbus"></div>
+                                <div class="admin-field full"><label for="liveryAircraftAddon">Aircraft add-on / developer</label><input id="liveryAircraftAddon" maxlength="120" placeholder="Fenix, iniBuilds, ToLiss…"></div>
+                                <div class="admin-field full"><label for="liveryAircraftImage">Aircraft image URL (optional)</label><input id="liveryAircraftImage" type="url" maxlength="500" placeholder="https://…"></div>
+                                <div class="admin-field"><label for="liveryAircraftSort">Display order</label><input id="liveryAircraftSort" type="number" step="1" value="0"></div>
+                                <div class="admin-field full"><label for="liveryAircraftDescription">Description</label><textarea id="liveryAircraftDescription" maxlength="1000" rows="3" placeholder="Aircraft notes or compatibility details…"></textarea></div>
+                            </div>
+                            <label class="admin-check"><input id="liveryAircraftPublished" type="checkbox" checked> Publish this aircraft block on the public page</label>
+                            <div id="liveryAircraftStatus" class="admin-status" role="status" aria-live="polite"></div>
+                            <div class="admin-actions"><button class="admin-button primary" id="liveryAircraftSaveButton" type="submit">Add aircraft block</button><button class="admin-button secondary" id="liveryAircraftCancelEdit" type="button" hidden>Cancel edit</button></div>
+                        </form>
+                    </section>
+                    <section class="admin-panel livery-admin-form-panel">
+                        <h3>Upload livery files</h3>
+                        <p class="admin-help">Select multiple files at once, or choose a complete folder. Uploads are sent directly to Cloudflare, not through the Render API.</p>
+                        <form id="liveryUploadForm" class="admin-form">
+                            <div class="admin-field"><label for="liveryUploadAircraft">Aircraft block *</label><select id="liveryUploadAircraft" required><option value="">Create an aircraft block first</option></select></div>
+                            <div class="admin-field"><label for="liveryUploadSimulator">Simulator *</label><select id="liveryUploadSimulator" required><option value="msfs2020">Microsoft Flight Simulator 2020</option><option value="msfs2024">Microsoft Flight Simulator 2024</option><option value="xplane">X-Plane</option></select></div>
+                            <div class="admin-field"><label for="liveryUploadFiles">Choose multiple files</label><input id="liveryUploadFiles" type="file" multiple accept=".zip,.7z,.rar,.ptp,.tar,.tgz,.gz,.livery,.acf,.dds,.png,.jpg,.jpeg"></div>
+                            <div class="admin-field"><label for="liveryUploadFolder">Or choose a whole folder</label><input id="liveryUploadFolder" type="file" webkitdirectory multiple></div>
+                            <div class="admin-fields">
+                                <div class="admin-field"><label for="liveryUploadDisplayName">Livery name (single file only)</label><input id="liveryUploadDisplayName" maxlength="120" placeholder="Leave empty to use filename"></div>
+                                <div class="admin-field"><label for="liveryUploadRegistration">Registration (single file only)</label><input id="liveryUploadRegistration" maxlength="40" placeholder="e.g. 9H-ABC"></div>
+                            </div>
+                            <div class="livery-upload-queue" id="liveryUploadQueue">No files selected.</div>
+                            <div class="livery-upload-progress"><span id="liveryUploadProgressBar"></span></div>
+                            <div id="liveryUploadStatus" class="admin-status" role="status" aria-live="polite"></div>
+                            <button class="admin-button primary" id="liveryUploadButton" type="submit">Upload selected liveries</button>
+                        </form>
+                    </section>
+                </div>
+                <section class="admin-panel livery-admin-manage">
+                    <div class="admin-view-header"><div><h3>Aircraft blocks</h3><p>Edit aircraft details or remove an empty block. Remove its livery files first before deleting an aircraft.</p></div></div>
+                    <div id="liveryAircraftAdminList" class="livery-admin-aircraft-list"><div class="admin-empty">Loading aircraft…</div></div>
+                </section>
+                <section class="admin-panel livery-admin-manage">
+                    <div class="admin-view-header"><div><h3>Uploaded livery files</h3><p>Change visibility or metadata, or remove a file from both the library and object storage.</p></div><span id="liveryFileAdminCount" class="livery-storage-pill">0 files</span></div>
+                    <form id="liveryEditForm" class="livery-edit-form" hidden>
+                        <input id="liveryEditId" type="hidden">
+                        <div class="admin-fields">
+                            <div class="admin-field"><label for="liveryEditName">Livery name</label><input id="liveryEditName" maxlength="120" required></div>
+                            <div class="admin-field"><label for="liveryEditRegistration">Registration</label><input id="liveryEditRegistration" maxlength="40"></div>
+                            <div class="admin-field"><label for="liveryEditSimulator">Simulator</label><select id="liveryEditSimulator"><option value="msfs2020">MSFS 2020</option><option value="msfs2024">MSFS 2024</option><option value="xplane">X-Plane</option></select></div>
+                            <div class="admin-field"><label for="liveryEditDescription">Description</label><input id="liveryEditDescription" maxlength="1000"></div>
+                        </div>
+                        <label class="admin-check"><input id="liveryEditPublished" type="checkbox"> Public download enabled</label>
+                        <div id="liveryEditStatus" class="admin-status" role="status" aria-live="polite"></div>
+                        <div class="admin-actions"><button class="admin-button primary" type="submit">Save livery changes</button><button class="admin-button secondary" id="liveryEditCancel" type="button">Cancel</button></div>
+                    </form>
+                    <div id="liveryFileAdminList" class="livery-admin-file-list"><div class="admin-empty">Loading livery files…</div></div>
+                </section>
+            </section>
             </section>
         </section>
     </div>
@@ -548,6 +628,7 @@
 <script src="site-shell.js?v=20261104-webcontrol"></script>
 <script src="site-content.js"></script>
 <script src="admin-panel.js"></script>
+<script src="livery-admin.js"></script>
 <script src="platform-admin.js"></script>
 </body>
 </html>
