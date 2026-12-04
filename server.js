@@ -297,6 +297,52 @@ async function initializeDatabase() {
 
     // WEBSITE CONTENT TABLES
     await query("CREATE TABLE IF NOT EXISTS site_items (id SERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT 'announcement', target_page TEXT NOT NULL DEFAULT 'all', link_url TEXT, image_data BYTEA, image_mime TEXT, image_url TEXT, published BOOLEAN NOT NULL DEFAULT TRUE, created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    await query(`
+        CREATE TABLE IF NOT EXISTS livery_aircraft (
+            id BIGSERIAL PRIMARY KEY,
+            name TEXT NOT NULL,
+            manufacturer TEXT NOT NULL DEFAULT '',
+            addon_name TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            image_url TEXT,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            published BOOLEAN NOT NULL DEFAULT TRUE,
+            created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+    await query(`
+        CREATE TABLE IF NOT EXISTS livery_files (
+            id BIGSERIAL PRIMARY KEY,
+            aircraft_id BIGINT NOT NULL REFERENCES livery_aircraft(id) ON DELETE CASCADE,
+            display_name TEXT NOT NULL,
+            registration TEXT NOT NULL DEFAULT '',
+            simulator TEXT NOT NULL CHECK (simulator IN ('msfs2020', 'msfs2024', 'xplane')),
+            filename TEXT NOT NULL,
+            storage_key TEXT NOT NULL UNIQUE,
+            size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
+            mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+            description TEXT NOT NULL DEFAULT '',
+            published BOOLEAN NOT NULL DEFAULT TRUE,
+            created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+    await query(`
+        CREATE TABLE IF NOT EXISTS livery_upload_reservations (
+            storage_key TEXT PRIMARY KEY,
+            filename TEXT NOT NULL,
+            size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
+            created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+    await query("CREATE INDEX IF NOT EXISTS livery_aircraft_public_idx ON livery_aircraft (published, sort_order, name)");
+    await query("CREATE INDEX IF NOT EXISTS livery_files_aircraft_simulator_idx ON livery_files (aircraft_id, simulator, published)");
+    await query("CREATE INDEX IF NOT EXISTS livery_files_public_idx ON livery_files (published, created_at DESC)");
+
     await query("CREATE TABLE IF NOT EXISTS site_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     await query(
         "INSERT INTO site_settings (setting_key, setting_value) VALUES ('discord_invite', $1) ON CONFLICT (setting_key) DO NOTHING",
@@ -5959,6 +6005,511 @@ app.delete("/api/admin/applications/:id", authenticateAdmin, async (req, res) =>
         console.error("Admin application delete error:", error);
         return res.status(error.statusCode || 500).json({
             error: error.statusCode ? error.message : "Unable to delete the application."
+        });
+    }
+});
+
+// ============================================================
+// LIVERY LIBRARY — R2 object storage + Neon metadata
+// ============================================================
+
+const LIVERY_STORAGE_LIMIT_BYTES = 9 * 1024 * 1024 * 1024;
+const LIVERY_MAX_FILE_BYTES = 5 * 1024 * 1024 * 1024;
+const LIVERY_ALLOWED_EXTENSIONS = /\.(?:zip|7z|rar|ptp|tar|tgz|gz|livery|acf|dds|png|jpe?g)$/i;
+const LIVERY_SIMULATORS = new Set(["msfs2020", "msfs2024", "xplane"]);
+
+function getR2Config() {
+    const accountId = String(process.env.R2_ACCOUNT_ID || "").trim();
+    const accessKeyId = String(process.env.R2_ACCESS_KEY_ID || "").trim();
+    const secretAccessKey = String(process.env.R2_SECRET_ACCESS_KEY || "").trim();
+    const bucket = String(process.env.R2_BUCKET_NAME || "").trim();
+
+    if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null;
+    return {
+        accessKeyId,
+        secretAccessKey,
+        bucket,
+        host: accountId + ".r2.cloudflarestorage.com",
+        endpoint: "https://" + accountId + ".r2.cloudflarestorage.com"
+    };
+}
+
+function awsEncode(value) {
+    return encodeURIComponent(String(value)).replace(/[!'()*]/g, character =>
+        "%" + character.charCodeAt(0).toString(16).toUpperCase()
+    );
+}
+
+function r2Hmac(key, value, encoding) {
+    return crypto.createHmac("sha256", key).update(value, "utf8").digest(encoding);
+}
+
+function createR2PresignedUrl(method, storageKey, expiresSeconds = 900, extraQuery = {}) {
+    const config = getR2Config();
+    if (!config) {
+        const error = new Error("Livery file storage is not configured yet.");
+        error.statusCode = 503;
+        throw error;
+    }
+
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+    const dateStamp = amzDate.slice(0, 8);
+    const credentialScope = dateStamp + "/auto/s3/aws4_request";
+    const canonicalUri = "/" + awsEncode(config.bucket) + "/" +
+        String(storageKey).split("/").map(awsEncode).join("/");
+
+    const queryParameters = {
+        "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+        "X-Amz-Credential": config.accessKeyId + "/" + credentialScope,
+        "X-Amz-Date": amzDate,
+        "X-Amz-Expires": String(expiresSeconds),
+        "X-Amz-SignedHeaders": "host",
+        ...extraQuery
+    };
+    const canonicalQuery = Object.keys(queryParameters)
+        .sort()
+        .map(key => awsEncode(key) + "=" + awsEncode(queryParameters[key]))
+        .join("&");
+
+    const canonicalHeaders = "host:" + config.host + "\n";
+    const canonicalRequest = [
+        method.toUpperCase(),
+        canonicalUri,
+        canonicalQuery,
+        canonicalHeaders,
+        "host",
+        "UNSIGNED-PAYLOAD"
+    ].join("\n");
+    const stringToSign = [
+        "AWS4-HMAC-SHA256",
+        amzDate,
+        credentialScope,
+        crypto.createHash("sha256").update(canonicalRequest, "utf8").digest("hex")
+    ].join("\n");
+
+    const dateKey = r2Hmac("AWS4" + config.secretAccessKey, dateStamp);
+    const regionKey = r2Hmac(dateKey, "auto");
+    const serviceKey = r2Hmac(regionKey, "s3");
+    const signingKey = r2Hmac(serviceKey, "aws4_request");
+    const signature = r2Hmac(signingKey, stringToSign, "hex");
+
+    return config.endpoint + canonicalUri + "?" + canonicalQuery + "&X-Amz-Signature=" + signature;
+}
+
+function sanitizeLiveryFilename(value) {
+    const basename = String(value || "").replace(/\\/g, "/").split("/").pop();
+    const cleaned = basename
+        .replace(/[\u0000-\u001f\u007f]/g, "")
+        .replace(/[^a-zA-Z0-9._() -]/g, "_")
+        .trim()
+        .replace(/^\.+/, "")
+        .slice(0, 180);
+    if (!cleaned || !LIVERY_ALLOWED_EXTENSIONS.test(cleaned)) {
+        const error = new Error("Use a supported livery archive or texture file (ZIP, 7Z, RAR, PTP, TAR, DDS, PNG or JPG).");
+        error.statusCode = 400;
+        throw error;
+    }
+    return cleaned;
+}
+
+function validateLiveryText(value, field, maxLength, required = false) {
+    const text = String(value || "").replace(/\u0000/g, "").trim();
+    if (required && !text) {
+        const error = new Error(field + " is required.");
+        error.statusCode = 400;
+        throw error;
+    }
+    if (text.length > maxLength) {
+        const error = new Error(field + " must be " + maxLength + " characters or fewer.");
+        error.statusCode = 400;
+        throw error;
+    }
+    return text;
+}
+
+function validateLiveryImageUrl(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return null;
+    let url;
+    try {
+        url = new URL(raw);
+    } catch {
+        const error = new Error("Aircraft image URL must be a valid HTTPS URL.");
+        error.statusCode = 400;
+        throw error;
+    }
+    if (url.protocol !== "https:") {
+        const error = new Error("Aircraft image URL must use HTTPS.");
+        error.statusCode = 400;
+        throw error;
+    }
+    return url.toString();
+}
+
+function liveryStorageLimitInfo(usedBytes) {
+    const used = Math.max(0, Number(usedBytes || 0));
+    return {
+        usedBytes: used,
+        limitBytes: LIVERY_STORAGE_LIMIT_BYTES,
+        remainingBytes: Math.max(0, LIVERY_STORAGE_LIMIT_BYTES - used),
+        usedPercent: Math.min(100, Math.round((used / LIVERY_STORAGE_LIMIT_BYTES) * 1000) / 10)
+    };
+}
+
+async function getLiveryStorageUsage() {
+    const result = await query(
+        "SELECT " +
+        "COALESCE((SELECT SUM(size_bytes) FROM livery_files), 0)::BIGINT + " +
+        "COALESCE((SELECT SUM(size_bytes) FROM livery_upload_reservations), 0)::BIGINT AS used_bytes"
+    );
+    return liveryStorageLimitInfo(result.rows[0] && result.rows[0].used_bytes);
+}
+
+async function deleteR2Object(storageKey) {
+    const url = createR2PresignedUrl("DELETE", storageKey, 120);
+    const response = await fetch(url, { method: "DELETE" });
+    if (!response.ok && response.status !== 404) {
+        throw new Error("Cloud storage did not confirm file deletion (HTTP " + response.status + ").");
+    }
+}
+
+async function getR2ObjectSize(storageKey) {
+    const url = createR2PresignedUrl("HEAD", storageKey, 120);
+    const response = await fetch(url, { method: "HEAD" });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Unable to verify the uploaded file in cloud storage.");
+    const size = Number(response.headers.get("content-length"));
+    return Number.isSafeInteger(size) && size > 0 ? size : null;
+}
+
+function liveryDownloadUrl(storageKey, filename) {
+    const safeFallback = String(filename || "livery-download")
+        .replace(/[^a-zA-Z0-9._ -]/g, "_")
+        .replace(/["\\]/g, "_");
+    const disposition = "attachment; filename=\"" + safeFallback + "\"; filename*=UTF-8''" + awsEncode(filename || "livery-download");
+    return createR2PresignedUrl("GET", storageKey, 300, {
+        "response-content-disposition": disposition,
+        "response-content-type": "application/octet-stream"
+    });
+}
+
+// Public catalogue. Only published aircraft and files are returned.
+app.get("/api/liveries", async (req, res) => {
+    try {
+        const [aircraft, files] = await Promise.all([
+            query(
+                "SELECT id, name, manufacturer, addon_name, description, image_url, sort_order " +
+                "FROM livery_aircraft WHERE published = TRUE ORDER BY sort_order ASC, name ASC, id ASC"
+            ),
+            query(
+                "SELECT f.id, f.aircraft_id, f.display_name, f.registration, f.simulator, f.filename, " +
+                "f.size_bytes, f.description, f.created_at " +
+                "FROM livery_files f INNER JOIN livery_aircraft a ON a.id = f.aircraft_id " +
+                "WHERE f.published = TRUE AND a.published = TRUE " +
+                "ORDER BY f.created_at DESC, f.id DESC"
+            )
+        ]);
+        res.set("Cache-Control", "no-store");
+        return res.json({ aircraft: aircraft.rows, liveries: files.rows });
+    } catch (error) {
+        console.error("Public livery catalogue error:", error);
+        return res.status(500).json({ error: "Unable to load the livery library." });
+    }
+});
+
+// The actual file is served by R2. The short-lived URL is signed on the server
+// so no storage credentials or public bucket access are exposed to visitors.
+app.get("/api/liveries/:id/download", async (req, res) => {
+    try {
+        const id = Number.parseInt(req.params.id, 10);
+        if (!Number.isSafeInteger(id) || id < 1) return res.status(400).send("Invalid livery ID.");
+        const result = await query(
+            "SELECT f.storage_key, f.filename FROM livery_files f " +
+            "INNER JOIN livery_aircraft a ON a.id = f.aircraft_id " +
+            "WHERE f.id = $1 AND f.published = TRUE AND a.published = TRUE",
+            [id]
+        );
+        const file = result.rows[0];
+        if (!file) return res.status(404).send("Livery not found.");
+        const url = liveryDownloadUrl(file.storage_key, file.filename);
+        return res.redirect(302, url);
+    } catch (error) {
+        console.error("Livery download error:", error);
+        return res.status(error.statusCode || 500).send(
+            error.statusCode === 503 ? "Livery downloads are not configured yet." : "Unable to prepare the livery download."
+        );
+    }
+});
+
+// Admin overview includes metadata only, never bucket credentials.
+app.get("/api/admin/liveries", authenticateAdmin, async (req, res) => {
+    try {
+        const [aircraft, files, usage] = await Promise.all([
+            query(
+                "SELECT id, name, manufacturer, addon_name, description, image_url, sort_order, published, created_at, updated_at " +
+                "FROM livery_aircraft ORDER BY sort_order ASC, name ASC, id ASC"
+            ),
+            query(
+                "SELECT f.id, f.aircraft_id, f.display_name, f.registration, f.simulator, f.filename, " +
+                "f.size_bytes, f.description, f.published, f.created_at, f.updated_at " +
+                "FROM livery_files f ORDER BY f.created_at DESC, f.id DESC"
+            ),
+            getLiveryStorageUsage()
+        ]);
+        return res.json({
+            storageConfigured: Boolean(getR2Config()),
+            storage: usage,
+            storageLimitGiB: 9,
+            aircraft: aircraft.rows,
+            liveries: files.rows
+        });
+    } catch (error) {
+        console.error("Admin livery catalogue error:", error);
+        return res.status(500).json({ error: "Unable to load livery management." });
+    }
+});
+
+// Create or update an aircraft tile in the public library.
+app.post("/api/admin/livery-aircraft", authenticateAdmin, async (req, res) => {
+    try {
+        const name = validateLiveryText(req.body && req.body.name, "Aircraft name", 120, true);
+        const manufacturer = validateLiveryText(req.body && req.body.manufacturer, "Manufacturer", 60);
+        const addonName = validateLiveryText(req.body && req.body.addonName, "Aircraft add-on", 120);
+        const description = validateLiveryText(req.body && req.body.description, "Description", 1000);
+        const imageUrl = validateLiveryImageUrl(req.body && req.body.imageUrl);
+        const sortOrder = Number.parseInt(req.body && req.body.sortOrder, 10);
+        const published = !(req.body && req.body.published === false);
+        const result = await query(
+            "INSERT INTO livery_aircraft (name, manufacturer, addon_name, description, image_url, sort_order, published, created_by) " +
+            "VALUES ($1, $2, $3, $4, $5, $6, $7, $8) " +
+            "RETURNING id, name, manufacturer, addon_name, description, image_url, sort_order, published",
+            [name, manufacturer, addonName, description, imageUrl, Number.isInteger(sortOrder) ? sortOrder : 0, published, req.user.id]
+        );
+        return res.status(201).json({ aircraft: result.rows[0] });
+    } catch (error) {
+        console.error("Create livery aircraft error:", error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : "Unable to create the aircraft tile."
+        });
+    }
+});
+
+app.patch("/api/admin/livery-aircraft/:id", authenticateAdmin, async (req, res) => {
+    try {
+        const id = Number.parseInt(req.params.id, 10);
+        if (!Number.isSafeInteger(id) || id < 1) throw siteInputError("Invalid aircraft ID.");
+        const name = validateLiveryText(req.body && req.body.name, "Aircraft name", 120, true);
+        const manufacturer = validateLiveryText(req.body && req.body.manufacturer, "Manufacturer", 60);
+        const addonName = validateLiveryText(req.body && req.body.addonName, "Aircraft add-on", 120);
+        const description = validateLiveryText(req.body && req.body.description, "Description", 1000);
+        const imageUrl = validateLiveryImageUrl(req.body && req.body.imageUrl);
+        const sortOrder = Number.parseInt(req.body && req.body.sortOrder, 10);
+        const published = !(req.body && req.body.published === false);
+        const result = await query(
+            "UPDATE livery_aircraft SET name = $1, manufacturer = $2, addon_name = $3, description = $4, " +
+            "image_url = $5, sort_order = $6, published = $7, updated_at = CURRENT_TIMESTAMP " +
+            "WHERE id = $8 RETURNING id, name, manufacturer, addon_name, description, image_url, sort_order, published",
+            [name, manufacturer, addonName, description, imageUrl, Number.isInteger(sortOrder) ? sortOrder : 0, published, id]
+        );
+        if (!result.rows.length) return res.status(404).json({ error: "Aircraft tile not found." });
+        return res.json({ aircraft: result.rows[0] });
+    } catch (error) {
+        console.error("Update livery aircraft error:", error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : "Unable to update the aircraft tile."
+        });
+    }
+});
+
+app.delete("/api/admin/livery-aircraft/:id", authenticateAdmin, async (req, res) => {
+    try {
+        const id = Number.parseInt(req.params.id, 10);
+        if (!Number.isSafeInteger(id) || id < 1) throw siteInputError("Invalid aircraft ID.");
+        const count = await query("SELECT COUNT(*)::INTEGER AS count FROM livery_files WHERE aircraft_id = $1", [id]);
+        if (Number(count.rows[0] && count.rows[0].count || 0) > 0) {
+            return res.status(409).json({ error: "Delete or move this aircraft's livery files before deleting the aircraft tile." });
+        }
+        const result = await query("DELETE FROM livery_aircraft WHERE id = $1 RETURNING id", [id]);
+        if (!result.rows.length) return res.status(404).json({ error: "Aircraft tile not found." });
+        return res.json({ deleted: true, id });
+    } catch (error) {
+        console.error("Delete livery aircraft error:", error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : "Unable to delete the aircraft tile."
+        });
+    }
+});
+
+// Reserve free-tier storage and issue a short-lived, single-object upload URL.
+// The browser sends the file directly to R2, so Render never buffers multi-GB uploads.
+app.post("/api/admin/liveries/upload-url", authenticateAdmin, async (req, res) => {
+    let storageKey = "";
+    try {
+        if (!getR2Config()) {
+            return res.status(503).json({
+                error: "Cloud storage is not configured. Add the four R2 environment variables to the Echo Air Group API on Render."
+            });
+        }
+        const filename = sanitizeLiveryFilename(req.body && req.body.filename);
+        const sizeBytes = Number(req.body && req.body.sizeBytes);
+        if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > LIVERY_MAX_FILE_BYTES) {
+            return res.status(413).json({ error: "Each file must be smaller than 5 GiB." });
+        }
+
+        const keyDirectory = new Date().toISOString().slice(0, 7);
+        storageKey = "liveries/" + keyDirectory + "/" + crypto.randomUUID() + "/" + filename;
+        const uploadUrl = createR2PresignedUrl("PUT", storageKey, 900);
+
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+            await client.query("SELECT pg_advisory_xact_lock(hashtext('echo-air-group-livery-storage'))");
+            await client.query(
+                "DELETE FROM livery_upload_reservations WHERE created_at < CURRENT_TIMESTAMP - INTERVAL '24 hours'"
+            );
+            const usage = await client.query(
+                "SELECT " +
+                "COALESCE((SELECT SUM(size_bytes) FROM livery_files), 0)::BIGINT + " +
+                "COALESCE((SELECT SUM(size_bytes) FROM livery_upload_reservations), 0)::BIGINT AS used_bytes"
+            );
+            const usedBytes = Number(usage.rows[0] && usage.rows[0].used_bytes || 0);
+            if (usedBytes + sizeBytes > LIVERY_STORAGE_LIMIT_BYTES) {
+                await client.query("ROLLBACK");
+                return res.status(413).json({
+                    error: "The 9 GiB library safety limit would be exceeded. Remove unused files before uploading more.",
+                    storage: liveryStorageLimitInfo(usedBytes)
+                });
+            }
+            await client.query(
+                "INSERT INTO livery_upload_reservations (storage_key, filename, size_bytes, created_by) VALUES ($1, $2, $3, $4)",
+                [storageKey, filename, sizeBytes, req.user.id]
+            );
+            await client.query("COMMIT");
+        } catch (error) {
+            await client.query("ROLLBACK").catch(() => {});
+            throw error;
+        } finally {
+            client.release();
+        }
+
+        return res.status(201).json({
+            storageKey,
+            filename,
+            uploadUrl,
+            method: "PUT",
+            expiresIn: 900,
+            sizeBytes
+        });
+    } catch (error) {
+        console.error("Create livery upload URL error:", error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : "Unable to prepare this upload."
+        });
+    }
+});
+
+app.post("/api/admin/liveries", authenticateAdmin, async (req, res) => {
+    try {
+        const aircraftId = Number.parseInt(req.body && req.body.aircraftId, 10);
+        if (!Number.isSafeInteger(aircraftId) || aircraftId < 1) throw siteInputError("Choose an aircraft tile.");
+        const displayName = validateLiveryText(req.body && req.body.displayName, "Livery name", 120, true);
+        const registration = validateLiveryText(req.body && req.body.registration, "Registration", 40);
+        const simulator = String(req.body && req.body.simulator || "").trim().toLowerCase();
+        if (!LIVERY_SIMULATORS.has(simulator)) throw siteInputError("Choose MSFS 2020, MSFS 2024 or X-Plane.");
+        const description = validateLiveryText(req.body && req.body.description, "Description", 1000);
+        const storageKey = validateLiveryText(req.body && req.body.storageKey, "Upload reference", 400, true);
+
+        const reservation = await query(
+            "SELECT filename, size_bytes FROM livery_upload_reservations WHERE storage_key = $1 AND created_by = $2",
+            [storageKey, req.user.id]
+        );
+        if (!reservation.rows.length) {
+            return res.status(403).json({ error: "This upload has expired or does not belong to your admin session." });
+        }
+        const actualSize = await getR2ObjectSize(storageKey);
+        const reservedSize = Number(reservation.rows[0].size_bytes);
+        if (actualSize === null || actualSize !== reservedSize) {
+            await deleteR2Object(storageKey).catch(() => {});
+            await query("DELETE FROM livery_upload_reservations WHERE storage_key = $1", [storageKey]);
+            return res.status(422).json({ error: "The uploaded file could not be verified. Please upload it again." });
+        }
+
+        const aircraft = await query("SELECT id FROM livery_aircraft WHERE id = $1", [aircraftId]);
+        if (!aircraft.rows.length) throw siteInputError("The selected aircraft tile no longer exists.");
+
+        const result = await query(
+            "INSERT INTO livery_files (aircraft_id, display_name, registration, simulator, filename, storage_key, size_bytes, mime_type, description, published, created_by) " +
+            "VALUES ($1, $2, $3, $4, $5, $6, $7, 'application/octet-stream', $8, TRUE, $9) " +
+            "RETURNING id, aircraft_id, display_name, registration, simulator, filename, size_bytes, description, published, created_at",
+            [aircraftId, displayName, registration, simulator, reservation.rows[0].filename, storageKey, reservedSize, description, req.user.id]
+        );
+        await query("DELETE FROM livery_upload_reservations WHERE storage_key = $1", [storageKey]);
+        return res.status(201).json({ livery: result.rows[0] });
+    } catch (error) {
+        console.error("Create livery record error:", error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : "Unable to save the uploaded livery."
+        });
+    }
+});
+
+app.post("/api/admin/liveries/upload-cancel", authenticateAdmin, async (req, res) => {
+    try {
+        const storageKey = validateLiveryText(req.body && req.body.storageKey, "Upload reference", 400, true);
+        const result = await query(
+            "DELETE FROM livery_upload_reservations WHERE storage_key = $1 AND created_by = $2 RETURNING storage_key",
+            [storageKey, req.user.id]
+        );
+        if (result.rows.length) await deleteR2Object(storageKey).catch(error => {
+            console.warn("Temporary livery upload cleanup failed:", error.message);
+        });
+        return res.json({ cancelled: true });
+    } catch (error) {
+        console.error("Cancel livery upload error:", error);
+        return res.status(500).json({ error: "Unable to cancel this upload." });
+    }
+});
+
+app.patch("/api/admin/liveries/:id", authenticateAdmin, async (req, res) => {
+    try {
+        const id = Number.parseInt(req.params.id, 10);
+        if (!Number.isSafeInteger(id) || id < 1) throw siteInputError("Invalid livery ID.");
+        const displayName = validateLiveryText(req.body && req.body.displayName, "Livery name", 120, true);
+        const registration = validateLiveryText(req.body && req.body.registration, "Registration", 40);
+        const simulator = String(req.body && req.body.simulator || "").trim().toLowerCase();
+        if (!LIVERY_SIMULATORS.has(simulator)) throw siteInputError("Choose MSFS 2020, MSFS 2024 or X-Plane.");
+        const description = validateLiveryText(req.body && req.body.description, "Description", 1000);
+        const published = !(req.body && req.body.published === false);
+        const result = await query(
+            "UPDATE livery_files SET display_name = $1, registration = $2, simulator = $3, description = $4, " +
+            "published = $5, updated_at = CURRENT_TIMESTAMP WHERE id = $6 " +
+            "RETURNING id, aircraft_id, display_name, registration, simulator, filename, size_bytes, description, published",
+            [displayName, registration, simulator, description, published, id]
+        );
+        if (!result.rows.length) return res.status(404).json({ error: "Livery not found." });
+        return res.json({ livery: result.rows[0] });
+    } catch (error) {
+        console.error("Update livery metadata error:", error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : "Unable to update this livery."
+        });
+    }
+});
+
+app.delete("/api/admin/liveries/:id", authenticateAdmin, async (req, res) => {
+    try {
+        const id = Number.parseInt(req.params.id, 10);
+        if (!Number.isSafeInteger(id) || id < 1) throw siteInputError("Invalid livery ID.");
+        const result = await query("SELECT storage_key FROM livery_files WHERE id = $1", [id]);
+        if (!result.rows.length) return res.status(404).json({ error: "Livery not found." });
+        await deleteR2Object(result.rows[0].storage_key);
+        await query("DELETE FROM livery_files WHERE id = $1", [id]);
+        return res.json({ deleted: true, id });
+    } catch (error) {
+        console.error("Delete livery file error:", error);
+        return res.status(error.statusCode || 500).json({
+            error: error.statusCode ? error.message : "Unable to delete this livery file."
         });
     }
 });
