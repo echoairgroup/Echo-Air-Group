@@ -6359,7 +6359,7 @@ app.post("/api/admin/liveries/upload-url", authenticateAdmin, async (req, res) =
 
         const keyDirectory = new Date().toISOString().slice(0, 7);
         storageKey = "liveries/" + keyDirectory + "/" + crypto.randomUUID() + "/" + filename;
-        const uploadUrl = createR2PresignedUrl("PUT", storageKey, 900);
+        const uploadUrl = createR2PresignedUrl("PUT", storageKey, 3600);
 
         const client = await pool.connect();
         try {
