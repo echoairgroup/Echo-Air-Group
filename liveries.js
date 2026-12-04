@@ -48,8 +48,7 @@
     function makeAircraftTile(item, files) {
         const card = make("article", "livery-aircraft-tile");
         card.dataset.search = [
-            item.name, item.manufacturer, item.addon_name, item.description,
-            ...files.flatMap(file => [file.display_name, file.filename, file.registration, simulatorNames[file.simulator]])
+            item.name, item.manufacturer, item.addon_name, item.description
         ].join(" ").toLowerCase();
 
         const visual = make("div", "livery-aircraft-visual");
