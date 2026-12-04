@@ -28,6 +28,28 @@
         "server.html": "ranking.html"
     }[pageName] || pageName;
 
+    // Add the Livery Library to shared navigation and footers across the website.
+    function ensureLiveriesLink(container) {
+        if (!container || container.querySelector('a[href="liveries.html"]')) return;
+
+        const link = document.createElement("a");
+        link.href = "liveries.html";
+        link.textContent = "Liveries";
+
+        const fleetLink = Array.from(container.querySelectorAll("a"))
+            .find((item) => (item.getAttribute("href") || "").split("#")[0] === "fleet.html");
+
+        if (fleetLink) {
+            fleetLink.insertAdjacentElement("afterend", link);
+        } else {
+            container.appendChild(link);
+        }
+    }
+
+    ensureLiveriesLink(document.querySelector("#siteHeader .navlinks"));
+    ensureLiveriesLink(document.querySelector("#siteHeader #mobileNav .container"));
+    ensureLiveriesLink(document.querySelector("footer .foot-links"));
+
     // Homepage section links should work from every page.
     if (pageName !== "index.html") {
         document.querySelectorAll('a[href="#news"], a[href="#operations"], a[href="#faq"]').forEach((link) => {
