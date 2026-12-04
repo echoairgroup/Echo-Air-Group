@@ -424,11 +424,15 @@
                 const asset = assets.find(item =>
                     String(item.name || "") === file.name &&
                     Number(item.size) === file.size &&
-                    String(item.state || "") === "uploaded" &&
-                    !existingIds.has(String(item.id))
+                    String(item.state || "") === "uploaded"
                 );
                 if (!asset) {
                     remaining.push(file);
+                    continue;
+                }
+                if (existingIds.has(String(asset.id))) {
+                    completed += 1;
+                    $("#liveryUploadProgressBar").style.width = Math.round(completed / pendingFiles.length * 100) + "%";
                     continue;
                 }
 
