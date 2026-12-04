@@ -224,7 +224,7 @@
         if (!queue) return;
         if (!files.length) {
             queue.textContent = "No files selected.";
-            $("#liveryUploadButton").disabled = !storageConfigured || uploading || !aircraft.length;
+            $("#liveryUploadButton").disabled = true;
             return;
         }
         const accepted = files.filter(file => allowedFile.test(file.name) && file.size > 0);
