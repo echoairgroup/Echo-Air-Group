@@ -454,7 +454,7 @@
                 </div>
             <section class="admin-view livery-admin-view" data-admin-view="liveries" hidden>
                 <div class="admin-view-header">
-                    <div><h2>Echo Air Group livery library</h2><p>Create aircraft blocks and upload multiple livery files for MSFS 2020, MSFS 2024 and X-Plane. Files upload directly from this browser to GitHub Releases, not through the EAG API.</p></div>
+                    <div><h2>Echo Air Group livery library</h2><p>Create aircraft blocks and manage livery downloads for MSFS 2020, MSFS 2024 and X-Plane. Large files are added through GitHub's own release uploader, so they never pass through Render.</p></div>
                     <button class="admin-button secondary" id="liveryRefreshButton" type="button">Refresh library</button>
                 </div>
                 <div class="livery-admin-storage">
@@ -476,7 +476,7 @@
                         <button class="admin-button secondary" id="liveryGithubDisconnect" type="button" hidden>Disconnect</button>
                         <a class="admin-button secondary" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create token ↗</a>
                     </div>
-                    <p class="admin-help" id="liveryGithubHelp">When creating the token, select only <code>echoairgroup/Echo-Air-Group</code> under repository access and grant <strong>Contents: Read and write</strong>. Do not paste the token into chat or commit it to the repository.</p>
+                    <p class="admin-help" id="liveryGithubHelp">When creating the token, select only <code>echoairgroup/Echo-Air-Group</code> under repository access and grant <strong>Contents: Read and write</strong>. Do not paste the token into chat or commit it to the repository. The token is cleared when you close or reload this admin page, so you will reconnect next time.</p>
                     <div id="liveryGithubStatus" class="admin-status" role="status" aria-live="polite"></div>
                     <p class="admin-help">GitHub Releases has no total release-size or download-bandwidth quota listed, but each individual file must be smaller than 2 GiB. Releases are public so visitors can download the liveries without signing in.</p>
                 </div>
@@ -514,7 +514,10 @@
                             <div class="livery-upload-queue" id="liveryUploadQueue">No files selected.</div>
                             <div class="livery-upload-progress"><span id="liveryUploadProgressBar"></span></div>
                             <div id="liveryUploadStatus" class="admin-status" role="status" aria-live="polite"></div>
-                            <button class="admin-button primary" id="liveryUploadButton" type="submit">Upload selected liveries</button>
+                            <button class="admin-button primary" id="liveryUploadButton" type="submit">Prepare GitHub release</button>
+                            <a class="admin-button secondary" id="liveryGithubReleaseLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Open GitHub release to add files ↗</a>
+                            <button class="admin-button secondary" id="liveryGithubSync" type="button" disabled>Import uploaded files</button>
+                            <p class="admin-help">Workflow: prepare the release here, add the selected files on GitHub, save the release, then return and choose “Import uploaded files”. This uses GitHub's own uploader to avoid browser upload CORS issues and Render's limited outbound bandwidth.</p>
                         </form>
                     </section>
                 </div>
