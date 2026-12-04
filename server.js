@@ -342,6 +342,8 @@ async function initializeDatabase() {
     await query("CREATE INDEX IF NOT EXISTS livery_aircraft_public_idx ON livery_aircraft (published, sort_order, name)");
     await query("CREATE INDEX IF NOT EXISTS livery_files_aircraft_simulator_idx ON livery_files (aircraft_id, simulator, published)");
     await query("CREATE INDEX IF NOT EXISTS livery_files_public_idx ON livery_files (published, created_at DESC)");
+    await query("ALTER TABLE livery_files ADD COLUMN IF NOT EXISTS external_asset_id BIGINT");
+    await query("CREATE UNIQUE INDEX IF NOT EXISTS livery_files_external_asset_idx ON livery_files (external_asset_id) WHERE external_asset_id IS NOT NULL");
 
     await query("CREATE TABLE IF NOT EXISTS site_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     await query(
@@ -6010,92 +6012,14 @@ app.delete("/api/admin/applications/:id", authenticateAdmin, async (req, res) =>
 });
 
 // ============================================================
-// LIVERY LIBRARY — R2 object storage + Neon metadata
-// ============================================================
+// LIVERY LIBRARY — GitHub Releases + Neon metadata
+// Files are uploaded directly from the administrator's browser to GitHub Releases.
+// The API only stores metadata and redirects public downloads; it never receives file bytes.
 
-const LIVERY_STORAGE_LIMIT_BYTES = 9 * 1024 * 1024 * 1024;
-const LIVERY_MAX_FILE_BYTES = 5 * 1024 * 1024 * 1024;
+const LIVERY_MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024 - 1;
 const LIVERY_ALLOWED_EXTENSIONS = /\.(?:zip|7z|rar|ptp|tar|tgz|gz|livery|acf|dds|png|jpe?g)$/i;
 const LIVERY_SIMULATORS = new Set(["msfs2020", "msfs2024", "xplane"]);
-
-function getR2Config() {
-    const accountId = String(process.env.R2_ACCOUNT_ID || "").trim();
-    const accessKeyId = String(process.env.R2_ACCESS_KEY_ID || "").trim();
-    const secretAccessKey = String(process.env.R2_SECRET_ACCESS_KEY || "").trim();
-    const bucket = String(process.env.R2_BUCKET_NAME || "").trim();
-
-    if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null;
-    return {
-        accessKeyId,
-        secretAccessKey,
-        bucket,
-        host: accountId + ".r2.cloudflarestorage.com",
-        endpoint: "https://" + accountId + ".r2.cloudflarestorage.com"
-    };
-}
-
-function awsEncode(value) {
-    return encodeURIComponent(String(value)).replace(/[!'()*]/g, character =>
-        "%" + character.charCodeAt(0).toString(16).toUpperCase()
-    );
-}
-
-function r2Hmac(key, value, encoding) {
-    return crypto.createHmac("sha256", key).update(value, "utf8").digest(encoding);
-}
-
-function createR2PresignedUrl(method, storageKey, expiresSeconds = 900, extraQuery = {}) {
-    const config = getR2Config();
-    if (!config) {
-        const error = new Error("Livery file storage is not configured yet.");
-        error.statusCode = 503;
-        throw error;
-    }
-
-    const now = new Date();
-    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
-    const dateStamp = amzDate.slice(0, 8);
-    const credentialScope = dateStamp + "/auto/s3/aws4_request";
-    const canonicalUri = "/" + awsEncode(config.bucket) + "/" +
-        String(storageKey).split("/").map(awsEncode).join("/");
-
-    const queryParameters = {
-        "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
-        "X-Amz-Credential": config.accessKeyId + "/" + credentialScope,
-        "X-Amz-Date": amzDate,
-        "X-Amz-Expires": String(expiresSeconds),
-        "X-Amz-SignedHeaders": "host",
-        ...extraQuery
-    };
-    const canonicalQuery = Object.keys(queryParameters)
-        .sort()
-        .map(key => awsEncode(key) + "=" + awsEncode(queryParameters[key]))
-        .join("&");
-
-    const canonicalHeaders = "host:" + config.host + "\n";
-    const canonicalRequest = [
-        method.toUpperCase(),
-        canonicalUri,
-        canonicalQuery,
-        canonicalHeaders,
-        "host",
-        "UNSIGNED-PAYLOAD"
-    ].join("\n");
-    const stringToSign = [
-        "AWS4-HMAC-SHA256",
-        amzDate,
-        credentialScope,
-        crypto.createHash("sha256").update(canonicalRequest, "utf8").digest("hex")
-    ].join("\n");
-
-    const dateKey = r2Hmac("AWS4" + config.secretAccessKey, dateStamp);
-    const regionKey = r2Hmac(dateKey, "auto");
-    const serviceKey = r2Hmac(regionKey, "s3");
-    const signingKey = r2Hmac(serviceKey, "aws4_request");
-    const signature = r2Hmac(signingKey, stringToSign, "hex");
-
-    return config.endpoint + canonicalUri + "?" + canonicalQuery + "&X-Amz-Signature=" + signature;
-}
+const LIVERY_ASSET_URL_PREFIX = "https://github.com/echoairgroup/Echo-Air-Group/releases/download/";
 
 function sanitizeLiveryFilename(value) {
     const basename = String(value || "").replace(/\\/g, "/").split("/").pop();
@@ -6147,51 +6071,43 @@ function validateLiveryImageUrl(value) {
     return url.toString();
 }
 
-function liveryStorageLimitInfo(usedBytes) {
-    const used = Math.max(0, Number(usedBytes || 0));
-    return {
-        usedBytes: used,
-        limitBytes: LIVERY_STORAGE_LIMIT_BYTES,
-        remainingBytes: Math.max(0, LIVERY_STORAGE_LIMIT_BYTES - used),
-        usedPercent: Math.min(100, Math.round((used / LIVERY_STORAGE_LIMIT_BYTES) * 1000) / 10)
-    };
+function validateLiveryAssetUrl(value) {
+    const raw = String(value || "").trim();
+    let url;
+    try {
+        url = new URL(raw);
+    } catch {
+        const error = new Error("GitHub did not return a valid download URL.");
+        error.statusCode = 400;
+        throw error;
+    }
+    if (
+        url.protocol !== "https:" ||
+        url.hostname !== "github.com" ||
+        url.username ||
+        url.password ||
+        !url.pathname.startsWith("/echoairgroup/Echo-Air-Group/releases/download/") ||
+        url.search ||
+        url.hash
+    ) {
+        const error = new Error("The release asset must belong to the Echo Air Group GitHub Releases library.");
+        error.statusCode = 400;
+        throw error;
+    }
+    return url.toString();
 }
 
 async function getLiveryStorageUsage() {
     const result = await query(
-        "SELECT " +
-        "COALESCE((SELECT SUM(size_bytes) FROM livery_files), 0)::BIGINT + " +
-        "COALESCE((SELECT SUM(size_bytes) FROM livery_upload_reservations), 0)::BIGINT AS used_bytes"
+        "SELECT COALESCE(SUM(size_bytes), 0)::BIGINT AS used_bytes, COUNT(*)::INTEGER AS file_count " +
+        "FROM livery_files"
     );
-    return liveryStorageLimitInfo(result.rows[0] && result.rows[0].used_bytes);
-}
-
-async function deleteR2Object(storageKey) {
-    const url = createR2PresignedUrl("DELETE", storageKey, 120);
-    const response = await fetch(url, { method: "DELETE" });
-    if (!response.ok && response.status !== 404) {
-        throw new Error("Cloud storage did not confirm file deletion (HTTP " + response.status + ").");
-    }
-}
-
-async function getR2ObjectSize(storageKey) {
-    const url = createR2PresignedUrl("HEAD", storageKey, 120);
-    const response = await fetch(url, { method: "HEAD" });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error("Unable to verify the uploaded file in cloud storage.");
-    const size = Number(response.headers.get("content-length"));
-    return Number.isSafeInteger(size) && size > 0 ? size : null;
-}
-
-function liveryDownloadUrl(storageKey, filename) {
-    const safeFallback = String(filename || "livery-download")
-        .replace(/[^a-zA-Z0-9._ -]/g, "_")
-        .replace(/["\\]/g, "_");
-    const disposition = "attachment; filename=\"" + safeFallback + "\"; filename*=UTF-8''" + awsEncode(filename || "livery-download");
-    return createR2PresignedUrl("GET", storageKey, 300, {
-        "response-content-disposition": disposition,
-        "response-content-type": "application/octet-stream"
-    });
+    return {
+        usedBytes: Number(result.rows[0] && result.rows[0].used_bytes || 0),
+        fileCount: Number(result.rows[0] && result.rows[0].file_count || 0),
+        limitBytes: null,
+        usedPercent: null
+    };
 }
 
 // Public catalogue. Only published aircraft and files are returned.
@@ -6218,31 +6134,32 @@ app.get("/api/liveries", async (req, res) => {
     }
 });
 
-// The actual file is served by R2. The short-lived URL is signed on the server
-// so no storage credentials or public bucket access are exposed to visitors.
+// The file itself is hosted by GitHub Releases. Redirecting keeps visitors on
+// the simple EAG download URL and avoids proxying large downloads through Render.
 app.get("/api/liveries/:id/download", async (req, res) => {
     try {
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isSafeInteger(id) || id < 1) return res.status(400).send("Invalid livery ID.");
         const result = await query(
-            "SELECT f.storage_key, f.filename FROM livery_files f " +
+            "SELECT f.storage_key FROM livery_files f " +
             "INNER JOIN livery_aircraft a ON a.id = f.aircraft_id " +
             "WHERE f.id = $1 AND f.published = TRUE AND a.published = TRUE",
             [id]
         );
         const file = result.rows[0];
         if (!file) return res.status(404).send("Livery not found.");
-        const url = liveryDownloadUrl(file.storage_key, file.filename);
-        return res.redirect(302, url);
+        if (!String(file.storage_key || "").startsWith(LIVERY_ASSET_URL_PREFIX)) {
+            return res.status(410).send("This livery uses the previous storage system and must be uploaded again.");
+        }
+        return res.redirect(302, file.storage_key);
     } catch (error) {
         console.error("Livery download error:", error);
-        return res.status(error.statusCode || 500).send(
-            error.statusCode === 503 ? "Livery downloads are not configured yet." : "Unable to prepare the livery download."
-        );
+        return res.status(500).send("Unable to prepare the livery download.");
     }
 });
 
-// Admin overview includes metadata only, never bucket credentials.
+// Admin overview includes metadata only. GitHub credentials stay in the
+// administrator's browser and are never sent to or stored by the EAG API.
 app.get("/api/admin/liveries", authenticateAdmin, async (req, res) => {
     try {
         const [aircraft, files, usage] = await Promise.all([
@@ -6252,15 +6169,16 @@ app.get("/api/admin/liveries", authenticateAdmin, async (req, res) => {
             ),
             query(
                 "SELECT f.id, f.aircraft_id, f.display_name, f.registration, f.simulator, f.filename, " +
-                "f.size_bytes, f.description, f.published, f.created_at, f.updated_at " +
+                "f.size_bytes, f.description, f.published, f.external_asset_id, f.created_at, f.updated_at " +
                 "FROM livery_files f ORDER BY f.created_at DESC, f.id DESC"
             ),
             getLiveryStorageUsage()
         ]);
         return res.json({
-            storageConfigured: Boolean(getR2Config()),
+            storageConfigured: true,
+            storageProvider: "github-releases",
             storage: usage,
-            storageLimitGiB: 9,
+            maxFileSizeBytes: LIVERY_MAX_FILE_BYTES,
             aircraft: aircraft.rows,
             liveries: files.rows
         });
@@ -6341,74 +6259,8 @@ app.delete("/api/admin/livery-aircraft/:id", authenticateAdmin, async (req, res)
     }
 });
 
-// Reserve free-tier storage and issue a short-lived, single-object upload URL.
-// The browser sends the file directly to R2, so Render never buffers multi-GB uploads.
-app.post("/api/admin/liveries/upload-url", authenticateAdmin, async (req, res) => {
-    let storageKey = "";
-    try {
-        if (!getR2Config()) {
-            return res.status(503).json({
-                error: "Cloud storage is not configured. Add the four R2 environment variables to the Echo Air Group API on Render."
-            });
-        }
-        const filename = sanitizeLiveryFilename(req.body && req.body.filename);
-        const sizeBytes = Number(req.body && req.body.sizeBytes);
-        if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > LIVERY_MAX_FILE_BYTES) {
-            return res.status(413).json({ error: "Each file must be smaller than 5 GiB." });
-        }
-
-        const keyDirectory = new Date().toISOString().slice(0, 7);
-        storageKey = "liveries/" + keyDirectory + "/" + crypto.randomUUID() + "/" + filename;
-        const uploadUrl = createR2PresignedUrl("PUT", storageKey, 3600);
-
-        const client = await pool.connect();
-        try {
-            await client.query("BEGIN");
-            await client.query("SELECT pg_advisory_xact_lock(hashtext('echo-air-group-livery-storage'))");
-            await client.query(
-                "DELETE FROM livery_upload_reservations WHERE created_at < CURRENT_TIMESTAMP - INTERVAL '24 hours'"
-            );
-            const usage = await client.query(
-                "SELECT " +
-                "COALESCE((SELECT SUM(size_bytes) FROM livery_files), 0)::BIGINT + " +
-                "COALESCE((SELECT SUM(size_bytes) FROM livery_upload_reservations), 0)::BIGINT AS used_bytes"
-            );
-            const usedBytes = Number(usage.rows[0] && usage.rows[0].used_bytes || 0);
-            if (usedBytes + sizeBytes > LIVERY_STORAGE_LIMIT_BYTES) {
-                await client.query("ROLLBACK");
-                return res.status(413).json({
-                    error: "The 9 GiB library safety limit would be exceeded. Remove unused files before uploading more.",
-                    storage: liveryStorageLimitInfo(usedBytes)
-                });
-            }
-            await client.query(
-                "INSERT INTO livery_upload_reservations (storage_key, filename, size_bytes, created_by) VALUES ($1, $2, $3, $4)",
-                [storageKey, filename, sizeBytes, req.user.id]
-            );
-            await client.query("COMMIT");
-        } catch (error) {
-            await client.query("ROLLBACK").catch(() => {});
-            throw error;
-        } finally {
-            client.release();
-        }
-
-        return res.status(201).json({
-            storageKey,
-            filename,
-            uploadUrl,
-            method: "PUT",
-            expiresIn: 900,
-            sizeBytes
-        });
-    } catch (error) {
-        console.error("Create livery upload URL error:", error);
-        return res.status(error.statusCode || 500).json({
-            error: error.statusCode ? error.message : "Unable to prepare this upload."
-        });
-    }
-});
-
+// Save metadata after the browser has uploaded the raw file to GitHub Releases.
+// The binary file never passes through the Render API.
 app.post("/api/admin/liveries", authenticateAdmin, async (req, res) => {
     try {
         const aircraftId = Number.parseInt(req.body && req.body.aircraftId, 10);
@@ -6418,56 +6270,30 @@ app.post("/api/admin/liveries", authenticateAdmin, async (req, res) => {
         const simulator = String(req.body && req.body.simulator || "").trim().toLowerCase();
         if (!LIVERY_SIMULATORS.has(simulator)) throw siteInputError("Choose MSFS 2020, MSFS 2024 or X-Plane.");
         const description = validateLiveryText(req.body && req.body.description, "Description", 1000);
-        const storageKey = validateLiveryText(req.body && req.body.storageKey, "Upload reference", 400, true);
-
-        const reservation = await query(
-            "SELECT filename, size_bytes FROM livery_upload_reservations WHERE storage_key = $1 AND created_by = $2",
-            [storageKey, req.user.id]
-        );
-        if (!reservation.rows.length) {
-            return res.status(403).json({ error: "This upload has expired or does not belong to your admin session." });
-        }
-        const actualSize = await getR2ObjectSize(storageKey);
-        const reservedSize = Number(reservation.rows[0].size_bytes);
-        if (actualSize === null || actualSize !== reservedSize) {
-            await deleteR2Object(storageKey).catch(() => {});
-            await query("DELETE FROM livery_upload_reservations WHERE storage_key = $1", [storageKey]);
-            return res.status(422).json({ error: "The uploaded file could not be verified. Please upload it again." });
+        const filename = sanitizeLiveryFilename(req.body && req.body.filename);
+        const assetUrl = validateLiveryAssetUrl(req.body && req.body.assetUrl);
+        const assetId = Number(req.body && req.body.assetId);
+        const sizeBytes = Number(req.body && req.body.sizeBytes);
+        if (!Number.isSafeInteger(assetId) || assetId < 1) throw siteInputError("GitHub returned an invalid release asset ID.");
+        if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > LIVERY_MAX_FILE_BYTES) {
+            throw siteInputError("Each livery file must be smaller than 2 GiB.");
         }
 
         const aircraft = await query("SELECT id FROM livery_aircraft WHERE id = $1", [aircraftId]);
         if (!aircraft.rows.length) throw siteInputError("The selected aircraft tile no longer exists.");
 
         const result = await query(
-            "INSERT INTO livery_files (aircraft_id, display_name, registration, simulator, filename, storage_key, size_bytes, mime_type, description, published, created_by) " +
-            "VALUES ($1, $2, $3, $4, $5, $6, $7, 'application/octet-stream', $8, TRUE, $9) " +
-            "RETURNING id, aircraft_id, display_name, registration, simulator, filename, size_bytes, description, published, created_at",
-            [aircraftId, displayName, registration, simulator, reservation.rows[0].filename, storageKey, reservedSize, description, req.user.id]
+            "INSERT INTO livery_files (aircraft_id, display_name, registration, simulator, filename, storage_key, external_asset_id, size_bytes, mime_type, description, published, created_by) " +
+            "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'application/octet-stream', $9, TRUE, $10) " +
+            "RETURNING id, aircraft_id, display_name, registration, simulator, filename, size_bytes, description, published, external_asset_id, created_at",
+            [aircraftId, displayName, registration, simulator, filename, assetUrl, assetId, sizeBytes, description, req.user.id]
         );
-        await query("DELETE FROM livery_upload_reservations WHERE storage_key = $1", [storageKey]);
         return res.status(201).json({ livery: result.rows[0] });
     } catch (error) {
         console.error("Create livery record error:", error);
         return res.status(error.statusCode || 500).json({
             error: error.statusCode ? error.message : "Unable to save the uploaded livery."
         });
-    }
-});
-
-app.post("/api/admin/liveries/upload-cancel", authenticateAdmin, async (req, res) => {
-    try {
-        const storageKey = validateLiveryText(req.body && req.body.storageKey, "Upload reference", 400, true);
-        const result = await query(
-            "DELETE FROM livery_upload_reservations WHERE storage_key = $1 AND created_by = $2 RETURNING storage_key",
-            [storageKey, req.user.id]
-        );
-        if (result.rows.length) await deleteR2Object(storageKey).catch(error => {
-            console.warn("Temporary livery upload cleanup failed:", error.message);
-        });
-        return res.json({ cancelled: true });
-    } catch (error) {
-        console.error("Cancel livery upload error:", error);
-        return res.status(500).json({ error: "Unable to cancel this upload." });
     }
 });
 
@@ -6497,24 +6323,26 @@ app.patch("/api/admin/liveries/:id", authenticateAdmin, async (req, res) => {
     }
 });
 
+// The browser deletes the corresponding GitHub Release asset first, using its
+// short-lived admin-held GitHub token, then asks this endpoint to remove metadata.
 app.delete("/api/admin/liveries/:id", authenticateAdmin, async (req, res) => {
     try {
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isSafeInteger(id) || id < 1) throw siteInputError("Invalid livery ID.");
-        const result = await query("SELECT storage_key FROM livery_files WHERE id = $1", [id]);
+        if (!(req.body && req.body.githubAssetDeleted === true)) {
+            return res.status(409).json({ error: "Delete the GitHub Release asset before removing its library record." });
+        }
+        const result = await query("DELETE FROM livery_files WHERE id = $1 RETURNING id", [id]);
         if (!result.rows.length) return res.status(404).json({ error: "Livery not found." });
-        await deleteR2Object(result.rows[0].storage_key);
-        await query("DELETE FROM livery_files WHERE id = $1", [id]);
         return res.json({ deleted: true, id });
     } catch (error) {
-        console.error("Delete livery file error:", error);
+        console.error("Delete livery metadata error:", error);
         return res.status(error.statusCode || 500).json({
-            error: error.statusCode ? error.message : "Unable to delete this livery file."
+            error: error.statusCode ? error.message : "Unable to delete this livery."
         });
     }
 });
 
-// ============================================================
 // EXTENDED PLATFORM ROUTES
 // ============================================================
 
