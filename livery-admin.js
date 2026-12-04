@@ -75,7 +75,9 @@
             " · No total library-size cap · Maximum " + formatBytes(MAX_FILE_BYTES) + " per file";
         $("#liveryStorageBar").style.width = "0%";
         $("#liveryStorageState").textContent = githubToken ? "Connected" : "Token required";
-        $("#liveryStorageSetup").hidden = Boolean(githubToken);
+        $("#liveryStorageSetup").hidden = false;
+        $("#liveryGithubTokenField").hidden = Boolean(githubToken);
+        $("#liveryGithubConnect").hidden = Boolean(githubToken);
         $("#liveryGithubDisconnect").hidden = !githubToken;
         $("#liveryUploadButton").disabled = !githubToken || uploading || !aircraft.length;
         renderQueue();
@@ -277,7 +279,6 @@
         button.disabled = true;
         clearStatus("#liveryGithubStatus");
         try {
-            const previousToken = githubToken;
             githubToken = token;
             const repository = await githubRequest("/repos/" + GITHUB_REPO);
             if (!repository.permissions || !(repository.permissions.push || repository.permissions.admin)) {
