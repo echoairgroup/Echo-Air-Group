@@ -73,7 +73,8 @@
                 manage: "content.write",
                 applications: "applications.read",
                 settings: "content.write",
-                import: "content.write"
+                import: "content.write",
+                liveries: "content.write"
             };
             Object.entries(legacyTabPermissions).forEach(([name, permission]) => {
                 const tab = document.querySelector('[data-admin-tab="' + name + '"]');
