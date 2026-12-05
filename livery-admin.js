@@ -21,6 +21,7 @@
     let pendingContext = null;
     let selectedImportRelease = null;
     let selectedImportAssets = [];
+    let selectedImportAssetReleases = new Map();
 
     function authHeaders() {
         const token = sessionStorage.getItem(TOKEN_KEY) || "";
@@ -516,8 +517,6 @@
     async function loadExistingReleaseAssets() {
         clearStatus("#liveryExistingReleaseStatus");
         if (!githubToken) return showStatus("#liveryExistingReleaseStatus", "Connect GitHub Releases first.", true);
-        const tag = $("#liveryExistingReleaseTag").value.trim();
-        if (!tag) return showStatus("#liveryExistingReleaseStatus", "Enter the release tag from the end of the GitHub release URL.", true);
 
         const loadButton = $("#liveryExistingReleaseLoad");
         const select = $("#liveryExistingReleaseAsset");
@@ -527,45 +526,86 @@
         select.disabled = true;
         selectedImportRelease = null;
         selectedImportAssets = [];
-        select.replaceChildren(new Option("Loading release assets…", ""));
+        selectedImportAssetReleases = new Map();
+        select.replaceChildren(new Option("Loading all GitHub releases…", ""));
+
         try {
-            const release = await githubRequest("/repos/" + GITHUB_REPO + "/releases/tags/" + encodeURIComponent(tag));
-            const assets = (Array.isArray(release.assets) ? release.assets : [])
-                .filter(asset => String(asset.state || "") === "uploaded" && Number(asset.size) > 0);
-            selectedImportRelease = release;
-            selectedImportAssets = assets;
+            const releases = [];
+            for (let page = 1; page <= 100; page += 1) {
+                const batch = await githubRequest(
+                    "/repos/" + GITHUB_REPO + "/releases?per_page=100&page=" + page
+                );
+                if (!Array.isArray(batch)) throw new Error("GitHub returned an unexpected release list.");
+                releases.push(...batch);
+                if (batch.length < 100) break;
+                if (page === 100) throw new Error("The repository has more than 10,000 releases. The asset list was not loaded to avoid showing an incomplete result.");
+            }
+
+            const alreadyImported = new Set(liveries.map(item => String(item.external_asset_id || "")));
+            const releaseGroups = releases.map(release => ({
+                release,
+                assets: (Array.isArray(release.assets) ? release.assets : []).filter(asset =>
+                    String(asset.state || "") === "uploaded" &&
+                    Number(asset.size) > 0 &&
+                    allowedFile.test(String(asset.name || ""))
+                )
+            })).filter(group => group.assets.length > 0);
+
+            const assetCount = releaseGroups.reduce((total, group) => total + group.assets.length, 0);
+            selectedImportAssets = releaseGroups.flatMap(group => group.assets);
             select.replaceChildren();
-            if (!assets.length) {
-                select.appendChild(new Option("No uploaded assets found", ""));
-                showStatus("#liveryExistingReleaseStatus", "The release exists, but it contains no uploaded files yet.", true);
+
+            if (!assetCount) {
+                select.appendChild(new Option("No supported uploaded assets found", ""));
+                showStatus("#liveryExistingReleaseStatus",
+                    "Checked " + releases.length + " release(s), but found no uploaded files with a supported livery format.", true);
                 return;
             }
-            select.appendChild(new Option("Choose a release asset", ""));
-            assets.forEach(asset => {
-                select.appendChild(new Option(asset.name + " · " + formatBytes(asset.size), String(asset.id)));
+
+            select.appendChild(new Option("Choose an asset from any release", ""));
+            releaseGroups.forEach(group => {
+                const release = group.release;
+                const heading = (release.name || release.tag_name || "Untitled release") + " · " + release.tag_name;
+                const optionGroup = document.createElement("optgroup");
+                optionGroup.label = heading;
+
+                group.assets.forEach(asset => {
+                    const id = String(asset.id);
+                    selectedImportAssetReleases.set(id, release);
+                    const importedLabel = alreadyImported.has(id) ? " · already imported" : "";
+                    optionGroup.appendChild(new Option(
+                        asset.name + " · " + formatBytes(asset.size) + importedLabel,
+                        id
+                    ));
+                });
+                select.appendChild(optionGroup);
             });
+
             select.disabled = false;
-            if (assets.length === 1) select.value = String(assets[0].id);
-            importButton.disabled = !select.value;
+            if (assetCount === 1) select.value = String(selectedImportAssets[0].id);
+            selectedImportRelease = selectedImportAssetReleases.get(select.value) || null;
+            importButton.disabled = !select.value || !selectedImportRelease;
+
             showStatus("#liveryExistingReleaseStatus",
-                "Loaded " + assets.length + " uploaded asset(s) from “" + (release.name || release.tag_name) +
-                "”. Choose your ZIP and click Import selected asset.");
+                "Loaded " + assetCount + " uploaded asset(s) across " + releaseGroups.length +
+                " release(s) (" + releases.length + " release(s) checked). Choose a file from the grouped list and click Import selected asset.");
         } catch (error) {
-            select.replaceChildren(new Option("Could not load release", ""));
+            select.replaceChildren(new Option("Could not load release assets", ""));
             showStatus("#liveryExistingReleaseStatus", error.message, true);
         } finally {
             loadButton.disabled = false;
-            importButton.disabled = !select.value;
+            importButton.disabled = !select.value || !selectedImportAssetReleases.has(select.value);
         }
     }
 
     async function importExistingReleaseAsset() {
         clearStatus("#liveryExistingReleaseStatus");
         if (!githubToken) return showStatus("#liveryExistingReleaseStatus", "Connect GitHub Releases first.", true);
-        if (!selectedImportRelease) return showStatus("#liveryExistingReleaseStatus", "Load a GitHub release first.", true);
         const assetId = $("#liveryExistingReleaseAsset").value;
         const asset = selectedImportAssets.find(item => String(item.id) === assetId);
-        if (!asset) return showStatus("#liveryExistingReleaseStatus", "Choose an uploaded release asset first.", true);
+        const release = selectedImportAssetReleases.get(assetId);
+        if (!asset || !release) return showStatus("#liveryExistingReleaseStatus", "Choose an uploaded release asset first.", true);
+        selectedImportRelease = release;
 
         const aircraftId = $("#liveryUploadAircraft").value;
         const simulator = $("#liveryUploadSimulator").value;
@@ -602,8 +642,9 @@
             progress.style.width = "100%";
             await loadLibrary();
             showStatus("#liveryExistingReleaseStatus",
-                "Imported “" + asset.name + "” (" + formatBytes(asset.size) + ") into " +
-                aircraftItem.name + " · " + simulatorLabel(simulator) + ". It is now listed in the library.");
+                "Imported “" + asset.name + "” from “" + (release.name || release.tag_name) +
+                "” (" + formatBytes(asset.size) + ") into " + aircraftItem.name +
+                " · " + simulatorLabel(simulator) + ". It is now listed in the library.");
             const selectedOption = selectOptionByValue($("#liveryExistingReleaseAsset"), assetId);
             if (selectedOption) selectedOption.textContent += " · imported";
         } catch (error) {
@@ -758,7 +799,9 @@
     $("#liveryExistingReleaseLoad").addEventListener("click", loadExistingReleaseAssets);
     $("#liveryExistingReleaseImport").addEventListener("click", importExistingReleaseAsset);
     $("#liveryExistingReleaseAsset").addEventListener("change", () => {
-        $("#liveryExistingReleaseImport").disabled = !$("#liveryExistingReleaseAsset").value;
+        const assetId = $("#liveryExistingReleaseAsset").value;
+        selectedImportRelease = selectedImportAssetReleases.get(assetId) || null;
+        $("#liveryExistingReleaseImport").disabled = !assetId || !selectedImportRelease;
     });
     $("#liveryRefreshButton").addEventListener("click", loadLibrary);
     $("#liveryEditCancel").addEventListener("click", () => { $("#liveryEditForm").hidden = true; });
