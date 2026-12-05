@@ -520,14 +520,14 @@
                             <button class="admin-button secondary" id="liveryGithubSync" type="button" disabled>Import uploaded files</button>
                             <p class="admin-help">Workflow: prepare a release here, upload the selected ZIP on GitHub, then return and choose “Import uploaded files”. GitHub upload progress is shown on GitHub; the bar above tracks only the import into this library.</p>
                             <div class="livery-existing-release">
-                                <h4>Already uploaded a file to another GitHub release?</h4>
-                                <p class="admin-help">Import an existing release asset directly. Enter the tag from its GitHub URL (for example <code>PMDG-MSFS2020</code>), load its assets, and choose the ZIP. Keep the aircraft and simulator selected above.</p>
-                                <div class="admin-fields">
-                                    <div class="admin-field"><label for="liveryExistingReleaseTag">GitHub release tag</label><input id="liveryExistingReleaseTag" value="PMDG-MSFS2020" maxlength="100" placeholder="PMDG-MSFS2020"></div>
-                                    <div class="admin-field"><label for="liveryExistingReleaseAsset">Release asset</label><select id="liveryExistingReleaseAsset" disabled><option value="">Load a release first</option></select></div>
+                                <h4>Import from any GitHub release</h4>
+                                <p class="admin-help">Load every release in this repository at once. Uploaded files are grouped by release name and tag, so you can choose a ZIP from 9H-LGA, 9H-LGB, 9H-LGC or any other release. Keep the aircraft and simulator selected above.</p>
+                                <div class="admin-field full">
+                                    <label for="liveryExistingReleaseAsset">Release asset · all releases</label>
+                                    <select id="liveryExistingReleaseAsset" disabled><option value="">Load all releases first</option></select>
                                 </div>
                                 <div class="admin-actions">
-                                    <button class="admin-button secondary" id="liveryExistingReleaseLoad" type="button">Load release assets</button>
+                                    <button class="admin-button secondary" id="liveryExistingReleaseLoad" type="button">Load all release assets</button>
                                     <button class="admin-button primary" id="liveryExistingReleaseImport" type="button" disabled>Import selected asset</button>
                                 </div>
                                 <div id="liveryExistingReleaseStatus" class="admin-status" role="status" aria-live="polite"></div>
