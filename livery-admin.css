@@ -38,3 +38,11 @@
 .livery-admin-file-row .livery-admin-file-main{min-width:0}
 @media(max-width:980px){.livery-admin-columns{grid-template-columns:1fr}}
 @media(max-width:600px){.livery-admin-storage-top{align-items:flex-start;flex-direction:column}.livery-admin-aircraft-row,.livery-admin-file-row{grid-template-columns:1fr}.livery-admin-row-actions{justify-content:flex-start}.livery-admin-manage{padding:15px}}
+
+.livery-existing-release{margin-top:16px;padding:17px;border:1px solid #dfe7d8;border-radius:12px;background:#f8fbf5}
+.livery-existing-release h4{margin:0 0 7px;color:#20291b;font-size:14px;font-weight:900}
+.livery-existing-release>.admin-help{margin:0 0 13px}
+.livery-existing-release .admin-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.livery-existing-release .admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.livery-existing-release .admin-actions .admin-button{width:auto}
+@media(max-width:600px){.livery-existing-release .admin-fields{grid-template-columns:1fr}}
