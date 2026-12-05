@@ -502,12 +502,12 @@
                     </section>
                     <section class="admin-panel livery-admin-form-panel">
                         <h3>Add livery files to the library</h3>
-                        <p class="admin-help">Select multiple files at once, or choose a complete folder. Prepare a GitHub release below, add the files through GitHub, then import them into this library.</p>
+                        <p class="admin-help">For a complete MSFS livery, first compress the entire package folder into one ZIP (including manifest.json, layout.json and SimObjects). Select that ZIP below. Uploading a folder directly does not preserve its directory structure and can skip required configuration files.</p>
                         <form id="liveryUploadForm" class="admin-form">
                             <div class="admin-field"><label for="liveryUploadAircraft">Aircraft block *</label><select id="liveryUploadAircraft" required><option value="">Create an aircraft block first</option></select></div>
                             <div class="admin-field"><label for="liveryUploadSimulator">Simulator *</label><select id="liveryUploadSimulator" required><option value="msfs2020">Microsoft Flight Simulator 2020</option><option value="msfs2024">Microsoft Flight Simulator 2024</option><option value="xplane">X-Plane</option></select></div>
-                            <div class="admin-field"><label for="liveryUploadFiles">Choose multiple files</label><input id="liveryUploadFiles" type="file" multiple accept=".zip,.7z,.rar,.ptp,.tar,.tgz,.gz,.livery,.acf,.dds,.png,.jpg,.jpeg"></div>
-                            <div class="admin-field"><label for="liveryUploadFolder">Or choose a whole folder</label><input id="liveryUploadFolder" type="file" webkitdirectory multiple></div>
+                            <div class="admin-field"><label for="liveryUploadFiles">Choose livery ZIP / supported files</label><input id="liveryUploadFiles" type="file" multiple accept=".zip,.7z,.rar,.ptp,.tar,.tgz,.gz,.livery,.acf,.dds,.png,.jpg,.jpeg"></div>
+                            <div class="admin-field"><label for="liveryUploadFolder">Folder selection (not suitable for full MSFS packages)</label><input id="liveryUploadFolder" type="file" webkitdirectory multiple><span class="admin-help">Use this only to inspect a folder. The upload is disabled while a folder is selected; create a ZIP of the complete package instead.</span></div>
                             <div class="admin-fields">
                                 <div class="admin-field"><label for="liveryUploadDisplayName">Livery name (single file only)</label><input id="liveryUploadDisplayName" maxlength="120" placeholder="Leave empty to use filename"></div>
                                 <div class="admin-field"><label for="liveryUploadRegistration">Registration (single file only)</label><input id="liveryUploadRegistration" maxlength="40" placeholder="e.g. 9H-ABC"></div>
@@ -640,7 +640,7 @@
 <script src="site-shell.js?v=20261104-webcontrol"></script>
 <script src="site-content.js"></script>
 <script src="admin-panel.js"></script>
-<script src="livery-admin.js?v=20261204-github-releases"></script>
+<script src="livery-admin.js?v=20261205-msfs-package-zip"></script>
 <script src="platform-admin.js"></script>
 </body>
 </html>
