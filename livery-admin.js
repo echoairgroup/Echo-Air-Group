@@ -679,58 +679,72 @@
     }
 
     async function deleteLivery(item, rowStatus, button) {
-        if (item.external_asset_id && !githubToken) {
+        const assetId = String(item.external_asset_id || "").trim();
+        if (assetId && !githubToken) {
             setLiveryRowStatus(rowStatus,
-                "GitHub is not connected in this admin session. Reconnect GitHub Releases in the storage panel above; this file has not been deleted.",
+                "Connect GitHub Releases first. The library record and GitHub file are unchanged.",
                 true);
             $("#liveryStorageSetup").scrollIntoView({ behavior: "smooth", block: "center" });
             return;
         }
         if (!window.confirm("Permanently delete “" + item.display_name + "” and its GitHub Release asset? This cannot be undone.")) return;
 
-        let githubAssetRemoved = !item.external_asset_id;
         const originalLabel = button ? button.textContent : "Delete file";
+        let githubAssetRemoved = !assetId;
         if (button) {
             button.disabled = true;
             button.textContent = "Deleting…";
         }
-        setLiveryRowStatus(rowStatus, "Deleting the GitHub Release asset and library entry…");
+        setLiveryRowStatus(rowStatus, assetId
+            ? "Removing the GitHub Release file and library entry…"
+            : "Removing the library entry…");
+
         try {
-            if (item.external_asset_id) {
+            if (assetId) {
                 try {
-                    await githubRequest("/repos/" + GITHUB_REPO + "/releases/assets/" + item.external_asset_id, { method: "DELETE" });
+                    await githubRequest("/repos/" + GITHUB_REPO + "/releases/assets/" + encodeURIComponent(assetId), {
+                        method: "DELETE"
+                    });
                     githubAssetRemoved = true;
                 } catch (error) {
                     if (error.status === 404) {
+                        // The release file may already have been removed manually on GitHub.
                         githubAssetRemoved = true;
                     } else if (error.status === 401) {
                         githubToken = "";
                         githubAccount = "";
                         setStorage(storageSummary);
-                        throw new Error("GitHub rejected the token (401). Reconnect with a valid token, then try deleting again. The file is still listed in the library.");
+                        throw new Error("GitHub rejected the token (401). Reconnect GitHub and try again. No library entry was deleted.");
                     } else if (error.status === 403) {
-                        throw new Error("GitHub denied permission to delete this asset (403). Your token needs Contents: Read and write access to this repository. The library entry has not been removed.");
+                        const detail = error.message || "GitHub denied the delete request.";
+                        throw new Error("GitHub refused to delete this release file (403): " + detail +
+                            " Check that the token has Contents: Read and write for echoairgroup/Echo-Air-Group. The library entry is still intact.");
                     } else {
-                        throw new Error(error.message || "GitHub could not delete this release asset.");
+                        throw new Error("GitHub could not delete the release file" +
+                            (error.status ? " (HTTP " + error.status + ")" : "") + ": " +
+                            (error.message || "unknown GitHub error") + ". The library entry is still intact.");
                     }
                 }
             }
 
             try {
-                await request("/admin/liveries/" + encodeURIComponent(item.id), {
-                    method: "DELETE",
-                    body: JSON.stringify({ githubAssetDeleted: githubAssetRemoved })
-                });
+                // Use a query parameter: some HTTP clients/proxies discard bodies on DELETE.
+                await request("/admin/liveries/" + encodeURIComponent(item.id) +
+                    "?githubAssetDeleted=" + (githubAssetRemoved ? "true" : "false"), {
+                        method: "DELETE"
+                    });
             } catch (error) {
-                if (githubAssetRemoved && item.external_asset_id) {
-                    throw new Error("The GitHub file has been removed, but the library record could not be deleted: " + error.message + ". Reconnect if needed and press Delete again; the missing GitHub asset will be handled safely.");
+                if (githubAssetRemoved && assetId) {
+                    throw new Error("The GitHub file is deleted, but the website could not remove its library entry: " +
+                        error.message + ". Press Delete again; the missing GitHub asset is safely treated as already removed.");
                 }
                 throw error;
             }
 
             $("#liveryEditForm").hidden = true;
             await loadLibrary();
-            showStatus("#liveryUploadStatus", "Deleted “" + item.display_name + "” from GitHub Releases and the public livery library.");
+            showStatus("#liveryUploadStatus", "Deleted “" + item.display_name +
+                "” from GitHub Releases and the public livery library.");
         } catch (error) {
             setLiveryRowStatus(rowStatus, error.message || "Could not delete this livery.", true);
         } finally {
