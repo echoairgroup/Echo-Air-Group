@@ -46,3 +46,8 @@
 .livery-existing-release .admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .livery-existing-release .admin-actions .admin-button{width:auto}
 @media(max-width:600px){.livery-existing-release .admin-fields{grid-template-columns:1fr}}
+
+.livery-row-status{margin-top:10px;padding:9px 11px;border:1px solid #d6e5c7;border-radius:8px;background:#f5faef;color:#46651d;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.livery-row-status.error{border-color:#f1c7c2;background:#fff4f2;color:#8f2f25}
+.livery-row-status[hidden]{display:none}
+.livery-admin-file-row .livery-admin-row-actions .admin-button:disabled{opacity:.65;cursor:wait}
