@@ -6329,7 +6329,10 @@ app.delete("/api/admin/liveries/:id", authenticateAdmin, async (req, res) => {
     try {
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isSafeInteger(id) || id < 1) throw siteInputError("Invalid livery ID.");
-        if (!(req.body && req.body.githubAssetDeleted === true)) {
+        const githubAssetDeleted =
+            String(req.query && req.query.githubAssetDeleted || "").toLowerCase() === "true" ||
+            (req.body && req.body.githubAssetDeleted === true);
+        if (!githubAssetDeleted) {
             return res.status(409).json({ error: "Delete the GitHub Release asset before removing its library record." });
         }
         const result = await query("DELETE FROM livery_files WHERE id = $1 RETURNING id", [id]);
