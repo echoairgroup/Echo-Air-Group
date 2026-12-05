@@ -234,6 +234,12 @@
         const files = collectFiles();
         const queue = $("#liveryUploadQueue");
         if (!queue) return;
+        const folderFiles = Array.from($("#liveryUploadFolder").files || []);
+        if (folderFiles.length) {
+            queue.textContent = "Folder selected (" + folderFiles.length + " files). A full MSFS package must be uploaded as one ZIP so its folders and .cfg / .json files stay together. Compress the package folder and select the ZIP using “Choose livery ZIP / supported files”.";
+            $("#liveryUploadButton").disabled = true;
+            return;
+        }
         if (!files.length) {
             queue.textContent = "No files selected.";
             $("#liveryUploadButton").disabled = !githubToken || uploading || !$("#liveryUploadAircraft").value;
@@ -347,6 +353,9 @@
         if (uploading) return;
         clearStatus("#liveryUploadStatus");
         if (!githubToken) return showStatus("#liveryUploadStatus", "Connect GitHub Releases before preparing an upload.", true);
+        if ($("#liveryUploadFolder").files && $("#liveryUploadFolder").files.length) {
+            return showStatus("#liveryUploadStatus", "A folder cannot be uploaded as one intact MSFS package here. Compress the complete package folder into a ZIP first, then select that ZIP under “Choose livery ZIP / supported files”.", true);
+        }
         const files = collectFiles();
         const supported = files.filter(file => allowedFile.test(file.name) && file.size > 0 && file.size <= MAX_FILE_BYTES);
         const skipped = files.length - supported.length;
