@@ -12,32 +12,73 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="site-shell.css">
-  <link rel="stylesheet" href="liveries.css">
+  <link rel="stylesheet" href="liveries.css?v=20261205-real-aircraft">
   <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913">
 </head>
 <body>
   <a class="skip-link" href="#eagLiveriesPage">Skip to content</a>
   <header id="siteHeader">
     <div class="container nav">
-      <a class="brand" href="index.html" aria-label="Echo Air Group home">
-        <img class="brand-logo" src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913" alt="Echo Air Group logo">
-        <div class="brand-text">ECHO AIR GROUP<small>6L · ECV · CLOVER</small></div>
-      </a>
-      <nav class="navlinks" aria-label="Primary navigation">
-        <a href="index.html">Home</a><a href="about.html">About</a><a href="fleet.html">Fleet</a>
-        <a href="liveries.html" aria-current="page">Liveries</a><a href="routes.html">Routes</a>
-        <a href="team.html">Team</a><a href="join.html">Join Us</a><a href="manual.html">Pilot Manual</a><a href="contact.html">Contact</a>
-      </nav>
-      <a class="register" href="join.html">REGISTER</a>
-      <button class="menu" id="menuButton" onclick="toggleMenu()" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+
+        <a class="brand" href="index.html" aria-label="Echo Air Group home">
+            <img
+                class="brand-logo"
+                src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
+                alt="Echo Air Group Logo"
+            >
+            <div class="brand-text">
+                ECHO AIR GROUP
+                <small>6L · ECV · CLOVER</small>
+            </div>
+        </a>
+
+        <nav class="navlinks" aria-label="Primary navigation">
+            <a class="active" href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="fleet.html">Fleet</a>
+            <a href="routes.html">Routes</a>
+            <a href="team.html">Team</a>
+            <a href="#news">News</a>
+            <a href="join.html">Join Us</a>
+            <a href="manual.html">Pilot Manual</a>
+            <a href="contact.html">Contact Us</a>
+            <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+            <a href="booking.html">Book a flight</a>
+        </nav>
+
+        <a class="register" href="join.html">REGISTER</a>
+
+        <button
+            class="menu"
+            id="menuButton"
+            onclick="toggleMenu()"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileNav"
+        >☰</button>
+
     </div>
-    <div id="mobileNav" class="mobileNav"><div class="container">
-      <a href="index.html">Home</a><a href="about.html">About</a><a href="fleet.html">Fleet</a>
-      <a href="liveries.html" aria-current="page">Liveries</a><a href="routes.html">Routes</a><a href="team.html">Team</a>
-      <a href="join.html">Join Us</a><a href="manual.html">Pilot Manual</a><a href="contact.html">Contact</a>
-      <a href="academy.html">Aviation Academy</a><a href="ranking.html">Pilot Dashboard</a><a href="booking.html">Book a flight</a>
-    </div></div>
-  </header>
+
+    <div id="mobileNav" class="mobileNav">
+        <div class="container">
+            <a href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="fleet.html">Fleet</a>
+            <a href="routes.html">Routes</a>
+            <a href="team.html">Team</a>
+            <a href="#news">News</a>
+            <a href="join.html">Join Us</a>
+            <a href="manual.html">Pilot Manual</a>
+            <a href="contact.html">Contact Us</a>
+            <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+            <a href="booking.html">Book a flight</a>
+            <a href="join.html">Register</a>
+        </div>
+    </div>
+</header>
 
   <main id="eagLiveriesPage">
     <section class="livery-hero">
@@ -49,11 +90,19 @@
           <p>Find Echo Air liveries for your favourite aircraft and bring the airline colours into Microsoft Flight Simulator.</p>
           <a class="livery-hero-button" href="#livery-library">Browse liveries <span aria-hidden="true">↓</span></a>
         </div>
-        <div class="livery-hero-mark" aria-hidden="true">
-          <span class="mark-top">ECHO AIR GROUP</span>
-          <svg viewBox="0 0 620 220"><path d="M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z"/><path d="M249 104 320 22 357 22 331 105M249 112 320 194 357 194 331 112M487 103 548 72 565 75 539 109M487 113 548 144 565 141 539 107"/></svg>
-          <span class="mark-bottom">6L <i></i> VIRTUAL AIRLINE</span>
-        </div>
+        <figure class="livery-hero-aircraft">
+          <img
+            src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Turkish_Airlines_Boeing_737-800%3B_TC-JGJ%40ZRH%3B31.07.2009_548cb_%284326999161%29.jpg/1280px-Turkish_Airlines_Boeing_737-800%3B_TC-JGJ%40ZRH%3B31.07.2009_548cb_%284326999161%29.jpg"
+            alt="Photograph of a real Boeing 737-800 operated by Turkish Airlines. This is an aircraft-type reference, not an Echo Air Group livery."
+            loading="lazy"
+            decoding="async"
+          >
+          <figcaption class="livery-photo-caption">
+            <strong>BOEING 737-800 · AIRCRAFT REFERENCE</strong>
+            <span>Reference photograph only — not an Echo Air Group aircraft or livery</span>
+            <small>Photo: Aero Icarus · <a href="https://commons.wikimedia.org/wiki/File:Turkish_Airlines_Boeing_737-800;_TC-JGJ@ZRH;31.07.2009_548cb_(4326999161).jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a></small>
+          </figcaption>
+        </figure>
       </div>
       <div class="container livery-hero-footer"><span>COMMUNITY LIVERY COLLECTION</span><span>MICROSOFT FLIGHT SIMULATOR</span></div>
     </section>
@@ -101,27 +150,96 @@
   </main>
 
   <footer>
+
     <div class="container">
-      <div class="foot-top">
-        <div class="footer-brand">
-          <a class="brand" href="index.html"><img class="brand-logo" src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913" alt="Echo Air Group logo"><div class="brand-text">ECHO AIR GROUP<small>6L · ECV · CLOVER</small></div></a>
-          <p style="max-width:450px">Virtual aviation. Real passion. A community built for pilots who love the world of flight simulation.</p>
-          <div class="footer-social">
-            <a href="https://discord.gg/e7ePxYA24" target="_blank" rel="noopener noreferrer" aria-label="Discord"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL3851zWBAakGfTIxIoavLpD9xempKolcjVkbw-HmqvrpX_orWo4J7FMgr84kloUD2WyNy33gU7V6uQoLq3_g3esyH0N_u-oEsU5-w8CCR&s=10" alt="Discord"></a>
-            <a href="https://www.tiktok.com/@echoairgroup" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><img src="https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png" alt="TikTok"></a>
-          </div>
+
+        <div class="foot-top">
+
+            <div>
+
+                <a class="brand" href="index.html">
+
+                    <img
+                        class="brand-logo"
+                        src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
+                        alt="Echo Air Group Logo"
+                    >
+
+                    <div class="brand-text">
+                        ECHO AIR GROUP
+                        <small>6L · ECV · CLOVER</small>
+                    </div>
+
+                </a>
+
+                <p style="max-width:450px">
+                    Virtual aviation. Real passion.
+                    A community built for pilots who love
+                    the world of flight simulation.
+                </p>
+
+                <div class="footer-social">
+
+                    <a
+                        href="https://discord.gg/e7ePxYA24"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Discord"
+                    >
+                        <img
+                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL3851zWBAakGfTIxIoavLpD9xempKolcjVkbw-HmqvrpX_orWo4J7FMgr84kloUD2WyNy33gU7V6uQoLq3_g3esyH0N_u-oEsU5-w8CCR&s=10"
+                            alt="Discord"
+                        >
+                    </a>
+
+                    <a
+                        href="https://www.tiktok.com/@echoairgroup"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="TikTok"
+                    >
+                        <img
+                            src="https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png"
+                            alt="TikTok"
+                        >
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="foot-links">
+
+                <a href="index.html">Home</a>
+                <a href="about.html">About</a>
+                <a href="fleet.html">Fleet</a>
+                <a href="routes.html">Routes</a>
+                <a href="team.html">Team</a>
+                <a href="#news">News</a>
+                <a href="join.html">Join Us</a>
+                <a href="manual.html">Pilot Manual</a>
+                <a href="contact.html">Contact Us</a>
+                <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+                <a href="booking.html">Book a flight</a>
+                <a href="join.html">Register</a>
+                <a href="#operations">Operations</a>
+                <a href="#faq">FAQ</a>
+
+            </div>
+
         </div>
-        <div class="foot-links">
-          <a href="index.html">Home</a><a href="about.html">About</a><a href="fleet.html">Fleet</a><a href="liveries.html" aria-current="page">Liveries</a>
-          <a href="routes.html">Routes</a><a href="team.html">Team</a><a href="join.html">Join Us</a><a href="manual.html">Pilot Manual</a>
-          <a href="contact.html">Contact Us</a><a href="academy.html">Aviation Academy</a><a href="ranking.html">Pilot Dashboard</a><a href="booking.html">Book a flight</a><a href="join.html">Register</a>
+
+        <div class="copy">
+            <span>© 2026 Echo Air Group. Virtual airline.</span>
+            <span>Not affiliated with any real-world airline.</span>
         </div>
-      </div>
-      <div class="copy"><span>© <span data-current-year>2026</span> Echo Air Group. Virtual airline.</span><span>Not affiliated with any real-world airline.</span></div>
+
     </div>
-  </footer>
+
+</footer>
 
   <script src="site-shell.js?v=20261204-liveries"></script>
-  <script src="liveries.js"></script>
+  <script src="liveries.js?v=20261205-no-fake-plane"></script>
 </body>
 </html>
