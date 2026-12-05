@@ -143,13 +143,18 @@
             const main = make("div", "livery-admin-file-main");
             main.appendChild(make("strong", "livery-admin-row-title", item.display_name + (item.registration ? " · " + item.registration : "")));
             main.appendChild(make("div", "livery-admin-row-meta", [names.get(String(item.aircraft_id)) || "Aircraft", simulatorLabel(item.simulator), item.filename, formatBytes(item.size_bytes), item.published ? "Public" : "Hidden"].join(" · ")));
+            const rowStatus = make("div", "livery-row-status");
+            rowStatus.hidden = true;
+            rowStatus.setAttribute("role", "status");
+            rowStatus.setAttribute("aria-live", "polite");
+            main.appendChild(rowStatus);
             const actions = make("div", "livery-admin-row-actions");
             const edit = make("button", "admin-button secondary", "Edit");
             edit.type = "button";
             edit.addEventListener("click", () => editLivery(item));
             const remove = make("button", "admin-button danger", "Delete file");
             remove.type = "button";
-            remove.addEventListener("click", () => deleteLivery(item));
+            remove.addEventListener("click", () => deleteLivery(item, rowStatus, remove));
             actions.append(edit, remove);
             row.append(main, actions);
             list.appendChild(row);
@@ -625,25 +630,74 @@
         clearStatus("#liveryEditStatus");
         $("#liveryEditForm").scrollIntoView({ behavior: "smooth", block: "center" });
     }
-    async function deleteLivery(item) {
-        if (!window.confirm("Permanently delete “" + item.display_name + "” and its GitHub Release asset?")) return;
+    function setLiveryRowStatus(node, message, isError = false) {
+        if (!node) return;
+        node.textContent = message;
+        node.hidden = false;
+        node.classList.toggle("error", isError);
+    }
+
+    async function deleteLivery(item, rowStatus, button) {
+        if (item.external_asset_id && !githubToken) {
+            setLiveryRowStatus(rowStatus,
+                "GitHub is not connected in this admin session. Reconnect GitHub Releases in the storage panel above; this file has not been deleted.",
+                true);
+            $("#liveryStorageSetup").scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+        }
+        if (!window.confirm("Permanently delete “" + item.display_name + "” and its GitHub Release asset? This cannot be undone.")) return;
+
+        let githubAssetRemoved = !item.external_asset_id;
+        const originalLabel = button ? button.textContent : "Delete file";
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Deleting…";
+        }
+        setLiveryRowStatus(rowStatus, "Deleting the GitHub Release asset and library entry…");
         try {
             if (item.external_asset_id) {
-                if (!githubToken) throw new Error("Reconnect GitHub Releases to delete the actual file.");
                 try {
                     await githubRequest("/repos/" + GITHUB_REPO + "/releases/assets/" + item.external_asset_id, { method: "DELETE" });
+                    githubAssetRemoved = true;
                 } catch (error) {
-                    if (error.status !== 404) throw error;
+                    if (error.status === 404) {
+                        githubAssetRemoved = true;
+                    } else if (error.status === 401) {
+                        githubToken = "";
+                        githubAccount = "";
+                        setStorage(storageSummary);
+                        throw new Error("GitHub rejected the token (401). Reconnect with a valid token, then try deleting again. The file is still listed in the library.");
+                    } else if (error.status === 403) {
+                        throw new Error("GitHub denied permission to delete this asset (403). Your token needs Contents: Read and write access to this repository. The library entry has not been removed.");
+                    } else {
+                        throw new Error(error.message || "GitHub could not delete this release asset.");
+                    }
                 }
             }
-            await request("/admin/liveries/" + encodeURIComponent(item.id), {
-                method: "DELETE",
-                body: JSON.stringify({ githubAssetDeleted: true })
-            });
+
+            try {
+                await request("/admin/liveries/" + encodeURIComponent(item.id), {
+                    method: "DELETE",
+                    body: JSON.stringify({ githubAssetDeleted: githubAssetRemoved })
+                });
+            } catch (error) {
+                if (githubAssetRemoved && item.external_asset_id) {
+                    throw new Error("The GitHub file has been removed, but the library record could not be deleted: " + error.message + ". Reconnect if needed and press Delete again; the missing GitHub asset will be handled safely.");
+                }
+                throw error;
+            }
+
             $("#liveryEditForm").hidden = true;
             await loadLibrary();
-            showStatus("#liveryUploadStatus", "Livery file deleted from GitHub Releases and the public library.");
-        } catch (error) { showStatus("#liveryUploadStatus", error.message, true); }
+            showStatus("#liveryUploadStatus", "Deleted “" + item.display_name + "” from GitHub Releases and the public livery library.");
+        } catch (error) {
+            setLiveryRowStatus(rowStatus, error.message || "Could not delete this livery.", true);
+        } finally {
+            if (button && button.isConnected) {
+                button.disabled = false;
+                button.textContent = originalLabel;
+            }
+        }
     }
 
     $("#liveryAircraftForm").addEventListener("submit", async event => {
