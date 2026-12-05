@@ -17,7 +17,7 @@
 
     <meta
         name="description"
-        content="Echo Air Group Pilot Manual — procedures, flight operations, NewSky, rankings, communication and pilot requirements."
+        content="Echo Air Group Pilot Manual — flight operations, simulator setup, aircraft livery installation, NewSky, rankings and pilot requirements."
     >
 
     <meta
@@ -721,6 +721,23 @@
         .manual-warning p {
             margin: 0;
             font-size: 13px;
+        }
+
+        .manual-code-block {
+            display: block;
+            max-width: 100%;
+            margin: 10px 0 18px;
+            padding: 13px 15px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            border: 1px solid #293324;
+            border-radius: 10px;
+            background: #121810;
+            color: #e7f2dc;
+            font-family: Consolas, "SFMono-Regular", monospace;
+            font-size: 12px;
+            line-height: 1.65;
+            white-space: normal;
         }
 
         /* ============================================================
@@ -1643,16 +1660,20 @@
                         09 — Fleet
                     </a>
 
+                    <a href="#liveries">
+                        10 — Livery Installation
+                    </a>
+
                     <a href="#communication">
-                        10 — Communication
+                        11 — Communication
                     </a>
 
                     <a href="#conduct">
-                        11 — Pilot Conduct
+                        12 — Pilot Conduct
                     </a>
 
                     <a href="#faq">
-                        12 — FAQ
+                        13 — FAQ
                     </a>
 
                 </nav>
@@ -2855,7 +2876,388 @@
 
 
             <!-- ====================================================
-                 10 — COMMUNICATION
+                 10 — LIVERY INSTALLATION
+                 ==================================================== -->
+
+            <section
+                class="manual-section"
+                id="liveries"
+            >
+
+                <div class="manual-section-header">
+
+                    <div class="manual-section-number">
+                        10
+                    </div>
+
+                    <div>
+                        <h2>
+                            Install & Use
+                            <span>Aircraft Liveries</span>
+                        </h2>
+                    </div>
+
+                </div>
+
+                <div class="manual-intro">
+                    <strong>Your Echo Air Group aircraft, in EAG colours.</strong>
+                    <p>
+                        Echo Air Group liveries are published in the
+                        <a href="liveries.html">Liveries library</a>.
+                        Downloads are ZIP archives. Always check the simulator,
+                        aircraft add-on and aircraft variant shown next to the
+                        download before installing it. A livery made for one
+                        aircraft add-on is not automatically compatible with
+                        another version of the same aircraft.
+                    </p>
+                </div>
+
+                <a href="liveries.html" class="manual-button manual-button-primary">
+                    OPEN LIVERIES LIBRARY
+                </a>
+
+                <h3>Before you begin</h3>
+
+                <ul class="manual-checklist">
+                    <li>Make sure you own and have installed the exact aircraft add-on named on the livery card.</li>
+                    <li>Match the simulator version shown on the download: MSFS 2020, MSFS 2024 or X-Plane.</li>
+                    <li>Close the simulator before copying or importing files.</li>
+                    <li>Download the ZIP from the EAG Liveries library and use Windows' Extract All option before following the instructions for that aircraft.</li>
+                </ul>
+
+                <h3>PMDG 737-800 — install a PTP livery</h3>
+
+                <p>
+                    PMDG liveries supplied as <strong>.PTP</strong> files must
+                    be imported with PMDG Operations Center 3. Do not copy a
+                    PTP file into the Community folder. PMDG states that
+                    Operations Center 3 is required to install and manage its
+                    MSFS 2020 and MSFS 2024 products; Operations Center 2 has
+                    been retired.
+                    <a href="https://pmdg.com/downloads/" target="_blank" rel="noopener noreferrer">Get PMDG Operations Center 3 from PMDG</a>.
+                </p>
+
+                <div class="manual-steps">
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">1</div>
+                        <div>
+                            <strong>Download the correct registration</strong>
+                            <p>
+                                Open the EAG Liveries library and choose the
+                                PMDG 737-800 livery you want, for example
+                                9H-LGA, 9H-LGB or another listed registration.
+                                Check that the simulator shown on the card
+                                matches your installed PMDG aircraft.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">2</div>
+                        <div>
+                            <strong>Extract the ZIP archive</strong>
+                            <p>
+                                Open your Downloads folder, right-click the
+                                downloaded ZIP and choose <strong>Extract All</strong>.
+                                Open the extracted folder and locate the
+                                <strong>.PTP</strong> file.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">3</div>
+                        <div>
+                            <strong>Open PMDG Operations Center 3</strong>
+                            <p>
+                                Install or update Operations Center 3 from
+                                PMDG's official downloads page, then launch it.
+                                Make sure the PMDG 737-800 product is installed
+                                for the simulator you intend to use.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">4</div>
+                        <div>
+                            <strong>Import the PTP file</strong>
+                            <p>
+                                In Operations Center 3, open the livery
+                                management/import area for the installed PMDG
+                                737-800. Choose the import option for a PTP
+                                file, browse to the extracted <strong>.PTP</strong>
+                                file and confirm. The exact menu labels can
+                                change between Operations Center updates.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">5</div>
+                        <div>
+                            <strong>Load the livery in Microsoft Flight Simulator</strong>
+                            <p>
+                                Wait until the import has completed. Start the
+                                matching simulator, select the PMDG 737-800
+                                variant and choose the EAG registration in the
+                                aircraft's livery selection.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="manual-warning">
+                    <strong>Important — check the extracted file type</strong>
+                    <p>
+                        The PMDG procedure above applies when the extracted
+                        archive contains a <strong>.PTP</strong> file. If an
+                        archive instead contains a normal MSFS package folder
+                        with <strong>manifest.json</strong> and
+                        <strong>layout.json</strong>, use the Community folder
+                        method below. Do not guess or rename the file extension.
+                    </p>
+                </div>
+
+                <h3>Other Microsoft Flight Simulator liveries — Community folder</h3>
+
+                <p>
+                    Use this method for a normal MSFS livery package, including
+                    compatible Fenix, iniBuilds or FlyByWire packages supplied
+                    as Community-folder add-ons. If the ZIP includes its own
+                    README or installer instructions, follow those first.
+                </p>
+
+                <div class="manual-steps">
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">1</div>
+                        <div>
+                            <strong>Extract the downloaded ZIP</strong>
+                            <p>
+                                Right-click the ZIP and choose
+                                <strong>Extract All</strong>. Do not drag the
+                                ZIP file itself into the Community folder.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">2</div>
+                        <div>
+                            <strong>Find the actual package folder</strong>
+                            <p>
+                                Open the extracted folders until you find the
+                                package folder. For a standard MSFS package,
+                                <strong>manifest.json</strong> and
+                                <strong>layout.json</strong> should be directly
+                                inside that folder, not buried in another
+                                subfolder.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">3</div>
+                        <div>
+                            <strong>Copy that folder into Community</strong>
+                            <p>
+                                Copy the package folder itself into the
+                                Community folder for the simulator version
+                                selected on the EAG download card. Keep the
+                                folder name and its internal structure intact.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">4</div>
+                        <div>
+                            <strong>Restart the simulator</strong>
+                            <p>
+                                Launch MSFS after the copy is complete. Select
+                                the exact aircraft add-on and variant, then
+                                choose the EAG livery from its livery list.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <h3>Find your Microsoft Flight Simulator Community folder</h3>
+
+                <p>
+                    The folder can be in a custom location. The most reliable
+                    option is to open the folder from inside the simulator:
+                </p>
+
+                <div class="manual-info-grid">
+
+                    <div class="manual-info-card">
+                        <span class="manual-info-card-label">MSFS 2024</span>
+                        <strong>Marketplace → My Library → Settings → Open</strong>
+                        <p style="margin-top:8px;">
+                            Open Marketplace, choose My Library, select the
+                            Settings control next to the search field and use
+                            Open to view the Community folder location.
+                        </p>
+                    </div>
+
+                    <div class="manual-info-card">
+                        <span class="manual-info-card-label">MSFS 2020</span>
+                        <strong>Developer Mode → Tools → Virtual File System</strong>
+                        <p style="margin-top:8px;">
+                            Enable Developer Mode, open Tools, choose Virtual
+                            File System, expand Packages Folders and select
+                            Open Community Folder.
+                        </p>
+                    </div>
+
+                </div>
+
+                <p style="margin-top:20px;">
+                    Common default locations on Windows are listed below.
+                    Replace the folder only if your installation uses a
+                    custom packages location.
+                </p>
+
+                <p><strong>MSFS 2020 — Microsoft Store / Xbox app:</strong></p>
+                <code class="manual-code-block">%LOCALAPPDATA%\Packages\Microsoft.FlightSimulator_8wekyb3d8bbwe\LocalCache\Packages\Community</code>
+
+                <p><strong>MSFS 2020 — Steam:</strong></p>
+                <code class="manual-code-block">%APPDATA%\Microsoft Flight Simulator\Packages\Community</code>
+
+                <p><strong>MSFS 2024 — Microsoft Store / Xbox app:</strong></p>
+                <code class="manual-code-block">%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community</code>
+
+                <p><strong>MSFS 2024 — Steam:</strong></p>
+                <code class="manual-code-block">%APPDATA%\Microsoft Flight Simulator 2024\Packages\Community</code>
+
+                <div class="manual-warning">
+                    <strong>Don't install into the wrong Community folder</strong>
+                    <p>
+                        MSFS 2020 and MSFS 2024 use separate package locations.
+                        If you have both simulators installed, use the folder
+                        belonging to the version shown on the livery card.
+                        A custom installation can use a different drive or
+                        folder, so use the in-simulator Open option when
+                        possible.
+                    </p>
+                </div>
+
+                <h3>X-Plane 11 and X-Plane 12 liveries</h3>
+
+                <div class="manual-steps">
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">1</div>
+                        <div>
+                            <strong>Download and extract the X-Plane ZIP</strong>
+                            <p>
+                                Use a livery marked for X-Plane and for the
+                                aircraft you own. Extract the ZIP and read any
+                                installation note included with the download.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">2</div>
+                        <div>
+                            <strong>Open the matching aircraft's liveries folder</strong>
+                            <p>
+                                In your X-Plane installation, open
+                                <strong>Aircraft</strong>, then the folder for
+                                the exact aircraft add-on. Inside that aircraft
+                                folder, open <strong>liveries</strong>. Create
+                                a folder named <strong>liveries</strong> if the
+                                aircraft package does not already have one.
+                            </p>
+                            <code class="manual-code-block">X-Plane 12\Aircraft\[Aircraft folder]\liveries\[EAG livery folder]</code>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">3</div>
+                        <div>
+                            <strong>Copy the livery folder</strong>
+                            <p>
+                                Copy the extracted EAG livery folder into that
+                                aircraft's <strong>liveries</strong> folder.
+                                Keep its supplied texture and object folders
+                                together; do not move individual texture files
+                                out of the livery folder.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-step">
+                        <div class="manual-step-number">4</div>
+                        <div>
+                            <strong>Select it in X-Plane</strong>
+                            <p>
+                                Start X-Plane, choose the same aircraft in
+                                Flight Configuration and select the EAG paint
+                                scheme from the livery selector before loading
+                                the flight.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <h3>Using the livery in a flight</h3>
+
+                <p>
+                    A livery changes the aircraft's exterior paint and
+                    registration. It does not install the aircraft itself or
+                    replace its systems, sounds, performance or flight model.
+                    You must already own and install the matching aircraft
+                    add-on. Select the EAG registration in the aircraft
+                    configuration screen before starting your flight.
+                </p>
+
+                <h3>Troubleshooting</h3>
+
+                <ul class="manual-checklist">
+                    <li>
+                        <strong>The livery is not listed:</strong> confirm
+                        that the simulator version and aircraft add-on match
+                        the EAG download card, then restart the simulator.
+                    </li>
+                    <li>
+                        <strong>The MSFS package is missing:</strong> check
+                        that you copied the folder containing
+                        <strong>manifest.json</strong> and
+                        <strong>layout.json</strong>, rather than the ZIP or
+                        an extra parent folder.
+                    </li>
+                    <li>
+                        <strong>A PMDG PTP import did not appear:</strong>
+                        confirm that Operations Center 3 imported the file
+                        into the correct PMDG 737-800 product and simulator.
+                    </li>
+                    <li>
+                        <strong>The livery appears on the wrong aircraft or
+                        is missing textures:</strong> the download may be for
+                        a different add-on or aircraft variant. Check the
+                        download details before trying again.
+                    </li>
+                </ul>
+
+                <p style="margin-top:20px;">
+                    Need help? Contact the Echo Air Group team through the
+                    <a href="contact.html">Contact page</a> and include the
+                    livery name, simulator version and aircraft add-on.
+                </p>
+
+            </section>
+
+
+            <!-- ====================================================
+                 11 — COMMUNICATION
                  ==================================================== -->
 
             <section
@@ -2866,7 +3268,7 @@
                 <div class="manual-section-header">
 
                     <div class="manual-section-number">
-                        10
+                        11
                     </div>
 
                     <div>
@@ -2955,7 +3357,7 @@
                 <div class="manual-section-header">
 
                     <div class="manual-section-number">
-                        11
+                        12
                     </div>
 
                     <div>
@@ -3029,7 +3431,7 @@
 
 
             <!-- ====================================================
-                 12 — FAQ
+                 13 — FAQ
                  ==================================================== -->
 
             <section
@@ -3040,7 +3442,7 @@
                 <div class="manual-section-header">
 
                     <div class="manual-section-number">
-                        12
+                        13
                     </div>
 
                     <div>
@@ -3245,6 +3647,41 @@
 
                         </div>
 
+                    </div>
+
+                    <div class="manual-faq-item">
+                        <button class="manual-faq-question" type="button">
+                            <span>Where do I download Echo Air Group liveries?</span>
+                            <span class="manual-faq-icon">+</span>
+                        </button>
+                        <div class="manual-faq-answer">
+                            <p>
+                                Open the <a href="liveries.html">EAG Liveries library</a>.
+                                Choose a download that matches your simulator
+                                and exact aircraft add-on. The Pilot Manual's
+                                Livery Installation chapter explains how to
+                                extract and install each supported package type.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="manual-faq-item">
+                        <button class="manual-faq-question" type="button">
+                            <span>Why can't I see an installed livery in my simulator?</span>
+                            <span class="manual-faq-icon">+</span>
+                        </button>
+                        <div class="manual-faq-answer">
+                            <p>
+                                First check that the livery is made for your
+                                exact aircraft add-on and simulator version.
+                                For a normal MSFS package, make sure the folder
+                                containing manifest.json and layout.json is
+                                directly inside the correct Community folder.
+                                PMDG PTP files must be imported through PMDG
+                                Operations Center 3 instead. Restart the
+                                simulator and check the livery list again.
+                            </p>
+                        </div>
                     </div>
 
 
