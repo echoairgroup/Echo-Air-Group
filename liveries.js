@@ -35,16 +35,6 @@
         return node;
     }
 
-    function createPlaneSvg() {
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("viewBox", "0 0 620 220");
-        svg.setAttribute("aria-hidden", "true");
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", "M28 105 232 105 330 74 468 74 574 96 590 108 574 120 468 142 330 142 232 111 80 111 28 126 12 116Z M249 104 320 22 357 22 331 105 M249 112 320 194 357 194 331 112");
-        svg.appendChild(path);
-        return svg;
-    }
-
     function makeAircraftTile(item, files) {
         const card = make("article", "livery-aircraft-tile");
         card.dataset.search = [
@@ -55,17 +45,17 @@
         if (item.image_url) {
             const image = make("img", "livery-aircraft-image");
             image.src = item.image_url;
-            image.alt = item.name + " aircraft";
+            image.alt = item.name + " aircraft photograph";
             image.loading = "lazy";
+            image.decoding = "async";
             image.addEventListener("error", () => {
                 image.remove();
-                visual.appendChild(createPlaneSvg());
                 visual.classList.add("image-fallback");
             }, { once: true });
             visual.appendChild(image);
         } else {
+            // Keep the card branded instead of drawing an inaccurate aircraft silhouette.
             visual.classList.add("image-fallback");
-            visual.appendChild(createPlaneSvg());
         }
         const visualLabel = make("span", "livery-aircraft-visual-label", "ECHO AIR GROUP · LIVERY COLLECTION");
         visual.appendChild(visualLabel);
