@@ -518,7 +518,20 @@
                             <button class="admin-button primary" id="liveryUploadButton" type="submit">Prepare GitHub release</button>
                             <a class="admin-button secondary" id="liveryGithubReleaseLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Open GitHub release to add files ↗</a>
                             <button class="admin-button secondary" id="liveryGithubSync" type="button" disabled>Import uploaded files</button>
-                            <p class="admin-help">Workflow: prepare the release here, add the selected files on GitHub, save the release, then return and choose “Import uploaded files”. This uses GitHub's own uploader to avoid browser upload CORS issues and Render's limited outbound bandwidth.</p>
+                            <p class="admin-help">Workflow: prepare a release here, upload the selected ZIP on GitHub, then return and choose “Import uploaded files”. GitHub upload progress is shown on GitHub; the bar above tracks only the import into this library.</p>
+                            <div class="livery-existing-release">
+                                <h4>Already uploaded a file to another GitHub release?</h4>
+                                <p class="admin-help">Import an existing release asset directly. Enter the tag from its GitHub URL (for example <code>PMDG-MSFS2020</code>), load its assets, and choose the ZIP. Keep the aircraft and simulator selected above.</p>
+                                <div class="admin-fields">
+                                    <div class="admin-field"><label for="liveryExistingReleaseTag">GitHub release tag</label><input id="liveryExistingReleaseTag" value="PMDG-MSFS2020" maxlength="100" placeholder="PMDG-MSFS2020"></div>
+                                    <div class="admin-field"><label for="liveryExistingReleaseAsset">Release asset</label><select id="liveryExistingReleaseAsset" disabled><option value="">Load a release first</option></select></div>
+                                </div>
+                                <div class="admin-actions">
+                                    <button class="admin-button secondary" id="liveryExistingReleaseLoad" type="button">Load release assets</button>
+                                    <button class="admin-button primary" id="liveryExistingReleaseImport" type="button" disabled>Import selected asset</button>
+                                </div>
+                                <div id="liveryExistingReleaseStatus" class="admin-status" role="status" aria-live="polite"></div>
+                            </div>
                         </form>
                     </section>
                 </div>
@@ -640,7 +653,7 @@
 <script src="site-shell.js?v=20261104-webcontrol"></script>
 <script src="site-content.js"></script>
 <script src="admin-panel.js"></script>
-<script src="livery-admin.js?v=20261205-msfs-package-zip"></script>
+<script src="livery-admin.js?v=20261205-import-existing-release"></script>
 <script src="platform-admin.js"></script>
 </body>
 </html>
