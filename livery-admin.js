@@ -540,6 +540,8 @@
                 select.appendChild(new Option(asset.name + " · " + formatBytes(asset.size), String(asset.id)));
             });
             select.disabled = false;
+            if (assets.length === 1) select.value = String(assets[0].id);
+            importButton.disabled = !select.value;
             showStatus("#liveryExistingReleaseStatus",
                 "Loaded " + assets.length + " uploaded asset(s) from “" + (release.name || release.tag_name) +
                 "”. Choose your ZIP and click Import selected asset.");
@@ -548,7 +550,7 @@
             showStatus("#liveryExistingReleaseStatus", error.message, true);
         } finally {
             loadButton.disabled = false;
-            importButton.disabled = !selectedImportAssets.length;
+            importButton.disabled = !select.value;
         }
     }
 
@@ -701,6 +703,9 @@
     $("#liveryGithubSync").addEventListener("click", syncReleaseAssets);
     $("#liveryExistingReleaseLoad").addEventListener("click", loadExistingReleaseAssets);
     $("#liveryExistingReleaseImport").addEventListener("click", importExistingReleaseAsset);
+    $("#liveryExistingReleaseAsset").addEventListener("change", () => {
+        $("#liveryExistingReleaseImport").disabled = !$("#liveryExistingReleaseAsset").value;
+    });
     $("#liveryRefreshButton").addEventListener("click", loadLibrary);
     $("#liveryEditCancel").addEventListener("click", () => { $("#liveryEditForm").hidden = true; });
     $("#liveryEditForm").addEventListener("submit", async event => {
