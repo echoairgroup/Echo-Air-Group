@@ -11,11 +11,11 @@
 .livery-hero-copy p{max-width:590px;margin:0;color:#b7c1b2;font-size:17px;line-height:1.8}
 .livery-hero-button{display:inline-flex;align-items:center;gap:20px;margin-top:31px;padding:14px 18px;border-radius:10px;background:#ace336;color:#10150c;font-size:13px;font-weight:900;transition:transform .2s ease,box-shadow .2s ease}
 .livery-hero-button:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(172,227,54,.18)}
-.livery-hero-mark{display:flex;min-height:280px;flex-direction:column;align-items:stretch;justify-content:space-between;padding:25px 26px 20px;border:1px solid rgba(255,255,255,.12);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018));box-shadow:0 30px 80px rgba(0,0,0,.26)}
-.livery-hero-mark .mark-top,.livery-hero-mark .mark-bottom{color:#a7b19f;font-size:9px;font-weight:900;letter-spacing:.16em}
-.livery-hero-mark .mark-bottom{display:flex;align-items:center;gap:10px}
-.livery-hero-mark .mark-bottom i{width:4px;height:4px;border-radius:50%;background:#ace336}
-.livery-hero-mark svg{width:100%;max-height:170px;overflow:visible;fill:#ace336;filter:drop-shadow(0 10px 24px rgba(172,227,54,.15))}
+
+
+
+
+
 .livery-hero-footer{position:relative;z-index:1;display:flex;justify-content:space-between;gap:20px;margin-top:62px;padding-top:17px;border-top:1px solid rgba(255,255,255,.1);color:#687365;font-size:9px;font-weight:900;letter-spacing:.15em}
 .livery-library{padding:94px 0 100px;background:#f5f7f3}
 .livery-heading-row{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin-bottom:35px}
@@ -47,7 +47,7 @@
 .art-embraer{background:radial-gradient(circle at 80% 20%,rgba(172,227,54,.2),transparent 33%),linear-gradient(145deg,#101610,#273322)}
 .art-regional{background:radial-gradient(circle at 80% 20%,rgba(172,227,54,.15),transparent 33%),linear-gradient(145deg,#121711,#303a2b)}
 .art-label{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;color:#bdc9b5;font-size:8px;font-weight:900;letter-spacing:.14em}
-.livery-card-art svg{position:absolute;left:50%;top:53%;width:86%;max-height:128px;transform:translate(-50%,-50%);fill:#ace336;filter:drop-shadow(0 7px 17px rgba(172,227,54,.12));opacity:.86}
+
 .art-type{position:relative;z-index:1;color:#98a58f;font-size:8px;font-weight:900;letter-spacing:.13em}
 .livery-card-body{display:flex;flex:1;flex-direction:column;padding:21px}
 .livery-card-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
@@ -77,7 +77,7 @@
 .livery-notice p{margin:0;padding:16px 19px;border-left:3px solid #ace336;background:#f5f7f3;color:#6d7868;font-size:11px;line-height:1.75}
 .livery-notice strong{color:#34432c}
 @media(max-width:1000px){.livery-hero-inner{grid-template-columns:minmax(0,1fr) minmax(250px,.75fr);gap:25px}.livery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.livery-controls{grid-template-columns:1fr}.livery-filters{justify-content:flex-start}}
-@media(max-width:700px){#eagLiveriesPage .livery-hero{min-height:0;padding:140px 0 25px}.livery-hero-inner{grid-template-columns:1fr;gap:30px}.livery-hero h1{font-size:clamp(44px,12vw,68px)}.livery-hero-copy p{font-size:15px}.livery-hero-mark{min-height:210px;padding:19px}.livery-hero-mark svg{max-height:120px}.livery-hero-footer{margin-top:34px;font-size:7px}.livery-library{padding:65px 0}.livery-heading-row{align-items:flex-start;flex-direction:column;gap:18px}.livery-total{min-width:0}.livery-grid{grid-template-columns:1fr;gap:16px}.livery-install-inner{grid-template-columns:auto minmax(0,1fr);gap:16px;padding:20px}.install-link{grid-column:2}}
+@media(max-width:700px){#eagLiveriesPage .livery-hero{min-height:0;padding:140px 0 25px}.livery-hero-inner{grid-template-columns:1fr;gap:30px}.livery-hero h1{font-size:clamp(44px,12vw,68px)}.livery-hero-copy p{font-size:15px}.livery-hero-footer{margin-top:34px;font-size:7px}.livery-library{padding:65px 0}.livery-heading-row{align-items:flex-start;flex-direction:column;gap:18px}.livery-total{min-width:0}.livery-grid{grid-template-columns:1fr;gap:16px}.livery-install-inner{grid-template-columns:auto minmax(0,1fr);gap:16px;padding:20px}.install-link{grid-column:2}}
 @media(max-width:420px){.livery-controls{padding:11px}.livery-filter{flex:1;padding-inline:8px}.livery-card-body{padding:18px}.livery-card-bottom{align-items:flex-start;flex-direction:column}.livery-download{width:100%;justify-content:center}.livery-install-inner{grid-template-columns:1fr}.install-link{grid-column:1}.livery-hero-footer{flex-direction:column;gap:8px}}
 @media(prefers-reduced-motion:reduce){.livery-card,.livery-hero-button,.livery-download{transition:none}}
 
@@ -86,7 +86,7 @@
 .livery-aircraft-tile{min-width:0;overflow:hidden;border:1px solid #e1e7dd;border-radius:17px;background:#fff;box-shadow:0 10px 28px rgba(20,30,15,.055);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
 .livery-aircraft-tile:hover{transform:translateY(-3px);border-color:#c9dfa7;box-shadow:0 20px 42px rgba(20,30,15,.11)}
 .livery-aircraft-visual{position:relative;display:grid;min-height:180px;place-items:center;overflow:hidden;background:radial-gradient(circle at 80% 20%,rgba(172,227,54,.18),transparent 33%),linear-gradient(145deg,#101710,#263326)}
-.livery-aircraft-visual.image-fallback svg{width:88%;max-height:135px;fill:#ace336;filter:drop-shadow(0 7px 17px rgba(172,227,54,.12))}
+
 .livery-aircraft-image{width:100%;height:210px;object-fit:cover;display:block}
 .livery-aircraft-visual-label{position:absolute;left:15px;bottom:13px;color:#bdc9b5;font-size:8px;font-weight:900;letter-spacing:.13em}
 .livery-aircraft-body{padding:21px}
@@ -101,3 +101,15 @@
 .livery-download-meta{color:#879182;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
 .livery-download-row .livery-download{flex:0 0 auto}
 @media(max-width:500px){.livery-aircraft-body{padding:17px}.livery-download-row{align-items:flex-start;flex-direction:column}.livery-download-row .livery-download{width:100%;justify-content:center}}
+
+/* Real aircraft photography replaces the former decorative aircraft silhouette. */
+.livery-hero-aircraft{min-width:0;overflow:hidden;margin:0;border:1px solid rgba(255,255,255,.13);border-radius:20px;background:#101710;box-shadow:0 30px 80px rgba(0,0,0,.28)}
+.livery-hero-aircraft img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;object-position:center}
+.livery-photo-caption{display:flex;flex-direction:column;gap:6px;padding:15px 18px 17px;color:#aab5a5}
+.livery-photo-caption strong{color:#ace336;font-size:9px;font-weight:900;letter-spacing:.13em}
+.livery-photo-caption span{font-size:10px;line-height:1.5}
+.livery-photo-caption small{font-size:9px;line-height:1.6;color:#788574}
+.livery-photo-caption a{color:#c6d6b8;text-decoration:underline;text-underline-offset:2px}
+.livery-aircraft-visual.image-fallback{background:radial-gradient(circle at 50% 35%,rgba(172,227,54,.13),transparent 40%),linear-gradient(145deg,#101710,#263326)}
+.livery-aircraft-visual.image-fallback:after{content:"ECHO AIR GROUP";color:rgba(172,227,54,.72);font-size:12px;font-weight:900;letter-spacing:.2em}
+@media(max-width:700px){.livery-hero-aircraft img{aspect-ratio:16/9}}
