@@ -19,6 +19,8 @@
     let pendingRelease = null;
     let pendingFiles = [];
     let pendingContext = null;
+    let selectedImportRelease = null;
+    let selectedImportAssets = [];
 
     function authHeaders() {
         const token = sessionStorage.getItem(TOKEN_KEY) || "";
@@ -506,6 +508,110 @@
         }
     }
 
+    async function loadExistingReleaseAssets() {
+        clearStatus("#liveryExistingReleaseStatus");
+        if (!githubToken) return showStatus("#liveryExistingReleaseStatus", "Connect GitHub Releases first.", true);
+        const tag = $("#liveryExistingReleaseTag").value.trim();
+        if (!tag) return showStatus("#liveryExistingReleaseStatus", "Enter the release tag from the end of the GitHub release URL.", true);
+
+        const loadButton = $("#liveryExistingReleaseLoad");
+        const select = $("#liveryExistingReleaseAsset");
+        const importButton = $("#liveryExistingReleaseImport");
+        loadButton.disabled = true;
+        importButton.disabled = true;
+        select.disabled = true;
+        selectedImportRelease = null;
+        selectedImportAssets = [];
+        select.replaceChildren(new Option("Loading release assets…", ""));
+        try {
+            const release = await githubRequest("/repos/" + GITHUB_REPO + "/releases/tags/" + encodeURIComponent(tag));
+            const assets = (Array.isArray(release.assets) ? release.assets : [])
+                .filter(asset => String(asset.state || "") === "uploaded" && Number(asset.size) > 0);
+            selectedImportRelease = release;
+            selectedImportAssets = assets;
+            select.replaceChildren();
+            if (!assets.length) {
+                select.appendChild(new Option("No uploaded assets found", ""));
+                showStatus("#liveryExistingReleaseStatus", "The release exists, but it contains no uploaded files yet.", true);
+                return;
+            }
+            select.appendChild(new Option("Choose a release asset", ""));
+            assets.forEach(asset => {
+                select.appendChild(new Option(asset.name + " · " + formatBytes(asset.size), String(asset.id)));
+            });
+            select.disabled = false;
+            showStatus("#liveryExistingReleaseStatus",
+                "Loaded " + assets.length + " uploaded asset(s) from “" + (release.name || release.tag_name) +
+                "”. Choose your ZIP and click Import selected asset.");
+        } catch (error) {
+            select.replaceChildren(new Option("Could not load release", ""));
+            showStatus("#liveryExistingReleaseStatus", error.message, true);
+        } finally {
+            loadButton.disabled = false;
+            importButton.disabled = !selectedImportAssets.length;
+        }
+    }
+
+    async function importExistingReleaseAsset() {
+        clearStatus("#liveryExistingReleaseStatus");
+        if (!githubToken) return showStatus("#liveryExistingReleaseStatus", "Connect GitHub Releases first.", true);
+        if (!selectedImportRelease) return showStatus("#liveryExistingReleaseStatus", "Load a GitHub release first.", true);
+        const assetId = $("#liveryExistingReleaseAsset").value;
+        const asset = selectedImportAssets.find(item => String(item.id) === assetId);
+        if (!asset) return showStatus("#liveryExistingReleaseStatus", "Choose an uploaded release asset first.", true);
+
+        const aircraftId = $("#liveryUploadAircraft").value;
+        const simulator = $("#liveryUploadSimulator").value;
+        const aircraftItem = aircraft.find(item => String(item.id) === String(aircraftId));
+        if (!aircraftItem) return showStatus("#liveryExistingReleaseStatus", "Choose or create an aircraft block first.", true);
+        if (liveries.some(item => String(item.external_asset_id || "") === String(asset.id))) {
+            return showStatus("#liveryExistingReleaseStatus", "This GitHub asset is already in the livery library.", true);
+        }
+
+        const button = $("#liveryExistingReleaseImport");
+        const progress = $("#liveryUploadProgressBar");
+        button.disabled = true;
+        $("#liveryExistingReleaseLoad").disabled = true;
+        progress.style.width = "15%";
+        showStatus("#liveryExistingReleaseStatus", "Release asset found. Adding its metadata to the EAG library…");
+        try {
+            const displayName = $("#liveryUploadDisplayName").value.trim() || filenameTitle(asset.name);
+            const registration = $("#liveryUploadRegistration").value.trim() || findRegistration(asset.name);
+            progress.style.width = "55%";
+            await request("/admin/liveries", {
+                method: "POST",
+                body: JSON.stringify({
+                    aircraftId,
+                    simulator,
+                    filename: asset.name,
+                    displayName: displayName || asset.name,
+                    registration,
+                    description: "",
+                    assetId: asset.id,
+                    assetUrl: asset.browser_download_url,
+                    sizeBytes: asset.size
+                })
+            });
+            progress.style.width = "100%";
+            await loadLibrary();
+            showStatus("#liveryExistingReleaseStatus",
+                "Imported “" + asset.name + "” (" + formatBytes(asset.size) + ") into " +
+                aircraftItem.name + " · " + simulatorLabel(simulator) + ". It is now listed in the library.");
+            const selectedOption = selectOptionByValue($("#liveryExistingReleaseAsset"), assetId);
+            if (selectedOption) selectedOption.textContent += " · imported";
+        } catch (error) {
+            progress.style.width = "0%";
+            showStatus("#liveryExistingReleaseStatus", error.message, true);
+        } finally {
+            button.disabled = false;
+            $("#liveryExistingReleaseLoad").disabled = false;
+        }
+    }
+
+    function selectOptionByValue(select, value) {
+        return Array.from(select.options || []).find(option => option.value === String(value)) || null;
+    }
+
     function editLivery(item) {
         $("#liveryEditId").value = String(item.id);
         $("#liveryEditName").value = item.display_name || "";
@@ -593,6 +699,8 @@
     $("#liveryUploadAircraft").addEventListener("change", renderQueue);
     $("#liveryUploadForm").addEventListener("submit", prepareReleaseUpload);
     $("#liveryGithubSync").addEventListener("click", syncReleaseAssets);
+    $("#liveryExistingReleaseLoad").addEventListener("click", loadExistingReleaseAssets);
+    $("#liveryExistingReleaseImport").addEventListener("click", importExistingReleaseAsset);
     $("#liveryRefreshButton").addEventListener("click", loadLibrary);
     $("#liveryEditCancel").addEventListener("click", () => { $("#liveryEditForm").hidden = true; });
     $("#liveryEditForm").addEventListener("submit", async event => {
