@@ -4,6 +4,7 @@
   const API = (window.ECHO_API_URL || "https://echo-air-group-api.onrender.com/api").replace(/\/$/, "");
   const numberFormat = new Intl.NumberFormat("en-GB");
   let knownRoutes = [];
+  let routeLoadState = 'loading';
 
   async function getJson(path) {
     const response = await fetch(API + path, {
@@ -40,6 +41,7 @@
 
     const routes = Array.isArray(payload.routes) ? payload.routes : [];
     knownRoutes = routes;
+    routeLoadState = 'ready';
     window.EAGHomeRoutes = routes;
     updateStat("routes", Number(payload.count ?? routes.length));
 
@@ -143,6 +145,7 @@
 
     if (network.status === "fulfilled") renderRoutes(network.value);
     else {
+      routeLoadState = "failed";
       updateStat("routes", "Unavailable");
       const target = document.getElementById("eagHomeRouteCards");
       if (target) target.replaceChildren(makeNode("div", "home-data-state home-data-error",
@@ -183,6 +186,15 @@
     }
     if (departure === arrival) {
       result.textContent = "Departure and arrival airports must be different.";
+      return;
+    }
+
+    if (routeLoadState === "loading") {
+      result.textContent = "The flown route list is still loading. Please try again in a moment.";
+      return;
+    }
+    if (routeLoadState === "failed") {
+      result.textContent = "The route history is temporarily unavailable. Please open the Routes page later.";
       return;
     }
 
