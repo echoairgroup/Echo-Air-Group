@@ -229,6 +229,7 @@
             if (pageName === "index.html") {
                 const newsGrid = document.querySelector("#news .news-grid");
                 if (newsGrid) {
+                    if (newsItems.length) newsGrid.replaceChildren();
                     newsItems.forEach((item) => newsGrid.appendChild(makeNewsCard(item)));
                     sortAndLimitNewsGrid(newsGrid, 3);
                 }
