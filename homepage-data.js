@@ -5,6 +5,9 @@
   const numberFormat = new Intl.NumberFormat("en-GB");
   let knownRoutes = [];
   let routeLoadState = 'loading';
+  let airportCoordinatesPromise = null;
+  let leafletPromise = null;
+  let operationsMap = null;
 
   async function getJson(path) {
     const response = await fetch(API + path, {
@@ -89,16 +92,17 @@
   function renderRecentFlights(payload) {
     const target = document.getElementById("eagHomeRecentFlights");
     if (!target) return;
-    const flights = Array.isArray(payload.flights) ? payload.flights : [];
+    const flights = Array.isArray(payload.flights) ? payload.flights.slice() : [];
+    flights.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
     target.replaceChildren();
 
     if (!flights.length) {
       target.appendChild(makeNode("div", "home-data-state",
-        "No completed flights are available yet. Flight activity will appear here after NewSky imports a linked pilot’s flight."));
+        "No completed flights were imported during the last 30 days. New activity will appear here after a linked pilot's flight is synchronized from NewSky."));
       return;
     }
 
-    flights.forEach(flight => {
+    flights.slice(0, 3).forEach(flight => {
       const card = makeNode("article", "home-flight-card");
       const top = makeNode("div", "home-flight-card-top");
       const route = makeNode("div", "home-flight-route",
@@ -118,6 +122,184 @@
     });
   }
 
+  function parseAirportCsvLine(line) {
+    const fields = [];
+    let value = "";
+    let quoted = false;
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index];
+      if (character === '"' && quoted && line[index + 1] === '"') {
+        value += '"';
+        index += 1;
+      } else if (character === '"') {
+        quoted = !quoted;
+      } else if (character === "," && !quoted) {
+        fields.push(value);
+        value = "";
+      } else {
+        value += character;
+      }
+    }
+    fields.push(value);
+    return fields;
+  }
+
+  function loadAirportCoordinates() {
+    if (airportCoordinatesPromise) return airportCoordinatesPromise;
+    airportCoordinatesPromise = fetch(
+      "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",
+      { cache: "force-cache" }
+    ).then(response => {
+      if (!response.ok) throw new Error("Airport reference data is unavailable.");
+      return response.text();
+    }).then(csv => {
+      const airports = new Map();
+      csv.split(/\r?\n/).forEach(line => {
+        if (!line.trim()) return;
+        const fields = parseAirportCsvLine(line);
+        const icao = String(fields[5] || "").trim().toUpperCase();
+        const latitude = Number(fields[6]);
+        const longitude = Number(fields[7]);
+        if (icao && icao !== "\\N" && /^[A-Z0-9]{4}$/.test(icao) &&
+            Number.isFinite(latitude) && Number.isFinite(longitude)) {
+          airports.set(icao, { latitude, longitude });
+        }
+      });
+      return airports;
+    }).catch(error => {
+      airportCoordinatesPromise = null;
+      throw error;
+    });
+    return airportCoordinatesPromise;
+  }
+
+  function ensureLeaflet() {
+    if (window.L) return Promise.resolve(window.L);
+    if (leafletPromise) return leafletPromise;
+
+    leafletPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      script.async = true;
+      script.dataset.eagHomeLeaflet = "true";
+      script.onload = () => window.L ? resolve(window.L) : reject(new Error("The map library did not initialize."));
+      script.onerror = () => {
+        leafletPromise = null;
+        reject(new Error("The map library could not be loaded."));
+      };
+      document.head.appendChild(script);
+    });
+    return leafletPromise;
+  }
+
+  function showHomeMapMessage(message, isError = false) {
+    const target = document.getElementById("eagHomeRecentRoutesMap");
+    if (!target) return;
+    if (operationsMap) {
+      operationsMap.remove();
+      operationsMap = null;
+    }
+    target.replaceChildren(makeNode("div", "home-map-message" + (isError ? " home-map-error" : ""), message));
+  }
+
+  async function renderOperationsMap(payload) {
+    const target = document.getElementById("eagHomeRecentRoutesMap");
+    const status = document.getElementById("eagHomeMapStatus");
+    if (!target) return;
+
+    const flights = Array.isArray(payload.flights) ? payload.flights : [];
+    const dayCount = Number(payload.days || 30);
+    if (status) status.textContent = "Last " + dayCount + " days · " + numberFormat.format(flights.length) + " flights";
+
+    if (!flights.length) {
+      showHomeMapMessage("No completed flights were imported during this period, so there are no routes to plot yet.");
+      return;
+    }
+
+    try {
+      const [L, airports] = await Promise.all([ensureLeaflet(), loadAirportCoordinates()]);
+      const pairs = new Map();
+      const bounds = [];
+      const airportPoints = new Map();
+
+      flights.forEach(flight => {
+        const departure = String(flight.departure || "").trim().toUpperCase();
+        const arrival = String(flight.arrival || "").trim().toUpperCase();
+        const from = airports.get(departure);
+        const to = airports.get(arrival);
+        if (!from || !to || departure === arrival) return;
+
+        const key = departure + "|" + arrival;
+        const existing = pairs.get(key) || { departure, arrival, from, to, count: 0 };
+        existing.count += 1;
+        pairs.set(key, existing);
+        airportPoints.set(departure, from);
+        airportPoints.set(arrival, to);
+        bounds.push([from.latitude, from.longitude], [to.latitude, to.longitude]);
+      });
+
+      if (!pairs.size) {
+        showHomeMapMessage("Recent flight records are available, but their airport codes could not be matched to map coordinates.");
+        return;
+      }
+
+      if (operationsMap) {
+        operationsMap.remove();
+        operationsMap = null;
+      }
+      target.replaceChildren();
+      operationsMap = L.map(target, {
+        scrollWheelZoom: false,
+        worldCopyJump: true,
+        preferCanvas: true
+      });
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 12,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(operationsMap);
+
+      pairs.forEach(route => {
+        const line = L.polyline([
+          [route.from.latitude, route.from.longitude],
+          [route.to.latitude, route.to.longitude]
+        ], {
+          color: "#78a923",
+          weight: Math.min(6, 2 + Math.log2(route.count + 1)),
+          opacity: 0.78,
+          lineCap: "round"
+        }).addTo(operationsMap);
+
+        const popup = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = route.departure + " → " + route.arrival;
+        const detail = document.createElement("div");
+        detail.textContent = numberFormat.format(route.count) + " completed flight(s)";
+        popup.append(title, detail);
+        line.bindPopup(popup);
+      });
+
+      airportPoints.forEach((point, code) => {
+        L.circleMarker([point.latitude, point.longitude], {
+          radius: 5,
+          color: "#ffffff",
+          weight: 1.5,
+          fillColor: "#6f9f23",
+          fillOpacity: 1
+        }).addTo(operationsMap).bindTooltip(code, {
+          direction: "top",
+          offset: [0, -5]
+        });
+      });
+
+      operationsMap.fitBounds(bounds, { padding: [34, 34], maxZoom: 5 });
+      window.requestAnimationFrame(() => operationsMap && operationsMap.invalidateSize());
+      window.setTimeout(() => operationsMap && operationsMap.invalidateSize(), 180);
+    } catch (error) {
+      showHomeMapMessage("The recent-flight map could not be loaded. Please try again later. " + error.message, true);
+      if (status) status.textContent = "Map temporarily unavailable";
+    }
+  }
   function renderNewskyStatus(payload) {
     const status = payload && payload.newsky ? payload.newsky : {};
     const label = status.label || "Unknown";
@@ -134,11 +316,10 @@
       getJson("/platform/fleet"),
       getJson("/platform/route-network"),
       getJson("/platform/routes?days=30"),
-      getJson("/flights/recent"),
       getJson("/platform/status")
     ]);
 
-    const [fleet, network, recent, latest, status] = jobs;
+    const [fleet, network, recentFlights, status] = jobs;
     if (fleet.status === "fulfilled") {
       updateStat("aircraft", Number(fleet.value.totals?.aircraftObserved || 0));
     } else updateStat("aircraft", "Unavailable");
@@ -152,20 +333,23 @@
         "Route history is temporarily unavailable. Please open the Routes page and try again later."));
     }
 
-    if (recent.status === "fulfilled") updateStat("flights", Number(recent.value.count || 0));
-    else updateStat("flights", "Unavailable");
-
-    if (latest.status === "fulfilled") renderRecentFlights(latest.value);
-    else {
-      const target = document.getElementById("eagHomeRecentFlights");
-      if (target) target.replaceChildren(makeNode("div", "home-data-state home-data-error",
+    if (recentFlights.status === "fulfilled") {
+      updateStat("flights", Number(recentFlights.value.count || 0));
+      renderRecentFlights(recentFlights.value);
+      void renderOperationsMap(recentFlights.value);
+    } else {
+      updateStat("flights", "Unavailable");
+      const recentTarget = document.getElementById("eagHomeRecentFlights");
+      if (recentTarget) recentTarget.replaceChildren(makeNode("div", "home-data-state home-data-error",
         "Recent flight activity is temporarily unavailable."));
+      showHomeMapMessage("Recent flight data is temporarily unavailable. Please try again later.", true);
+      const mapStatus = document.getElementById("eagHomeMapStatus");
+      if (mapStatus) mapStatus.textContent = "Flight history unavailable";
     }
 
     if (status.status === "fulfilled") renderNewskyStatus(status.value);
     else renderNewskyStatus({ newsky: { status: "unknown", label: "Unavailable" } });
   }
-
   window.findFlight = function findFlight() {
     const fromInput = document.getElementById("fromAirport");
     const toInput = document.getElementById("toAirport");
