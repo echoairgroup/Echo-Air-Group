@@ -2355,6 +2355,7 @@ footer p {
 </style>
     <link rel="stylesheet" href="site-shell.css">
     <link rel="stylesheet" href="homepage-enhancements.css?v=20261208-1">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     
     
@@ -2642,7 +2643,7 @@ footer p {
             <div class="section-head">
                 <span class="eyebrow">Echo Air Group Network</span>
                 <h2>Routes our pilots <span>have flown.</span></h2>
-                <p>Every route below is based on completed flights imported from NewSky. The list refreshes when new flight records arrive.</p>
+                <p>A real picture of where Echo Air Group pilots have flown, built from completed flights imported from NewSky.</p>
             </div>
             <span class="home-network-updated" id="eagHomeNetworkUpdated">Loading flight history…</span>
         </div>
@@ -2847,7 +2848,7 @@ footer p {
         <div class="finder-box">
             <div class="section-head" style="margin-bottom:25px">
                 <span class="eyebrow">Explore the Network</span>
-                <h2 style="color:white">Check a <span style="color:#ace336">flown route.</span></h2>
+                <h2 style="color:white">Check a <span style="color:#ace336">Flown Route.</span></h2>
                 <p style="color:#aeb7aa">Check whether an airport pair appears in Echo Air Group’s completed flight history. This does not create a booking or flight plan.</p>
             </div>
             <div class="finder-grid">
@@ -2859,7 +2860,7 @@ footer p {
                     <label for="toAirport">Arrival ICAO</label>
                     <input id="toAirport" type="text" maxlength="4" minlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. EGLL" aria-describedby="finderHint">
                 </div>
-                <button class="btn btn-primary" type="button" onclick="findFlight()">Check route</button>
+                <button class="btn btn-primary" type="button" onclick="findFlight()">Check a Flown Route</button>
             </div>
             <p class="home-finder-hint" id="finderHint">Use four-character ICAO airport codes. Only routes present in imported flight history can be confirmed here.</p>
             <div id="finderResult" class="finder-result" aria-live="polite"></div>
@@ -2880,22 +2881,48 @@ footer p {
     </div>
 </section>
 
-<section class="operations-section reveal" id="operations">
+<section class="operations-section home-recent-activity-section reveal" id="recent-activity">
     <div class="container">
         <div class="map-header">
             <div>
-                <span class="eyebrow">Flight Operations</span>
-                <h2>Recent <span>activity.</span></h2>
+                <span class="eyebrow">Latest Flights</span>
+                <h2>Recent <span>Activity.</span></h2>
                 <p>The latest completed flights imported from linked Echo Air Group pilot accounts.</p>
             </div>
-            <a class="newsky-button" href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open Echo on NewSky ↗</a>
+            <a class="newsky-button" href="routes.html#recent-flights">All recent flights ↗</a>
         </div>
         <div class="home-flight-grid" id="eagHomeRecentFlights" aria-live="polite">
             <div class="home-data-state">Loading recent completed flights…</div>
         </div>
-        <p class="home-data-note">This list shows completed flight history, not live aircraft positions. Flight records appear after they have been imported from NewSky.</p>
+        <p class="home-data-note">Activity is updated from completed NewSky flight records after they are imported. Planned flights are not counted as completed activity.</p>
+    </div>
+</section>
+
+<section class="operations-section home-live-operations reveal" id="operations">
+    <div class="container">
+        <div class="map-header">
+            <div>
+                <span class="eyebrow">Echo Air Group · Operations</span>
+                <h2>Live <span>Operations.</span></h2>
+                <p>Explore the routes our pilots have completed over the last 30 days.</p>
+            </div>
+            <a class="newsky-button" href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky live map ↗</a>
+        </div>
+        <div class="home-operations-map-card">
+            <div class="home-operations-map-heading">
+                <div>
+                    <strong>Recent flight activity</strong>
+                    <span>Completed Echo Air Group flights · Last 30 days</span>
+                </div>
+                <span class="home-map-status" id="eagHomeMapStatus" role="status" aria-live="polite">Loading flight history…</span>
+            </div>
+            <div id="eagHomeRecentRoutesMap" class="home-recent-routes-map" role="region" aria-label="Map of Echo Air Group routes completed in the last 30 days">
+                <div class="home-map-message">Loading recent flight routes…</div>
+            </div>
+            <p class="home-map-note">This map shows completed flight history imported from NewSky, not live aircraft positions. For current traffic, open the NewSky live map.</p>
+        </div>
         <div class="home-section-actions">
-            <a class="btn btn-outline-dark" href="routes.html#recent-flights">View recent flight history</a>
+            <a class="btn btn-outline-dark" href="routes.html#recent-flights">Explore full flight history</a>
             <a class="btn btn-outline-dark" href="operations-center.html">Open Operations Center</a>
         </div>
     </div>
