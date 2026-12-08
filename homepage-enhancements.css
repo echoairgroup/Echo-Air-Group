@@ -158,3 +158,129 @@
   .home-route-card, .home-section-actions .btn-outline-dark { transition: none; }
   .home-route-card:hover, .home-section-actions .btn-outline-dark:hover { transform: none; }
 }
+
+
+/* Recent activity and homepage operations map */
+.home-recent-activity-section .map-header h2,
+.home-live-operations .map-header h2 {
+  color: #172016;
+}
+.home-recent-activity-section .map-header .eyebrow,
+.home-live-operations .map-header .eyebrow {
+  color: #6e9c1e;
+}
+.home-recent-activity-section .map-header p,
+.home-live-operations .map-header p {
+  max-width: 720px;
+  line-height: 1.7;
+}
+.home-recent-activity-section .home-flight-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.home-live-operations {
+  background: #fff;
+}
+.home-live-operations .home-operations-map-card {
+  overflow: hidden;
+  border: 1px solid #dfe6da;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 42px rgba(20,30,15,.07);
+}
+.home-operations-map-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 18px 22px;
+  border-bottom: 1px solid #e8ede5;
+}
+.home-operations-map-heading strong {
+  display: block;
+  color: #172016;
+  font-size: 14px;
+  font-weight: 950;
+}
+.home-operations-map-heading div span {
+  display: block;
+  margin-top: 4px;
+  color: #778172;
+  font-size: 10px;
+}
+.home-map-status {
+  flex: 0 0 auto;
+  color: #63891d;
+  font-size: 10px;
+  font-weight: 900;
+  text-align: right;
+}
+.home-recent-routes-map {
+  width: 100%;
+  height: 520px;
+  background: #e9eee5;
+}
+.home-recent-routes-map .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #eef2eb;
+  font-family: Inter, Arial, sans-serif;
+}
+.home-recent-routes-map .leaflet-popup-content-wrapper {
+  border-radius: 10px;
+}
+.home-map-message {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  padding: 28px;
+  color: #687267;
+  background:
+    linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.82)),
+    repeating-linear-gradient(45deg, #e9eee5 0, #e9eee5 12px, #e2e9dc 12px, #e2e9dc 24px);
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+}
+.home-map-message.home-map-error {
+  color: #9c4039;
+  background: #fff8f7;
+}
+.home-map-note {
+  margin: 0;
+  padding: 13px 20px 16px;
+  color: #788472;
+  font-size: 10px;
+  line-height: 1.65;
+}
+.home-live-operations .home-section-actions {
+  margin-top: 24px;
+}
+.home-live-operations .home-section-actions .btn-outline-dark {
+  background: #f7f9f6;
+}
+@media (max-width: 1000px) {
+  .home-recent-activity-section .home-flight-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .home-operations-map-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .home-map-status { text-align: left; }
+  .home-recent-routes-map { height: 390px; }
+}
+@media (max-width: 600px) {
+  .home-recent-activity-section .home-flight-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-live-operations .home-section-actions .btn-outline-dark {
+    transition: none;
+  }
+}
