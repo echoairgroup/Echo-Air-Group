@@ -61,6 +61,13 @@
         });
     }
 
+    // This is a virtual pilot dispatch planner, not a commercial passenger ticket checkout.
+    document.querySelectorAll('#siteHeader a[href="booking.html"], footer a[href="booking.html"]').forEach((link) => {
+        if (link.textContent.trim().toLowerCase() === "book a flight") {
+            link.textContent = "Flight Planning";
+        }
+    });
+
     // Keep desktop and mobile navigation in sync, including assistive technology.
     document.querySelectorAll("#siteHeader .navlinks a, #siteHeader #mobileNav a").forEach((link) => {
         const rawHref = link.getAttribute("href") || "";
