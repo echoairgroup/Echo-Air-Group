@@ -51,6 +51,7 @@
         ensureNavigationLink(container, "liveries.html", "Liveries", "fleet.html");
         ensureNavigationLink(container, "operations-center.html", "Operations Center", "routes.html");
         ensureNavigationLink(container, "community.html", "Community", "team.html");
+        ensureNavigationLink(container, "platform.html", "Platform", "operations-center.html");
     });
 
     // Homepage section links should work from every page.
@@ -121,7 +122,7 @@
 
     window.addEventListener("scroll", updateHeader, { passive: true });
     window.addEventListener("resize", () => {
-        if (window.innerWidth > 1320) closeMenu();
+        if (window.innerWidth > 1480) closeMenu();
     }, { passive: true });
     updateHeader();
 
