@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101410">
+  <meta name="description" content="The Echo Air Group pilot platform: flight operations, community events, pilot dashboard, Academy, fleet, liveries and routes.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pilot Platform — Echo Air Group">
+  <meta property="og:description" content="Your central access point for Echo Air Group flight operations and pilot tools.">
+  <link rel="canonical" href="https://echoairgroup.github.io/Echo-Air-Group/platform.html">
+  <title>Pilot Platform — Echo Air Group</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="site-shell.css">
+  <link rel="stylesheet" href="platform-hub.css?v=20261208">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header id="siteHeader">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="Echo Air Group home">
+        <img class="brand-logo" src="echo-air-group-logo.svg" alt="Echo Air Group logo">
+        <div class="brand-text">ECHO AIR GROUP<small>6L · ECV · CLOVER</small></div>
+      </a>
+      <nav class="navlinks" aria-label="Primary navigation">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="fleet.html">Fleet</a>
+        <a href="routes.html">Routes</a>
+        <a href="team.html">Team</a>
+        <a class="active" href="platform.html" aria-current="page">Platform</a>
+        <a href="index.html#news">News</a>
+        <a href="join.html">Join Us</a>
+        <a href="manual.html">Pilot Manual</a>
+        <a href="contact.html">Contact Us</a>
+        <a href="academy.html">Academy</a>
+        <a href="ranking.html">Pilot Dashboard</a>
+        <a href="booking.html">Book a flight</a>
+      </nav>
+      <a class="register" href="join.html">REGISTER</a>
+      <button class="menu" id="menuButton" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileNav" onclick="toggleMenu()">☰</button>
+    </div>
+    <div class="mobileNav" id="mobileNav">
+      <div class="container">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="fleet.html">Fleet</a>
+        <a href="routes.html">Routes</a>
+        <a href="team.html">Team</a>
+        <a class="active" href="platform.html" aria-current="page">Platform</a>
+        <a href="index.html#news">News</a>
+        <a href="join.html">Join Us</a>
+        <a href="manual.html">Pilot Manual</a>
+        <a href="contact.html">Contact Us</a>
+        <a href="academy.html">Academy</a>
+        <a href="ranking.html">Pilot Dashboard</a>
+        <a href="booking.html">Book a flight</a>
+        <a href="join.html">Register</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="platform-hero">
+      <div class="container">
+        <span class="platform-kicker">Echo Air Group · Pilot platform</span>
+        <h1>Your airline. Your flights. <span>One platform.</span></h1>
+        <p>Plan your next flight, join community events, review your flight career and continue your training. Your existing Echo Air Group account and permissions remain in use across the relevant tools.</p>
+        <div class="platform-hero-actions">
+          <a class="platform-primary" href="operations-center.html">Open Operations Center</a>
+          <a class="platform-secondary" href="ranking.html">Open Pilot Dashboard</a>
+        </div>
+        <div class="platform-stats" aria-label="Verified flight activity">
+          <div class="platform-stat"><strong id="platformFlights">—</strong><span>Flights logged</span></div>
+          <div class="platform-stat"><strong id="platformPilots">—</strong><span>Active pilots · 30 days</span></div>
+          <div class="platform-stat"><strong id="platformRecent">—</strong><span>Flights · 30 days</span></div>
+          <div class="platform-stat"><strong id="platformPlanned">—</strong><span>Upcoming flights</span></div>
+        </div>
+        <p id="platformDataStatus" class="platform-data-status" role="status" aria-live="polite">Loading verified operational data…</p>
+      </div>
+    </section>
+
+    <section class="platform-modules">
+      <div class="container">
+        <div class="platform-section-heading">
+          <span>YOUR ECHO WORKSPACE</span>
+          <h2>Everything in one place.</h2>
+          <p>Choose a workspace below. Sign-in and permissions are handled by each existing Echo Air Group module.</p>
+        </div>
+        <div class="platform-grid">
+          <a class="platform-card" href="operations-center.html">
+            <span class="platform-card-icon" aria-hidden="true">⌁</span>
+            <h3>Operations Center</h3>
+            <p>Review published flight plans, claim a pilot slot and see recently completed flights.</p>
+            <small>Dispatch & flight activity →</small>
+          </a>
+          <a class="platform-card" href="community.html">
+            <span class="platform-card-icon" aria-hidden="true">◎</span>
+            <h3>Community</h3>
+            <p>Discover group flights and events, register your attendance and read official announcements.</p>
+            <small>Events & announcements →</small>
+          </a>
+          <a class="platform-card" href="ranking.html">
+            <span class="platform-card-icon" aria-hidden="true">↗</span>
+            <h3>Pilot Dashboard</h3>
+            <p>Manage your pilot profile and review verified flight history, statistics, rank and achievements.</p>
+            <small>Your flight career →</small>
+          </a>
+          <a class="platform-card" href="academy.html">
+            <span class="platform-card-icon" aria-hidden="true">✦</span>
+            <h3>Aviation Academy</h3>
+            <p>Complete training lessons and theory exams, submit practice flights and track course progress.</p>
+            <small>Training & certification →</small>
+          </a>
+          <a class="platform-card" href="fleet.html">
+            <span class="platform-card-icon" aria-hidden="true">✈</span>
+            <h3>Fleet</h3>
+            <p>Explore aircraft information and the Echo Air Group aircraft collection.</p>
+            <small>Aircraft directory →</small>
+          </a>
+          <a class="platform-card" href="liveries.html">
+            <span class="platform-card-icon" aria-hidden="true">▧</span>
+            <h3>Livery Library</h3>
+            <p>Find simulator-specific Echo liveries and download the published installation packages.</p>
+            <small>Downloads & installation →</small>
+          </a>
+          <a class="platform-card" href="routes.html">
+            <span class="platform-card-icon" aria-hidden="true">⌖</span>
+            <h3>Route Network</h3>
+            <p>Browse active and archived routes and explore imported flight activity on the route map.</p>
+            <small>Routes & destinations →</small>
+          </a>
+          <a class="platform-card" href="booking.html">
+            <span class="platform-card-icon" aria-hidden="true">▤</span>
+            <h3>Flight Booking</h3>
+            <p>Open the flight booking workspace and review available itinerary options.</p>
+            <small>Booking workspace →</small>
+          </a>
+        </div>
+
+        <div class="platform-live-panels">
+          <section class="platform-panel" aria-labelledby="platformScheduleTitle">
+            <div class="platform-panel-heading">
+              <div><span>DISPATCH BOARD</span><h2 id="platformScheduleTitle">Upcoming flights</h2></div>
+              <a href="operations-center.html">Full schedule ↗</a>
+            </div>
+            <div id="platformUpcomingFlights" class="platform-feed" aria-live="polite">
+              <p class="platform-feed-state">Loading published flight plans…</p>
+            </div>
+          </section>
+          <section class="platform-panel" aria-labelledby="platformEventsTitle">
+            <div class="platform-panel-heading">
+              <div><span>COMMUNITY CALENDAR</span><h2 id="platformEventsTitle">Upcoming events</h2></div>
+              <a href="community.html">Community ↗</a>
+            </div>
+            <div id="platformUpcomingEvents" class="platform-feed" aria-live="polite">
+              <p class="platform-feed-state">Loading published events…</p>
+            </div>
+          </section>
+        </div>
+
+        <p class="platform-notice">Flight statistics and activity counts are based on imported records. Live aircraft tracking is not available until a genuine position-data source is connected. Planned flights and completed flights are kept separate.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="foot-top">
+        <div>
+          <a class="brand" href="index.html">
+            <img class="brand-logo" src="echo-air-group-logo.svg" alt="Echo Air Group logo">
+            <div class="brand-text">ECHO AIR GROUP<small>6L · ECV · CLOVER</small></div>
+          </a>
+          <p style="max-width:450px">Virtual aviation. Real passion. A community built for pilots who love the world of flight simulation.</p>
+          <div class="footer-social">
+            <a href="https://discord.gg/e7ePxYA24" target="_blank" rel="noopener noreferrer">Discord</a>
+            <a href="https://www.tiktok.com/@echoairgroup" target="_blank" rel="noopener noreferrer">TikTok</a>
+          </div>
+        </div>
+        <div class="foot-links">
+          <a href="platform.html">Platform</a>
+          <a href="operations-center.html">Operations Center</a>
+          <a href="community.html">Community</a>
+          <a href="ranking.html">Pilot Dashboard</a>
+          <a href="academy.html">Aviation Academy</a>
+          <a href="fleet.html">Fleet</a>
+          <a href="liveries.html">Liveries</a>
+          <a href="routes.html">Routes</a>
+          <a href="manual.html">Pilot Manual</a>
+          <a href="contact.html">Contact Us</a>
+        </div>
+      </div>
+      <div class="copy">
+        <span>© 2026 Echo Air Group. Virtual airline.</span>
+        <span>Not affiliated with any real-world airline.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="site-content.js"></script>
+  <script src="site-shell.js?v=20261208-platform-hub"></script>
+  <script src="platform-hub.js?v=20261208"></script>
+</body>
+</html>
