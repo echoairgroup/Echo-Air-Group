@@ -28,27 +28,30 @@
         "server.html": "ranking.html"
     }[pageName] || pageName;
 
-    // Add the Livery Library to shared navigation and footers across the website.
-    function ensureLiveriesLink(container) {
-        if (!container || container.querySelector('a[href="liveries.html"]')) return;
+    // Keep the main navigation consistent across all public pages.
+    function ensureNavigationLink(container, href, label, afterHref) {
+        if (!container || container.querySelector('a[href="' + href + '"]')) return;
 
         const link = document.createElement("a");
-        link.href = "liveries.html";
-        link.textContent = "Liveries";
+        link.href = href;
+        link.textContent = label;
 
-        const fleetLink = Array.from(container.querySelectorAll("a"))
-            .find((item) => (item.getAttribute("href") || "").split("#")[0] === "fleet.html");
+        const anchor = Array.from(container.querySelectorAll("a"))
+            .find((item) => (item.getAttribute("href") || "").split("#")[0] === afterHref);
 
-        if (fleetLink) {
-            fleetLink.insertAdjacentElement("afterend", link);
-        } else {
-            container.appendChild(link);
-        }
+        if (anchor) anchor.insertAdjacentElement("afterend", link);
+        else container.appendChild(link);
     }
 
-    ensureLiveriesLink(document.querySelector("#siteHeader .navlinks"));
-    ensureLiveriesLink(document.querySelector("#siteHeader #mobileNav .container"));
-    ensureLiveriesLink(document.querySelector("footer .foot-links"));
+    const desktopNav = document.querySelector("#siteHeader .navlinks");
+    const mobileNavLinks = document.querySelector("#siteHeader #mobileNav .container");
+    const footerLinks = document.querySelector("footer .foot-links");
+
+    [desktopNav, mobileNavLinks, footerLinks].forEach((container) => {
+        ensureNavigationLink(container, "liveries.html", "Liveries", "fleet.html");
+        ensureNavigationLink(container, "operations-center.html", "Operations Center", "routes.html");
+        ensureNavigationLink(container, "community.html", "Community", "team.html");
+    });
 
     // Homepage section links should work from every page.
     if (pageName !== "index.html") {
