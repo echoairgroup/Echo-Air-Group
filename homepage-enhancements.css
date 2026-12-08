@@ -1,0 +1,160 @@
+/* Homepage improvements — live data cards and responsive presentation */
+.home-stat-value[data-status="ok"] { color: #ace336; }
+.home-stat-value[data-status="warning"] { color: #f0c46a; }
+.home-stat-value[data-status="error"] { color: #f08a82; }
+.home-stat-sync { font-size: clamp(16px, 2vw, 23px) !important; letter-spacing: -.025em; }
+
+.home-network-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.home-network-heading .section-head { margin-bottom: 26px; }
+.home-network-updated {
+  flex: 0 0 auto;
+  margin-bottom: 30px;
+  color: #75806f;
+  font-size: 11px;
+  font-weight: 700;
+}
+.home-route-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.home-route-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #dfe6da;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 9px 28px rgba(20,30,15,.055);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.home-route-card:hover {
+  transform: translateY(-3px);
+  border-color: #b7d57b;
+  box-shadow: 0 16px 35px rgba(20,30,15,.09);
+}
+.home-route-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home-route-airport {
+  color: #172016;
+  font-size: 23px;
+  font-weight: 950;
+  letter-spacing: .025em;
+}
+.home-route-arrow { color: #82a63e; font-size: 18px; }
+.home-route-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+  color: #677263;
+  font-size: 11px;
+}
+.home-route-recent { color: #719b22; font-weight: 800; }
+.home-data-state {
+  grid-column: 1 / -1;
+  padding: 22px;
+  border: 1px dashed #cbd9c1;
+  border-radius: 15px;
+  background: #fff;
+  color: #687267;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.home-data-error { border-color: #e7c3c0; color: #9c4039; background: #fff8f7; }
+.home-section-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.home-section-actions .btn-outline-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 12px 19px;
+  border: 1px solid #d5ded0;
+  border-radius: 10px;
+  background: #fff;
+  color: #263025;
+  font-size: 13px;
+  font-weight: 850;
+  text-decoration: none;
+  transition: border-color .2s ease, transform .2s ease;
+}
+.home-section-actions .btn-outline-dark:hover { border-color: #9bbb5d; transform: translateY(-2px); }
+
+.home-flight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.home-flight-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 17px;
+  background: rgba(255,255,255,.045);
+  color: #fff;
+}
+.home-flight-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.home-flight-route { color: #fff; font-size: 21px; font-weight: 950; letter-spacing: -.025em; }
+.home-flight-date { color: #aab5a7; font-size: 10px; white-space: nowrap; }
+.home-flight-aircraft { margin-top: 18px; color: #c8d0c3; font-size: 12px; }
+.home-flight-pilot { margin-top: 6px; color: #8f9b89; font-size: 11px; }
+.home-data-note { margin: 15px 0 0; color: #8f9b89; font-size: 11px; line-height: 1.6; }
+.home-finder-hint { margin: 14px 0 0; color: #93a08e; font-size: 11px; line-height: 1.55; }
+.news-empty-state {
+  grid-column: 1 / -1;
+  padding: 24px;
+  border: 1px dashed #d5ded0;
+  border-radius: 15px;
+  background: #fff;
+  color: #687267;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.team-photo .team-initials {
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(108,153,27,.24);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f8fbf4, #dcebc9);
+  color: #3c561b;
+  font-size: 28px;
+  font-weight: 950;
+  letter-spacing: -.04em;
+}
+
+@media (max-width: 1000px) {
+  .home-route-grid, .home-flight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-network-heading { align-items: flex-start; flex-direction: column; gap: 0; }
+  .home-network-updated { margin: -12px 0 20px; }
+}
+@media (max-width: 600px) {
+  .home-route-grid, .home-flight-grid { grid-template-columns: 1fr; }
+  .home-route-card, .home-flight-card { padding: 18px; }
+  .home-route-airport { font-size: 21px; }
+  .home-section-actions { align-items: stretch; flex-direction: column; }
+  .home-section-actions .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-route-card, .home-section-actions .btn-outline-dark { transition: none; }
+  .home-route-card:hover, .home-section-actions .btn-outline-dark:hover { transform: none; }
+}
