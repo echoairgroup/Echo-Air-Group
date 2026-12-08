@@ -102,3 +102,8 @@ Only submissions made after the Forminit and inbox integration is deployed are c
 Supported categories: `news`, `aircraft`, `route`, `team`, `announcement`, `gallery`, `other`.
 
 Supported display targets include `all`, `index.html`, `about.html`, `fleet.html`, `routes.html`, `team.html`, `join.html`, `manual.html`, `contact.html`, `booking.html`, `ranking.html`, `pilot.html`, `manager.html`, `server.html`, `legal.html`, `privacy.html`, `operations-center.html` and `community.html`.
+
+
+## Flight planning
+
+The public `booking.html` route is a virtual dispatch planner. It reads only published plans from `GET /api/operations/schedule` and sends pilots to the Operations Center to review a plan and claim a pilot slot. It does not create passenger reservations, process payments, store card details or generate fictitious tickets. The previous static passenger-style checkout was removed from the preview branch because it was not connected to a booking or payment service.
