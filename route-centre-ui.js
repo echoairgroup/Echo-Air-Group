@@ -115,8 +115,12 @@ function renderStaffFleet(){
  staffFleet.forEach(a=>{
   const row=node("div","rc-staff-row"),info=node("div");
   const status=a.positionStatus==="available"?(a.positionFresh?"Available · verified "+(a.currentAirport||""):"Verification expired"):String(a.positionStatus||"unverified").replace(/_/g," ");
+  const lastRoute=a.lastRecordedDepartureAirport&&a.lastRecordedArrivalAirport
+   ? "Last imported route: "+a.lastRecordedDepartureAirport+" → "+a.lastRecordedArrivalAirport+" · "+fmtDate(a.lastRecordedDeparture)
+   : "No dated NewSky route record available";
   info.append(node("strong","",a.registration+" · "+(a.aircraftType||"Type not verified")),
-   node("small","",status+" · "+a.totalFlights+" imported flight record(s) · last recorded departure "+(a.lastRecordedDeparture||"not supplied")));
+   node("small","",status+" · "+a.totalFlights+" imported flight record(s)"),
+   node("small","",lastRoute+" · historical only, not current telemetry"));
   const edit=node("button","","Edit");edit.type="button";edit.addEventListener("click",()=>selectStaffAircraft(a.registration));row.append(info,edit);root.appendChild(row);
  });
 }
@@ -124,6 +128,9 @@ function selectStaffAircraft(reg){
  const a=staffFleet.find(x=>x.registration===reg);if(!a)return;
  $("rcStaffRegistration").value=a.registration;$("rcStaffType").value=a.aircraftType||"";$("rcStaffAirport").value=a.currentAirport||"";
  $("rcStaffStatus").value=a.positionStatus||"unverified";$("rcStaffNotes").value=a.notes||"";
+ $("rcStaffLastRecord").textContent=a.lastRecordedDepartureAirport&&a.lastRecordedArrivalAirport
+  ? "Last imported route: "+a.lastRecordedDepartureAirport+" → "+a.lastRecordedArrivalAirport+" · "+fmtDate(a.lastRecordedDeparture)+". This is historical information only; confirm the aircraft's actual current station before marking it available."
+  : "No dated NewSky route was found for this aircraft. Confirm its current station independently before marking it available.";
 }
 async function loadStaffFleet(){
  const data=await api("/platform/route-centre/fleet",{},"admin");staffFleet=data.fleet||[];
