@@ -133,7 +133,10 @@ function registerOperationsRoutes(app, dependencies) {
         const status = cleanText(source.status !== undefined ? source.status : previous.status || "planned", 20, "planned");
         const notes = cleanText(source.notes !== undefined ? source.notes : previous.notes || "", 2000, "");
         const aircraft = cleanText(source.aircraft !== undefined ? source.aircraft : previous.aircraft || "", 100, "");
+        const aircraftRegistration = cleanText(source.aircraftRegistration !== undefined ? source.aircraftRegistration : previous.aircraft_registration || "", 16, "").toUpperCase();
         const callsign = cleanText(source.callsign !== undefined ? source.callsign : previous.callsign || "", 32, "");
+
+        if (aircraftRegistration && !/^[A-Z0-9][A-Z0-9-]{2,14}$/.test(aircraftRegistration)) throw new Error("Choose a valid observed aircraft registration.");
 
         if (!flightNumber || !/^[A-Z0-9][A-Z0-9 -]{1,15}$/.test(flightNumber)) throw new Error("Enter a valid flight number.");
         if (!departure || !arrival) throw new Error("Enter valid four-character ICAO departure and arrival codes.");
@@ -148,6 +151,7 @@ function registerOperationsRoutes(app, dependencies) {
             departure,
             arrival,
             aircraft,
+            aircraftRegistration,
             callsign,
             departureTime,
             duration,
@@ -267,7 +271,7 @@ function registerOperationsRoutes(app, dependencies) {
                 }
             }
             const result = await query(
-                "SELECT p.id, p.flight_number, p.departure_icao, p.arrival_icao, p.aircraft, p.callsign, " +
+                "SELECT p.id, p.flight_number, p.departure_icao, p.arrival_icao, p.aircraft, p.aircraft_registration, p.callsign, " +
                 "p.scheduled_departure, p.estimated_duration_minutes, p.status, p.capacity, p.pilot_user_id, " +
                 "u.display_name AS pilot_name, " +
                 "(SELECT COUNT(*)::INTEGER FROM operations_flight_plan_pilots pp WHERE pp.plan_id=p.id) AS pilot_count, " +
@@ -285,6 +289,7 @@ function registerOperationsRoutes(app, dependencies) {
                     departureIcao: row.departure_icao,
                     arrivalIcao: row.arrival_icao,
                     aircraft: row.aircraft,
+                    aircraftRegistration: row.aircraft_registration || null,
                     callsign: row.callsign,
                     scheduledDeparture: row.scheduled_departure,
                     estimatedDurationMinutes: Number(row.estimated_duration_minutes),
@@ -392,10 +397,10 @@ function registerOperationsRoutes(app, dependencies) {
         try {
             const plan = normalizePlan(req.body);
             const result = await query(
-                "INSERT INTO operations_flight_plans (flight_number, departure_icao, arrival_icao, aircraft, callsign, " +
+                "INSERT INTO operations_flight_plans (flight_number, departure_icao, arrival_icao, aircraft, aircraft_registration, callsign, " +
                 "scheduled_departure, estimated_duration_minutes, status, capacity, notes, published, created_by) " +
-                "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id",
-                [plan.flightNumber, plan.departure, plan.arrival, plan.aircraft, plan.callsign, plan.departureTime,
+                "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id",
+                [plan.flightNumber, plan.departure, plan.arrival, plan.aircraft, plan.aircraftRegistration || null, plan.callsign, plan.departureTime,
                     plan.duration, plan.status, plan.capacity, plan.notes, (!req.body || req.body.published !== false), req.user.id]
             );
             await writeAudit(req, "operations.flight_plan.create", "flight_plan", result.rows[0].id, {
@@ -431,10 +436,10 @@ function registerOperationsRoutes(app, dependencies) {
             }
             const published = req.body && req.body.published !== undefined ? req.body.published === true : current.published === true;
             await client.query(
-                "UPDATE operations_flight_plans SET flight_number=$1, departure_icao=$2, arrival_icao=$3, aircraft=$4, callsign=$5, " +
-                "scheduled_departure=$6, estimated_duration_minutes=$7, status=$8, capacity=$9, notes=$10, published=$11, updated_at=CURRENT_TIMESTAMP " +
-                "WHERE id=$12",
-                [plan.flightNumber, plan.departure, plan.arrival, plan.aircraft, plan.callsign, plan.departureTime,
+                "UPDATE operations_flight_plans SET flight_number=$1, departure_icao=$2, arrival_icao=$3, aircraft=$4, aircraft_registration=$5, callsign=$6, " +
+                "scheduled_departure=$7, estimated_duration_minutes=$8, status=$9, capacity=$10, notes=$11, published=$12, updated_at=CURRENT_TIMESTAMP " +
+                "WHERE id=$13",
+                [plan.flightNumber, plan.departure, plan.arrival, plan.aircraft, plan.aircraftRegistration || null, plan.callsign, plan.departureTime,
                     plan.duration, plan.status, plan.capacity, plan.notes, published, id]
             );
             await client.query("COMMIT");
