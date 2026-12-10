@@ -187,7 +187,7 @@
             const distanceText = Number(flight.distanceNm || 0) > 0 ? " · " + Math.round(flight.distanceNm).toLocaleString("en-GB") + " nm" : "";
             card.append(
                 node("strong", "", (flight.departure || "----") + " → " + (flight.arrival || "----")),
-                node("small", "", (flight.pilotName || "Echo pilot") + " · " + (flight.aircraft || "Aircraft not supplied")),
+                node("small", "", (flight.pilotName || "Echo pilot") + " · " + (flight.aircraft || "Aircraft not supplied") + (flight.aircraftRegistration ? " · " + flight.aircraftRegistration : "")),
                 node("small", "", dateTime(flight.departureTime) + " · " + durationText + distanceText)
             );
             root.appendChild(card);
