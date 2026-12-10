@@ -146,7 +146,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "GROUP BY UPPER(BTRIM(aircraft_registration))) h " +
                 "LEFT JOIN LATERAL (SELECT dep_icao,arr_icao,dep_time,aircraft FROM flights f " +
                 "WHERE UPPER(BTRIM(f.aircraft_registration))=h.registration " +
-                "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' " +
+                "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' AND pg_input_is_valid(f.dep_time,'timestamptz') " +
                 "ORDER BY f.dep_time::timestamptz DESC,f.synced_at DESC LIMIT 1) l ON TRUE " +
                 "ORDER BY h.registration"
             ),
