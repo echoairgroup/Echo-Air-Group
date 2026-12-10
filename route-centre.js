@@ -48,8 +48,8 @@ function fresh(position, now=Date.now()) {
 }
 function durationFits(minutes, filter) {
     if(filter==="short") return minutes<=180;
-    if(filter==="medium") return minutes>90 && minutes<=300;
-    if(filter==="long") return minutes>=240;
+    if(filter==="medium") return minutes>180 && minutes<=300;
+    if(filter==="long") return minutes>300;
     return true;
 }
 function isEurope(code) { return /^[EL]/.test(String(code||"").toUpperCase()); }
@@ -260,7 +260,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             let airport=state.current_icao,arrivalTime=null;
             for(const p of plans) {
                 if(p.aircraft_registration!==reg||p.status!=="planned"||p.published!==true||new Date(p.scheduled_departure).getTime()<=Date.now()||
-                    p.already_assigned||Number(p.pilot_count)>=Number(p.capacity)||icao(p.departure_icao)!==airport) {
+                    (!p.already_assigned&&Number(p.pilot_count)>=Number(p.capacity))||icao(p.departure_icao)!==airport) {
                     await client.query("ROLLBACK");return res.status(409).json({error:"The schedule, aircraft, route sequence or pilot capacity changed. Generate a new assignment."});
                 }
                 const departureTime=new Date(p.scheduled_departure).getTime();
@@ -279,7 +279,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             for(let i=0;i<plans.length;i++) {
                 const planId=Number(plans[i].id);
                 await client.query("INSERT INTO operations_route_assignment_legs(assignment_id,plan_id,leg_order) VALUES($1,$2,$3)",[assignmentId,planId,i+1]);
-                await client.query("INSERT INTO operations_flight_plan_pilots(plan_id,user_id) VALUES($1,$2)",[planId,req.user.id]);
+                if (!plans[i].already_assigned) {
+                    await client.query("INSERT INTO operations_flight_plan_pilots(plan_id,user_id) VALUES($1,$2)",[planId,req.user.id]);
+                }
                 await client.query("UPDATE operations_flight_plans SET pilot_user_id=COALESCE(pilot_user_id,$1),updated_at=CURRENT_TIMESTAMP WHERE id=$2",[req.user.id,planId]);
             }
             await client.query("UPDATE operations_aircraft_state SET status='reserved',reservation_id=$1,updated_at=CURRENT_TIMESTAMP WHERE registration=$2",[assignmentId,reg]);
@@ -341,9 +343,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             for(const leg of legs.rows) {
                 const foundFlight=await client.query("SELECT id,dep_icao,arr_icao,synced_at FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 "+
                     "AND UPPER(BTRIM(dep_icao))=$2 AND UPPER(BTRIM(arr_icao))=$3 AND dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' "+
-                    "AND dep_time::timestamptz BETWEEN $4::timestamptz-INTERVAL '12 hours' AND $4::timestamptz+INTERVAL '24 hours' "+
+                    "AND user_id=$5 AND dep_time::timestamptz BETWEEN $4::timestamptz-INTERVAL '4 hours' AND $4::timestamptz+INTERVAL '12 hours' "+
                     "ORDER BY ABS(EXTRACT(EPOCH FROM(dep_time::timestamptz-$4::timestamptz))) LIMIT 1",
-                    [assignment.registration,leg.departure_icao,leg.arrival_icao,leg.scheduled_departure]);
+                    [assignment.registration,leg.departure_icao,leg.arrival_icao,leg.scheduled_departure,assignment.pilot_user_id]);
                 matched.push({found:Boolean(foundFlight.rows[0]),flight:foundFlight.rows[0]||null});
                 if(!foundFlight.rows[0])break;
             }
