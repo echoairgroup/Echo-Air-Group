@@ -386,7 +386,7 @@ footer .copy {
 
 
 /* The expanded navigation has two extra platform destinations. Switch to the shared mobile menu before desktop links crowd the header. */
-@media (max-width: 1320px) {
+@media (max-width: 1400px) {
     #siteHeader .navlinks,
     #siteHeader .register { display: none; }
     #siteHeader .menu { display: block; margin-left: auto; }
@@ -658,3 +658,10 @@ footer .copy {
         background: #fff;
     }
 }
+
+
+/* Keep the expanded desktop header legible with the Route Centre destination. */
+#siteHeader .container { width: min(1420px, calc(100% - 50px)); }
+#siteHeader .navlinks { gap: 12px; }
+#siteHeader .navlinks a { font-size: 11px; }
+#siteHeader .register { padding: 10px 13px; font-size: 11px; }
