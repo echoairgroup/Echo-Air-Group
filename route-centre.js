@@ -188,6 +188,8 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
         try {
             const known=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 LIMIT 1",[reg]);
             if(!known.rows.length)return res.status(404).json({error:"This registration has not been observed in imported NewSky flight history."});
+            const active=await query("SELECT id FROM operations_route_assignments WHERE registration=$1 AND status='active' LIMIT 1",[reg]);
+            if(active.rows.length)return res.status(409).json({error:"This aircraft is reserved in an active Route Centre assignment. The pilot must release or reconcile it first."});
             if(status==="available") {
                 if(!type||!airport)return res.status(400).json({error:"An available aircraft needs a verified aircraft type and airport."});
                 const exists=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(dep_icao))=$1 OR UPPER(BTRIM(arr_icao))=$1 LIMIT 1",[airport]);
