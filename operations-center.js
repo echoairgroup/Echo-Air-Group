@@ -105,6 +105,7 @@
             meta.append(
                 node("span", "", dateTime(plan.scheduledDeparture)),
                 node("span", "", plan.aircraft || "Aircraft TBC"),
+                node("span", "", plan.aircraftRegistration ? "Registration: " + plan.aircraftRegistration : "Aircraft not registered"),
                 node("span", "", duration(plan.estimatedDurationMinutes)),
                 node("span", "", (Number(plan.pilotCount || 0) + " / " + Number(plan.capacity || 1) + " pilot slots")),
                 node("span", "", plan.pilotName ? "Lead pilot: " + plan.pilotName : "Pilot open")
@@ -168,6 +169,7 @@
 
             $("#opsStaffPanel").hidden = false;
             $("#opsRoleLabel").textContent = (session.role || "Operations staff").replace(/_/g, " ");
+            await loadAircraftDirectory();
             await loadStaffPlans();
         } catch (_error) {
             // Visitors and pilots without operations permissions keep the public view.
@@ -187,11 +189,31 @@
             const distanceText = Number(flight.distanceNm || 0) > 0 ? " · " + Math.round(flight.distanceNm).toLocaleString("en-GB") + " nm" : "";
             card.append(
                 node("strong", "", (flight.departure || "----") + " → " + (flight.arrival || "----")),
-                node("small", "", (flight.pilotName || "Echo pilot") + " · " + (flight.aircraft || "Aircraft not supplied")),
+                node("small", "", (flight.pilotName || "Echo pilot") + " · " + (flight.aircraft || "Aircraft not supplied") + (flight.aircraftRegistration ? " · " + flight.aircraftRegistration : "")),
                 node("small", "", dateTime(flight.departureTime) + " · " + durationText + distanceText)
             );
             root.appendChild(card);
         });
+    }
+
+    async function loadAircraftDirectory(selectedRegistration) {
+        const select = $("#planForm").elements.aircraftRegistration;
+        if (!select) return;
+        try {
+            const data = await request("/platform/route-centre/fleet", {}, "admin");
+            const selected = selectedRegistration || select.value;
+            select.replaceChildren(node("option", "", "Not bound — excluded from generated assignments"));
+            (data.fleet || []).forEach((aircraft) => {
+                if (!aircraft.registration) return;
+                const option = node("option", "", aircraft.registration + " · " + (aircraft.aircraftType || "type not verified") +
+                    " · " + (aircraft.positionStatus === "available" ? (aircraft.currentAirport || "station not set") : aircraft.positionStatus));
+                option.value = aircraft.registration;
+                select.appendChild(option);
+            });
+            if (selected) select.value = selected;
+        } catch (error) {
+            select.replaceChildren(node("option", "", "Aircraft directory unavailable: " + error.message));
+        }
     }
 
     async function loadStaffPlans() {
@@ -208,7 +230,7 @@
                 const info = node("div");
                 info.append(
                     node("strong", "", plan.flight_number + " · " + plan.departure_icao + " → " + plan.arrival_icao),
-                    node("small", "", dateTime(plan.scheduled_departure) + " · " + Number(plan.pilot_count || 0) + " / " + Number(plan.capacity || 1) + " pilots · " + (plan.pilot_name || "No lead pilot") + " · " + (plan.published ? "Published" : "Draft"))
+                    node("small", "", dateTime(plan.scheduled_departure) + " · " + Number(plan.pilot_count || 0) + " / " + Number(plan.capacity || 1) + " pilots · " + (plan.aircraft_registration || "No aircraft registration") + " · " + (plan.pilot_name || "No lead pilot") + " · " + (plan.published ? "Published" : "Draft"))
                 );
                 const actions = node("div", "ops-staff-plan-actions");
                 const edit = node("button", "", "Edit");
@@ -221,7 +243,8 @@
                     if (!window.confirm("Cancel " + plan.flight_number + "? The plan will be unpublished and retained for the audit trail.")) return;
                     try {
                         await request("/platform/operations/flight-plans/" + plan.id, { method: "DELETE" }, "admin");
-                        await loadStaffPlans();
+                        await loadAircraftDirectory();
+                await loadStaffPlans();
                         await loadSummary();
                     } catch (error) {
                         window.alert(error.message);
@@ -241,6 +264,7 @@
         const form = $("#planForm");
         form.elements.flightNumber.value = plan.flight_number || "";
         form.elements.aircraft.value = plan.aircraft || "";
+        form.elements.aircraftRegistration.value = plan.aircraft_registration || "";
         form.elements.departureIcao.value = plan.departure_icao || "";
         form.elements.arrivalIcao.value = plan.arrival_icao || "";
         const date = new Date(plan.scheduled_departure);
@@ -262,6 +286,7 @@
         $("#planForm").reset();
         $("#planForm").elements.estimatedDurationMinutes.value = 90;
         $("#planForm").elements.capacity.value = 1;
+        $("#planForm").elements.aircraftRegistration.value = "";
         $("#planForm").elements.status.value = "planned";
         $("#planForm").elements.published.checked = true;
         $("#planFormTitle").textContent = "Publish a flight plan";
@@ -280,6 +305,7 @@
             const body = {
                 flightNumber: fields.get("flightNumber"),
                 aircraft: fields.get("aircraft"),
+                aircraftRegistration: fields.get("aircraftRegistration"),
                 departureIcao: fields.get("departureIcao"),
                 arrivalIcao: fields.get("arrivalIcao"),
                 scheduledDeparture: Number.isNaN(date.getTime()) ? "" : date.toISOString(),

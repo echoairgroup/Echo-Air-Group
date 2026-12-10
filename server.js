@@ -8,6 +8,7 @@ const { Pool } = require("pg");
 const { getDatabaseConnectionString } = require("./database-connection");
 const { initializePlatformSchema, registerPlatformRoutes } = require("./platform-extension");
 const { initializeOperationsSchema, registerOperationsRoutes } = require("./platform-operations");
+const { initializeRouteCentreSchema, registerRouteCentreRoutes } = require("./route-centre");
 const {
     buildNewSkyDateRanges,
     getNewSkyEndDateExclusive,
@@ -6363,6 +6364,7 @@ registerPlatformRoutes(app, {
 });
 
 registerOperationsRoutes(app, { query, pool, authenticate });
+registerRouteCentreRoutes(app, { query, pool, authenticate });
 
 // ============================================================
 // 404
@@ -6455,6 +6457,7 @@ async function initializeBackend() {
             await initializeDatabase();
             await initializePlatformSchema(query);
             await initializeOperationsSchema(query);
+            await initializeRouteCentreSchema(query);
             databaseReady = true;
             databaseInitError = null;
 

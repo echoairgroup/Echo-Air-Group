@@ -146,6 +146,7 @@
                     <div class="ops-form-grid">
                         <label>Flight number<input name="flightNumber" maxlength="16" placeholder="EAG601" required></label>
                         <label>Aircraft<input name="aircraft" maxlength="100" placeholder="Airbus A320neo"></label>
+                        <label>Assigned aircraft registration<select name="aircraftRegistration"><option value="">Not bound — excluded from generated assignments</option></select></label>
                         <label>Departure ICAO<input name="departureIcao" maxlength="4" pattern="[A-Za-z0-9]{4}" placeholder="EHAM" required></label>
                         <label>Arrival ICAO<input name="arrivalIcao" maxlength="4" pattern="[A-Za-z0-9]{4}" placeholder="EGLL" required></label>
                         <label>Scheduled departure<input name="scheduledDeparture" type="datetime-local" required></label>
@@ -257,7 +258,7 @@
     </div>
 
 </footer>
-<script src="site-shell.js?v=20261104-webcontrol"></script>
-<script src="operations-center.js"></script>
+<script src="site-shell.js?v=20261210-route-centre"></script>
+<script src="operations-center.js?v=20261210-route-centre"></script>
 </body>
 </html>
