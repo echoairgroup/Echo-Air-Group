@@ -73,7 +73,7 @@
           <label for="rcDate">Departure date</label>
           <input id="rcDate" name="date" type="date" required>
           <label for="rcRegion">Region</label>
-          <select id="rcRegion" name="region"><option value="europe">Europe</option><option value="all">All regions</option></select>
+          <select id="rcRegion" name="region"><option value="europe">Europe · within Europe</option><option value="all">All regions</option></select>
           <label for="rcAircraft">Aircraft type</label>
           <select id="rcAircraft" name="aircraftType"><option value="">Any verified type</option></select>
           <label for="rcLength">Flight duration</label>
@@ -93,6 +93,7 @@
           <p id="rcResultMessage" class="rc-feedback" role="status" aria-live="polite"></p>
         </section>
       </div>
+      <div class="rc-ops-note"><strong>How to make routes available</strong><span>Operations staff must publish future flight legs in the Operations Center, bind each leg to an observed aircraft registration, and verify that aircraft’s type and current airport in the staff workspace below.</span><a href="operations-center.html#opsStaffPanel">Open Operations Center ↗</a></div>
     </div>
   </section>
 
