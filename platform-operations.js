@@ -226,7 +226,7 @@ function registerOperationsRoutes(app, dependencies) {
                 query("SELECT COUNT(*)::INTEGER AS count FROM community_events WHERE published = TRUE AND starts_at >= CURRENT_TIMESTAMP"),
                 query("SELECT last_completed_at, status FROM flight_sync_state WHERE sync_key = 'global' LIMIT 1"),
                 query(
-                    "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.duration, f.distance, f.dep_time, " +
+                    "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.aircraft_registration, f.duration, f.distance, f.dep_time, " +
                     "COALESCE(NULLIF(BTRIM(u.display_name),''),u.username) AS pilot_name " +
                     "FROM flights f JOIN users u ON u.id=f.user_id " +
                     "ORDER BY CASE WHEN f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN f.dep_time::timestamptz ELSE NULL END DESC NULLS LAST " +
@@ -242,6 +242,7 @@ function registerOperationsRoutes(app, dependencies) {
                     departure: row.dep_icao || null,
                     arrival: row.arr_icao || null,
                     aircraft: row.aircraft || null,
+                    aircraftRegistration: row.aircraft_registration || null,
                     durationMinutes: Number(row.duration || 0),
                     distanceNm: Number(row.distance || 0),
                     departureTime: row.dep_time || null,
@@ -319,7 +320,7 @@ function registerOperationsRoutes(app, dependencies) {
                     "FROM flights"
                 ),
                 query(
-                    "SELECT p.id, p.flight_number, p.departure_icao, p.arrival_icao, p.aircraft, p.callsign, " +
+                    "SELECT p.id, p.flight_number, p.departure_icao, p.arrival_icao, p.aircraft, p.aircraft_registration, p.callsign, " +
                     "p.scheduled_departure, p.estimated_duration_minutes, p.status, p.capacity, p.notes, p.published, " +
                     "p.pilot_user_id, u.username AS pilot_username, u.display_name AS pilot_name, " +
                     "(SELECT COUNT(*)::INTEGER FROM operations_flight_plan_pilots pp WHERE pp.plan_id=p.id) AS pilot_count " +
@@ -327,7 +328,7 @@ function registerOperationsRoutes(app, dependencies) {
                     "ORDER BY p.scheduled_departure DESC LIMIT 150"
                 ),
                 query(
-                    "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.duration, f.distance, f.dep_time, " +
+                    "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.aircraft_registration, f.duration, f.distance, f.dep_time, " +
                     "u.display_name AS pilot_name, u.username " +
                     "FROM flights f JOIN users u ON u.id = f.user_id " +
                     "ORDER BY CASE WHEN f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN f.dep_time::timestamptz ELSE NULL END DESC NULLS LAST " +
@@ -349,6 +350,7 @@ function registerOperationsRoutes(app, dependencies) {
                     departureIcao: row.departure_icao,
                     arrivalIcao: row.arrival_icao,
                     aircraft: row.aircraft,
+                    aircraftRegistration: row.aircraft_registration || null,
                     callsign: row.callsign,
                     scheduledDeparture: row.scheduled_departure,
                     estimatedDurationMinutes: Number(row.estimated_duration_minutes),
@@ -366,6 +368,7 @@ function registerOperationsRoutes(app, dependencies) {
                     departure: row.dep_icao,
                     arrival: row.arr_icao,
                     aircraft: row.aircraft,
+                    aircraftRegistration: row.aircraft_registration || null,
                     duration: Number(row.duration || 0),
                     distance: Number(row.distance || 0),
                     departureTime: row.dep_time,
