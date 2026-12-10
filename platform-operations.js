@@ -437,6 +437,14 @@ function registerOperationsRoutes(app, dependencies) {
                     return res.status(400).json({ error: "Choose an aircraft registration observed in imported NewSky flight history." });
                 }
             }
+            const activeRoute = await client.query(
+                "SELECT a.id FROM operations_route_assignment_legs l JOIN operations_route_assignments a ON a.id=l.assignment_id WHERE l.plan_id=$1 AND a.status='active' LIMIT 1",
+                [id]
+            );
+            if (activeRoute.rows.length) {
+                await client.query("ROLLBACK");
+                return res.status(409).json({ error: "This flight leg is reserved in an active Route Centre assignment. Release or reconcile that assignment before editing it." });
+            }
             const assigned = await client.query(
                 "SELECT COUNT(*)::INTEGER AS count FROM operations_flight_plan_pilots WHERE plan_id=$1",
                 [id]
@@ -469,6 +477,11 @@ function registerOperationsRoutes(app, dependencies) {
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid flight-plan ID." });
         try {
+            const activeRoute = await query(
+                "SELECT a.id FROM operations_route_assignment_legs l JOIN operations_route_assignments a ON a.id=l.assignment_id WHERE l.plan_id=$1 AND a.status='active' LIMIT 1",
+                [id]
+            );
+            if (activeRoute.rows.length) return res.status(409).json({ error: "This flight leg is reserved in an active Route Centre assignment. Release or reconcile that assignment before cancelling it." });
             const result = await query(
                 "UPDATE operations_flight_plans SET status='cancelled', published=FALSE, updated_at=CURRENT_TIMESTAMP WHERE id=$1 RETURNING id",
                 [id]
