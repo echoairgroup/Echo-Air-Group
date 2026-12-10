@@ -50,6 +50,22 @@
     ensureLiveriesLink(document.querySelector("#siteHeader #mobileNav .container"));
     ensureLiveriesLink(document.querySelector("footer .foot-links"));
 
+    // Add Route Centre to the shared navigation while avoiding duplicates on its own page.
+    function ensureRouteCentreLink(container) {
+        if (!container || container.querySelector('a[href="route-centre.html"]')) return;
+        const link = document.createElement("a");
+        link.href = "route-centre.html";
+        link.textContent = "Route Centre";
+        const fleetLink = Array.from(container.querySelectorAll("a"))
+            .find((item) => (item.getAttribute("href") || "").split("#")[0] === "fleet.html");
+        if (fleetLink) fleetLink.insertAdjacentElement("afterend", link);
+        else container.appendChild(link);
+    }
+
+    ensureRouteCentreLink(document.querySelector("#siteHeader .navlinks"));
+    ensureRouteCentreLink(document.querySelector("#siteHeader #mobileNav .container"));
+    ensureRouteCentreLink(document.querySelector("footer .foot-links"));
+
     // Homepage section links should work from every page.
     if (pageName !== "index.html") {
         document.querySelectorAll('a[href="#news"], a[href="#operations"], a[href="#faq"]').forEach((link) => {
@@ -118,7 +134,7 @@
 
     window.addEventListener("scroll", updateHeader, { passive: true });
     window.addEventListener("resize", () => {
-        if (window.innerWidth > 1320) closeMenu();
+        if (window.innerWidth > 1400) closeMenu();
     }, { passive: true });
     updateHeader();
 
