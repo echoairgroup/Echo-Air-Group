@@ -1,0 +1,368 @@
+"use strict";
+const crypto = require("node:crypto");
+
+const MIN_TURNAROUND_MINUTES = 45;
+const MAX_TURNAROUND_MINUTES = 360;
+const MAX_POSITION_AGE_MS = 24 * 60 * 60 * 1000;
+
+async function initializeRouteCentreSchema(query) {
+    const statements = [
+        "ALTER TABLE operations_flight_plans ADD COLUMN IF NOT EXISTS aircraft_registration TEXT",
+        "CREATE INDEX IF NOT EXISTS operations_flight_plans_aircraft_schedule_idx ON operations_flight_plans (aircraft_registration, scheduled_departure) WHERE published=TRUE AND status='planned'",
+        "CREATE TABLE IF NOT EXISTS operations_aircraft_state (" +
+            "registration TEXT PRIMARY KEY, aircraft_type TEXT NOT NULL DEFAULT '', current_icao TEXT, " +
+            "status TEXT NOT NULL DEFAULT 'unverified' CHECK (status IN ('unverified','available','maintenance','unavailable','reserved')), " +
+            "verified_at TIMESTAMPTZ, location_source TEXT NOT NULL DEFAULT 'operations_verified', reservation_id BIGINT, " +
+            "updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL, notes TEXT NOT NULL DEFAULT '', " +
+            "created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+        "CREATE INDEX IF NOT EXISTS operations_aircraft_state_available_idx ON operations_aircraft_state (status, verified_at)",
+        "CREATE TABLE IF NOT EXISTS operations_route_assignments (" +
+            "id BIGSERIAL PRIMARY KEY, pilot_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, registration TEXT NOT NULL, " +
+            "status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','released','completed')), filters JSONB NOT NULL DEFAULT '{}'::jsonb, " +
+            "created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS operations_route_assignments_one_active_aircraft_idx ON operations_route_assignments(registration) WHERE status='active'",
+        "CREATE INDEX IF NOT EXISTS operations_route_assignments_pilot_idx ON operations_route_assignments(pilot_user_id, created_at DESC)",
+        "CREATE TABLE IF NOT EXISTS operations_route_assignment_legs (" +
+            "id BIGSERIAL PRIMARY KEY, assignment_id BIGINT NOT NULL REFERENCES operations_route_assignments(id) ON DELETE CASCADE, " +
+            "plan_id BIGINT NOT NULL REFERENCES operations_flight_plans(id) ON DELETE RESTRICT, leg_order INTEGER NOT NULL CHECK (leg_order BETWEEN 1 AND 3), " +
+            "created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(assignment_id,leg_order), UNIQUE(assignment_id,plan_id))",
+        "CREATE INDEX IF NOT EXISTS operations_route_assignment_legs_plan_idx ON operations_route_assignment_legs(plan_id)"
+    ];
+    for (const statement of statements) await query(statement);
+}
+
+function clean(value, max=120) {
+    return String(value == null ? "" : value).replace(/\u0000/g, "").trim().slice(0,max);
+}
+function registration(value) {
+    const v=clean(value,16).toUpperCase();
+    return /^[A-Z0-9][A-Z0-9-]{2,14}$/.test(v) ? v : null;
+}
+function icao(value) {
+    const v=clean(value,4).toUpperCase();
+    return /^[A-Z0-9]{4}$/.test(v) ? v : null;
+}
+function fresh(position, now=Date.now()) {
+    const t=new Date(position.verified_at || position.verifiedAt || 0).getTime();
+    return Number.isFinite(t) && t>0 && t<=now && now-t<=MAX_POSITION_AGE_MS;
+}
+function durationFits(minutes, filter) {
+    if(filter==="short") return minutes<=180;
+    if(filter==="medium") return minutes>90 && minutes<=300;
+    if(filter==="long") return minutes>=240;
+    return true;
+}
+function isEurope(code) { return /^[EL]/.test(String(code||"").toUpperCase()); }
+
+function buildRouteCandidates(plansInput, fleetInput, options={}, now=Date.now()) {
+    const from=new Date(options.from).getTime(), to=new Date(options.to).getTime();
+    if(!Number.isFinite(from)||!Number.isFinite(to)||to<=from||to-from>8*86400000) throw new Error("Choose a valid date window of no more than seven days.");
+    const region=options.region==="europe"?"europe":"all";
+    const style=["any","one-way","round-trip","multi-leg"].includes(options.style)?options.style:"any";
+    const length=["any","short","medium","long"].includes(options.length)?options.length:"any";
+    const type=clean(options.aircraftType,80).toLowerCase();
+    const fleet=(fleetInput||[]).filter(p=>registration(p.registration)&&p.status==="available"&&icao(p.current_icao)&&
+        clean(p.aircraft_type,80)&&(!type||clean(p.aircraft_type,80).toLowerCase()===type)&&fresh(p,now));
+    const byRegistration=new Map();
+    for(const raw of plansInput||[]) {
+        const reg=registration(raw.aircraft_registration||raw.aircraftRegistration);
+        const dep=icao(raw.departure_icao||raw.departureIcao), arr=icao(raw.arrival_icao||raw.arrivalIcao);
+        const time=new Date(raw.scheduled_departure||raw.scheduledDeparture).getTime();
+        const mins=Number(raw.estimated_duration_minutes||raw.estimatedDurationMinutes);
+        const cap=Number(raw.capacity||1), count=Number(raw.pilot_count||raw.pilotCount||0);
+        if(!reg||!dep||!arr||dep===arr||!Number.isFinite(time)||time<now||time<from||time>=to||
+            !Number.isInteger(mins)||mins<1||mins>1800||raw.status!=="planned"||raw.published===false||count>=cap) continue;
+        if(region==="europe"&&(!isEurope(dep)||!isEurope(arr))) continue;
+        if(!byRegistration.has(reg)) byRegistration.set(reg,[]);
+        byRegistration.get(reg).push({id:Number(raw.id),flightNumber:clean(raw.flight_number||raw.flightNumber,16),
+            departure:dep,arrival:arr,scheduledDeparture:new Date(time).toISOString(),scheduledMs:time,durationMinutes:mins,
+            aircraftRegistration:reg,aircraft:clean(raw.aircraft,100)});
+    }
+    const candidates=[];
+    for(const plane of fleet) {
+        const reg=registration(plane.registration), startAirport=icao(plane.current_icao);
+        const list=(byRegistration.get(reg)||[]).sort((a,b)=>a.scheduledMs-b.scheduledMs);
+        const found=new Map();
+        function walk(airport,chosen,earliest) {
+            if(chosen.length>=3) return;
+            const prev=chosen[chosen.length-1];
+            for(const leg of list) {
+                if(leg.departure!==airport||chosen.some(x=>x.id===leg.id)||leg.scheduledMs<earliest) continue;
+                if(prev) {
+                    const gap=(leg.scheduledMs-(prev.scheduledMs+prev.durationMinutes*60000))/60000;
+                    if(gap<MIN_TURNAROUND_MINUTES||gap>MAX_TURNAROUND_MINUTES) continue;
+                }
+                const next=chosen.concat(leg), total=next.reduce((n,x)=>n+x.durationMinutes,0);
+                const returned=next.length>=2&&leg.arrival===startAirport;
+                const matches=style==="any"||(style==="one-way"&&next.length===1)||
+                    (style==="round-trip"&&returned)||(style==="multi-leg"&&next.length>=2);
+                if(matches&&durationFits(total,length)) {
+                    const key=next.map(x=>x.id).join("-");
+                    found.set(key,{registration:reg,aircraftType:clean(plane.aircraft_type,80),currentAirport:startAirport,
+                        positionVerifiedAt:plane.verified_at,positionSource:plane.location_source||"operations_verified",
+                        totalDurationMinutes:total,legs:next.map(x=>({planId:x.id,flightNumber:x.flightNumber,departure:x.departure,
+                            arrival:x.arrival,scheduledDeparture:x.scheduledDeparture,durationMinutes:x.durationMinutes,aircraft:x.aircraft}))});
+                }
+                if(next.length<3&&!(style==="round-trip"&&returned)) {
+                    walk(leg.arrival,next,leg.scheduledMs+(leg.durationMinutes+MIN_TURNAROUND_MINUTES)*60000);
+                }
+            }
+        }
+        walk(startAirport,[],from);
+        candidates.push(...found.values());
+    }
+    return candidates;
+}
+
+function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
+    function requirePermission(permission) {
+        const permissions={super_admin:["*"],admin:["operations.read","operations.write"],
+            operations_manager:["operations.read","operations.write"],analyst:["operations.read"],viewer:["operations.read"]};
+        return (req,res,next)=>authenticate(req,res,async()=>{
+            try {
+                const username=String(req.user&&req.user.username||"").trim().toLowerCase();
+                const roots=String(process.env.ADMIN_USERNAMES||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+                if(username&&roots.includes(username)) return next();
+                const roleResult=await query("SELECT role FROM platform_admin_roles WHERE user_id=$1",[req.user.id]);
+                const allowed=permissions[roleResult.rows[0]&&roleResult.rows[0].role]||[];
+                if(!allowed.includes("*")&&!allowed.includes(permission)) return res.status(403).json({error:"You do not have permission to manage Route Centre data."});
+                next();
+            } catch(error) {
+                console.error("Route Centre permission check failed:",error.message);
+                res.status(500).json({error:"Unable to verify Route Centre permissions."});
+            }
+        });
+    }
+    async function fleet(db={query}) {
+        const [history,states]=await Promise.all([
+            db.query("SELECT UPPER(BTRIM(aircraft_registration)) AS registration,MAX(NULLIF(BTRIM(aircraft),'')) AS name,MAX(NULLIF(BTRIM(aircraft_type),'')) AS historical_type,COUNT(*)::INTEGER AS total_flights,MAX(dep_time) AS last_recorded_departure FROM flights WHERE aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration)<>'' GROUP BY UPPER(BTRIM(aircraft_registration)) ORDER BY registration"),
+            db.query("SELECT registration,aircraft_type,current_icao,status,verified_at,location_source,notes,updated_at FROM operations_aircraft_state")
+        ]);
+        const stateMap=new Map(states.rows.map(x=>[x.registration,x]));
+        return history.rows.map(x=>{
+            const s=stateMap.get(x.registration);
+            return {registration:x.registration,name:x.name||x.registration,aircraftType:s&&s.aircraft_type||x.historical_type||null,
+                historicalAircraftType:x.historical_type||null,totalFlights:Number(x.total_flights||0),lastRecordedDeparture:x.last_recorded_departure||null,
+                currentAirport:s&&s.current_icao||null,positionStatus:s&&s.status||"unverified",positionVerifiedAt:s&&s.verified_at||null,
+                positionSource:s&&s.location_source||null,positionFresh:Boolean(s&&s.status==="available"&&fresh(s)),
+                notes:s&&s.notes||""};
+        });
+    }
+    async function airports() {
+        const r=await query("SELECT airport FROM (SELECT UPPER(BTRIM(dep_icao)) airport FROM flights UNION SELECT UPPER(BTRIM(arr_icao)) airport FROM flights) a WHERE airport ~ '^[A-Z0-9]{4}$' ORDER BY airport");
+        return r.rows.map(x=>x.airport);
+    }
+    async function audit(req,action,id,details) {
+        try { await query("INSERT INTO platform_audit_log(actor_id,actor_username,action,target_type,target_id,details) VALUES($1,$2,$3,'route_centre',$4,$5::jsonb)",
+            [req.user.id,req.user.username||"unknown",action,String(id||""),JSON.stringify(details||{})]); }
+        catch(error) { console.warn("Route Centre audit entry failed:",error.message); }
+    }
+
+    app.get("/api/operations/route-centre",async(req,res)=>{
+        try {
+            const [planes,airportList,sync,plans]=await Promise.all([fleet(),airports(),
+                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1"),
+                query("SELECT COUNT(*)::INTEGER count FROM operations_flight_plans WHERE published=TRUE AND status='planned' AND scheduled_departure>=CURRENT_TIMESTAMP")]);
+            res.set("Cache-Control","no-store");
+            return res.json({fleet:planes.map(p=>({registration:p.registration,name:p.name,aircraftType:p.aircraftType,
+                currentAirport:p.positionFresh?p.currentAirport:null,positionStatus:p.positionStatus,positionVerifiedAt:p.positionVerifiedAt,
+                positionSource:p.positionSource,positionFresh:p.positionFresh})),airports:airportList,
+                eligibleAircraftCount:planes.filter(p=>p.positionFresh&&p.aircraftType).length,
+                upcomingPublishedPlans:Number(plans.rows[0]&&plans.rows[0].count||0),sync:sync.rows[0]||null});
+        } catch(error) {
+            console.error("Route Centre public data failed:",error.message);
+            return res.status(500).json({error:"Unable to load current Route Centre data."});
+        }
+    });
+
+    app.get("/api/platform/route-centre/fleet",requirePermission("operations.read"),async(req,res)=>{
+        try { res.set("Cache-Control","no-store");return res.json({fleet:await fleet(),airports:await airports()}); }
+        catch(error) { console.error("Route Centre fleet failed:",error.message);return res.status(500).json({error:"Unable to load the observed aircraft fleet."}); }
+    });
+
+    app.put("/api/platform/route-centre/fleet/:registration",requirePermission("operations.write"),async(req,res)=>{
+        const reg=registration(req.params.registration),type=clean(req.body&&req.body.aircraftType,80),
+            airport=icao(req.body&&req.body.currentIcao),status=clean(req.body&&req.body.status,20),notes=clean(req.body&&req.body.notes,500);
+        if(!reg)return res.status(400).json({error:"Enter a valid aircraft registration."});
+        if(!["available","maintenance","unavailable","unverified"].includes(status))return res.status(400).json({error:"Choose an available, maintenance, unavailable or unverified status."});
+        try {
+            const known=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 LIMIT 1",[reg]);
+            if(!known.rows.length)return res.status(404).json({error:"This registration has not been observed in imported NewSky flight history."});
+            if(status==="available") {
+                if(!type||!airport)return res.status(400).json({error:"An available aircraft needs a verified aircraft type and airport."});
+                const exists=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(dep_icao))=$1 OR UPPER(BTRIM(arr_icao))=$1 LIMIT 1",[airport]);
+                if(!exists.rows.length)return res.status(400).json({error:"Choose an airport found in imported flight records."});
+            }
+            const saved=await query("INSERT INTO operations_aircraft_state(registration,aircraft_type,current_icao,status,verified_at,location_source,updated_by,notes,updated_at) "+
+                "VALUES($1,$2,$3,$4,CASE WHEN $4='available' THEN CURRENT_TIMESTAMP ELSE NULL END,'operations_verified',$5,$6,CURRENT_TIMESTAMP) "+
+                "ON CONFLICT(registration) DO UPDATE SET aircraft_type=EXCLUDED.aircraft_type,current_icao=EXCLUDED.current_icao,status=EXCLUDED.status,verified_at=EXCLUDED.verified_at,"+
+                "location_source='operations_verified',reservation_id=NULL,updated_by=EXCLUDED.updated_by,notes=EXCLUDED.notes,updated_at=CURRENT_TIMESTAMP "+
+                "RETURNING registration,aircraft_type,current_icao,status,verified_at,location_source,updated_at",
+                [reg,type,airport,status,req.user.id,notes]);
+            await audit(req,"aircraft.position.update",reg,{status,currentAirport:airport,aircraftType:type});
+            return res.json({aircraft:saved.rows[0],message:status==="available"?"Aircraft station verified and saved.":"Aircraft status updated."});
+        } catch(error) { console.error("Route Centre aircraft update failed:",error.message);return res.status(500).json({error:"Unable to update aircraft status."}); }
+    });
+
+    app.post("/api/operations/route-centre/generate",async(req,res)=>{
+        try {
+            const from=new Date(req.body&&req.body.from),to=new Date(req.body&&req.body.to);
+            if(!Number.isFinite(from.getTime())||!Number.isFinite(to.getTime())||to<=from||to-from>8*86400000)
+                return res.status(400).json({error:"Choose a valid date window of no more than seven days."});
+            const [fleetRows,planRows]=await Promise.all([
+                query("SELECT registration,aircraft_type,current_icao,status,verified_at,location_source FROM operations_aircraft_state WHERE status='available' AND verified_at>=CURRENT_TIMESTAMP-INTERVAL '24 hours' AND verified_at<=CURRENT_TIMESTAMP"),
+                query("SELECT p.id,p.flight_number,p.departure_icao,p.arrival_icao,p.scheduled_departure,p.estimated_duration_minutes,p.aircraft_registration,p.aircraft,p.status,p.published,p.capacity,"+
+                    "(SELECT COUNT(*)::INTEGER FROM operations_flight_plan_pilots pp WHERE pp.plan_id=p.id) pilot_count FROM operations_flight_plans p "+
+                    "WHERE p.published=TRUE AND p.status='planned' AND p.scheduled_departure>=$1 AND p.scheduled_departure<$2 ORDER BY p.scheduled_departure LIMIT 300",
+                    [from.toISOString(),to.toISOString()])
+            ]);
+            const options={from:from.toISOString(),to:to.toISOString(),region:req.body.region,style:req.body.style,length:req.body.length,aircraftType:req.body.aircraftType};
+            const candidates=buildRouteCandidates(planRows.rows,fleetRows.rows,options);
+            if(!candidates.length) {
+                const eligible=fleetRows.rows.some(p=>clean(p.aircraft_type,80)&&icao(p.current_icao));
+                return res.json({assignment:null,candidateCount:0,message:eligible?
+                    "No published flight sequence matches these filters and the aircraft's verified station.":
+                    "No aircraft has a current operations-verified station and aircraft type. Operations staff must verify a real aircraft before assignments can be generated."});
+            }
+            return res.json({assignment:candidates[crypto.randomInt(candidates.length)],candidateCount:candidates.length,
+                message:"Assignment generated from published flight plans and verified fleet records."});
+        } catch(error) {
+            if(/valid date window/.test(error.message))return res.status(400).json({error:error.message});
+            console.error("Route Centre generator failed:",error.message);
+            return res.status(500).json({error:"Unable to generate an assignment from current operations data."});
+        }
+    });
+
+    app.post("/api/operations/route-centre/assignments",authenticate,async(req,res)=>{
+        const reg=registration(req.body&&req.body.registration),ids=Array.isArray(req.body&&req.body.planIds)?req.body.planIds.map(Number):[];
+        if(!reg||ids.length<1||ids.length>3||ids.some(x=>!Number.isSafeInteger(x)||x<1)||new Set(ids).size!==ids.length)
+            return res.status(400).json({error:"The generated assignment is invalid. Generate a new assignment and try again."});
+        const client=await pool.connect();
+        try {
+            await client.query("BEGIN");
+            const stateResult=await client.query("SELECT * FROM operations_aircraft_state WHERE registration=$1 FOR UPDATE",[reg]);
+            const state=stateResult.rows[0];
+            if(!state||state.status!=="available"||!fresh(state)||!icao(state.current_icao)) {
+                await client.query("ROLLBACK");return res.status(409).json({error:"This aircraft's station is no longer verified and available. Generate a new assignment."});
+            }
+            const active=await client.query("SELECT id FROM operations_route_assignments WHERE registration=$1 AND status='active' LIMIT 1",[reg]);
+            if(active.rows.length) { await client.query("ROLLBACK");return res.status(409).json({error:"This aircraft is already reserved for another assignment."}); }
+            const rows=await client.query("SELECT p.id,p.departure_icao,p.arrival_icao,p.scheduled_departure,p.estimated_duration_minutes,p.aircraft_registration,p.status,p.published,p.capacity,"+
+                "(SELECT COUNT(*)::INTEGER FROM operations_flight_plan_pilots pp WHERE pp.plan_id=p.id) pilot_count,"+
+                "EXISTS(SELECT 1 FROM operations_flight_plan_pilots pp WHERE pp.plan_id=p.id AND pp.user_id=$2) already_assigned "+
+                "FROM operations_flight_plans p WHERE p.id=ANY($1::bigint[]) ORDER BY p.scheduled_departure FOR UPDATE OF p",[ids,req.user.id]);
+            const plans=rows.rows;
+            if(plans.length!==ids.length||plans.some((p,i)=>Number(p.id)!==ids[i])) {
+                await client.query("ROLLBACK");return res.status(409).json({error:"One or more scheduled legs have changed. Generate a new assignment."});
+            }
+            let airport=state.current_icao,arrivalTime=null;
+            for(const p of plans) {
+                if(p.aircraft_registration!==reg||p.status!=="planned"||p.published!==true||new Date(p.scheduled_departure).getTime()<=Date.now()||
+                    p.already_assigned||Number(p.pilot_count)>=Number(p.capacity)||icao(p.departure_icao)!==airport) {
+                    await client.query("ROLLBACK");return res.status(409).json({error:"The schedule, aircraft, route sequence or pilot capacity changed. Generate a new assignment."});
+                }
+                const departureTime=new Date(p.scheduled_departure).getTime();
+                if(arrivalTime!==null) {
+                    const gap=(departureTime-arrivalTime)/60000;
+                    if(gap<MIN_TURNAROUND_MINUTES||gap>MAX_TURNAROUND_MINUTES) {
+                        await client.query("ROLLBACK");return res.status(409).json({error:"The connection between scheduled legs is no longer valid. Generate a new assignment."});
+                    }
+                }
+                airport=icao(p.arrival_icao);
+                arrivalTime=departureTime+Number(p.estimated_duration_minutes)*60000;
+            }
+            const inserted=await client.query("INSERT INTO operations_route_assignments(pilot_user_id,registration,status,filters) VALUES($1,$2,'active',$3::jsonb) RETURNING id",
+                [req.user.id,reg,JSON.stringify({source:"route-centre-generator"})]);
+            const assignmentId=Number(inserted.rows[0].id);
+            for(let i=0;i<plans.length;i++) {
+                const planId=Number(plans[i].id);
+                await client.query("INSERT INTO operations_route_assignment_legs(assignment_id,plan_id,leg_order) VALUES($1,$2,$3)",[assignmentId,planId,i+1]);
+                await client.query("INSERT INTO operations_flight_plan_pilots(plan_id,user_id) VALUES($1,$2)",[planId,req.user.id]);
+                await client.query("UPDATE operations_flight_plans SET pilot_user_id=COALESCE(pilot_user_id,$1),updated_at=CURRENT_TIMESTAMP WHERE id=$2",[req.user.id,planId]);
+            }
+            await client.query("UPDATE operations_aircraft_state SET status='reserved',reservation_id=$1,updated_at=CURRENT_TIMESTAMP WHERE registration=$2",[assignmentId,reg]);
+            await client.query("COMMIT");
+            await audit(req,"assignment.claim",assignmentId,{registration:reg,planIds:ids});
+            return res.status(201).json({id:assignmentId,assigned:true,registration:reg,message:"The aircraft and scheduled legs have been reserved for your account."});
+        } catch(error) {
+            await client.query("ROLLBACK").catch(()=>{});
+            if(error.code==="23505")return res.status(409).json({error:"This aircraft has just been assigned to another pilot. Generate a new assignment."});
+            console.error("Route Centre assignment failed:",error.message);
+            return res.status(500).json({error:"Unable to reserve this assignment."});
+        } finally { client.release(); }
+    });
+
+    app.get("/api/operations/route-centre/assignments",authenticate,async(req,res)=>{
+        try {
+            const rows=await query("SELECT a.id,a.registration,a.status,a.created_at,a.updated_at,json_agg(json_build_object('planId',p.id,'flightNumber',p.flight_number,"+
+                "'departure',p.departure_icao,'arrival',p.arrival_icao,'scheduledDeparture',p.scheduled_departure,'durationMinutes',p.estimated_duration_minutes) ORDER BY l.leg_order) legs "+
+                "FROM operations_route_assignments a JOIN operations_route_assignment_legs l ON l.assignment_id=a.id JOIN operations_flight_plans p ON p.id=l.plan_id "+
+                "WHERE a.pilot_user_id=$1 GROUP BY a.id ORDER BY a.created_at DESC LIMIT 50",[req.user.id]);
+            return res.json({assignments:rows.rows});
+        } catch(error) { console.error("Route Centre assignments failed:",error.message);return res.status(500).json({error:"Unable to load your assignments."}); }
+    });
+
+    app.post("/api/operations/route-centre/assignments/:id/release",authenticate,async(req,res)=>{
+        const id=Number.parseInt(req.params.id,10);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:"Invalid assignment ID."});
+        const client=await pool.connect();
+        try {
+            await client.query("BEGIN");
+            const found=await client.query("SELECT * FROM operations_route_assignments WHERE id=$1 AND pilot_user_id=$2 FOR UPDATE",[id,req.user.id]);
+            const assignment=found.rows[0];
+            if(!assignment||assignment.status!=="active"){await client.query("ROLLBACK");return res.status(409).json({error:"This assignment is no longer active."});}
+            const legs=await client.query("SELECT plan_id FROM operations_route_assignment_legs WHERE assignment_id=$1 ORDER BY leg_order",[id]);
+            for(const leg of legs.rows) {
+                await client.query("DELETE FROM operations_flight_plan_pilots WHERE plan_id=$1 AND user_id=$2",[leg.plan_id,req.user.id]);
+                await client.query("UPDATE operations_flight_plans SET pilot_user_id=(SELECT user_id FROM operations_flight_plan_pilots WHERE plan_id=$1 ORDER BY created_at ASC LIMIT 1),updated_at=CURRENT_TIMESTAMP WHERE id=$1",[leg.plan_id]);
+            }
+            await client.query("UPDATE operations_route_assignments SET status='released',updated_at=CURRENT_TIMESTAMP WHERE id=$1",[id]);
+            await client.query("UPDATE operations_aircraft_state SET status='unverified',current_icao=NULL,verified_at=NULL,location_source='unverified_after_release',reservation_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE registration=$1 AND reservation_id=$2",[assignment.registration,id]);
+            await client.query("COMMIT");await audit(req,"assignment.release",id,{registration:assignment.registration});
+            return res.json({released:true,message:"Assignment released. Operations must verify the aircraft station again before another assignment."});
+        } catch(error) {
+            await client.query("ROLLBACK").catch(()=>{});console.error("Route Centre release failed:",error.message);
+            return res.status(500).json({error:"Unable to release this assignment."});
+        } finally { client.release(); }
+    });
+
+    app.post("/api/operations/route-centre/assignments/:id/reconcile",authenticate,async(req,res)=>{
+        const id=Number.parseInt(req.params.id,10);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:"Invalid assignment ID."});
+        const client=await pool.connect();
+        try {
+            await client.query("BEGIN");
+            const found=await client.query("SELECT * FROM operations_route_assignments WHERE id=$1 AND pilot_user_id=$2 FOR UPDATE",[id,req.user.id]);
+            const assignment=found.rows[0];
+            if(!assignment||assignment.status!=="active"){await client.query("ROLLBACK");return res.status(409).json({error:"This assignment is not active."});}
+            const legs=await client.query("SELECT p.id,p.departure_icao,p.arrival_icao,p.scheduled_departure FROM operations_route_assignment_legs l "+
+                "JOIN operations_flight_plans p ON p.id=l.plan_id WHERE l.assignment_id=$1 ORDER BY l.leg_order",[id]);
+            const matched=[];
+            for(const leg of legs.rows) {
+                const foundFlight=await client.query("SELECT id,dep_icao,arr_icao,synced_at FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 "+
+                    "AND UPPER(BTRIM(dep_icao))=$2 AND UPPER(BTRIM(arr_icao))=$3 AND dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' "+
+                    "AND dep_time::timestamptz BETWEEN $4::timestamptz-INTERVAL '12 hours' AND $4::timestamptz+INTERVAL '24 hours' "+
+                    "ORDER BY ABS(EXTRACT(EPOCH FROM(dep_time::timestamptz-$4::timestamptz))) LIMIT 1",
+                    [assignment.registration,leg.departure_icao,leg.arrival_icao,leg.scheduled_departure]);
+                matched.push({found:Boolean(foundFlight.rows[0]),flight:foundFlight.rows[0]||null});
+                if(!foundFlight.rows[0])break;
+            }
+            const complete=matched.length===legs.rows.length&&matched.every(x=>x.found);
+            if(complete) {
+                const last=matched[matched.length-1].flight;
+                await client.query("UPDATE operations_aircraft_state SET current_icao=$1,status='available',verified_at=$2,location_source='newsky_completed_flight',reservation_id=NULL,updated_at=CURRENT_TIMESTAMP "+
+                    "WHERE registration=$3 AND reservation_id=$4",[last.arr_icao,last.synced_at,assignment.registration,id]);
+                await client.query("UPDATE operations_route_assignments SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=$1",[id]);
+                await client.query("COMMIT");await audit(req,"assignment.reconciled",id,{registration:assignment.registration,matchedLegs:matched.length});
+                return res.json({complete:true,matchedLegs:matched.length,totalLegs:legs.rows.length,lastConfirmedAirport:last.arr_icao,
+                    message:"Every leg matched a completed NewSky flight record. The last confirmed airport is not live telemetry."});
+            }
+            await client.query("COMMIT");
+            return res.json({complete:false,matchedLegs:matched.filter(x=>x.found).length,totalLegs:legs.rows.length,
+                message:"The remaining legs are not yet present as matching completed NewSky flight records. The aircraft remains reserved."});
+        } catch(error) {
+            await client.query("ROLLBACK").catch(()=>{});console.error("Route Centre reconciliation failed:",error.message);
+            return res.status(500).json({error:"Unable to reconcile this assignment against imported NewSky flights."});
+        } finally { client.release(); }
+    });
+}
+
+module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration};
