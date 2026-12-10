@@ -168,6 +168,7 @@
 
             $("#opsStaffPanel").hidden = false;
             $("#opsRoleLabel").textContent = (session.role || "Operations staff").replace(/_/g, " ");
+            await loadAircraftDirectory();
             await loadStaffPlans();
         } catch (_error) {
             // Visitors and pilots without operations permissions keep the public view.
