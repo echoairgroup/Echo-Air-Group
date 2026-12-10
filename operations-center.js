@@ -105,6 +105,7 @@
             meta.append(
                 node("span", "", dateTime(plan.scheduledDeparture)),
                 node("span", "", plan.aircraft || "Aircraft TBC"),
+                node("span", "", plan.aircraftRegistration ? "Registration: " + plan.aircraftRegistration : "Aircraft not registered"),
                 node("span", "", duration(plan.estimatedDurationMinutes)),
                 node("span", "", (Number(plan.pilotCount || 0) + " / " + Number(plan.capacity || 1) + " pilot slots")),
                 node("span", "", plan.pilotName ? "Lead pilot: " + plan.pilotName : "Pilot open")
