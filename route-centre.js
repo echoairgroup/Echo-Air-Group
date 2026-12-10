@@ -137,7 +137,19 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     }
     async function fleet(db={query}) {
         const [history,states]=await Promise.all([
-            db.query("SELECT UPPER(BTRIM(aircraft_registration)) AS registration,MAX(NULLIF(BTRIM(aircraft),'')) AS name,MAX(NULLIF(BTRIM(aircraft_type),'')) AS historical_type,COUNT(*)::INTEGER AS total_flights,MAX(dep_time) AS last_recorded_departure FROM flights WHERE aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration)<>'' GROUP BY UPPER(BTRIM(aircraft_registration)) ORDER BY registration"),
+            db.query(
+                "SELECT h.registration,h.name,h.historical_type,h.total_flights,l.dep_icao AS last_recorded_departure_airport," +
+                "l.arr_icao AS last_recorded_arrival_airport,l.dep_time AS last_recorded_departure,l.aircraft AS last_recorded_aircraft " +
+                "FROM (SELECT UPPER(BTRIM(aircraft_registration)) AS registration,MAX(NULLIF(BTRIM(aircraft),'')) AS name," +
+                "MAX(NULLIF(BTRIM(aircraft_type),'')) AS historical_type,COUNT(*)::INTEGER AS total_flights " +
+                "FROM flights WHERE aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration)<>'' " +
+                "GROUP BY UPPER(BTRIM(aircraft_registration))) h " +
+                "LEFT JOIN LATERAL (SELECT dep_icao,arr_icao,dep_time,aircraft FROM flights f " +
+                "WHERE UPPER(BTRIM(f.aircraft_registration))=h.registration " +
+                "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' " +
+                "ORDER BY f.dep_time::timestamptz DESC,f.synced_at DESC LIMIT 1) l ON TRUE " +
+                "ORDER BY h.registration"
+            ),
             db.query("SELECT registration,aircraft_type,current_icao,status,verified_at,location_source,notes,updated_at FROM operations_aircraft_state")
         ]);
         const stateMap=new Map(states.rows.map(x=>[x.registration,x]));
@@ -145,6 +157,8 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const s=stateMap.get(x.registration);
             return {registration:x.registration,name:x.name||x.registration,aircraftType:s&&s.aircraft_type||x.historical_type||null,
                 historicalAircraftType:x.historical_type||null,totalFlights:Number(x.total_flights||0),lastRecordedDeparture:x.last_recorded_departure||null,
+                lastRecordedDepartureAirport:x.last_recorded_departure_airport||null,lastRecordedArrivalAirport:x.last_recorded_arrival_airport||null,
+                lastRecordedAircraft:x.last_recorded_aircraft||null,
                 currentAirport:s&&s.current_icao||null,positionStatus:s&&s.status||"unverified",positionVerifiedAt:s&&s.verified_at||null,
                 positionSource:s&&s.location_source||null,positionFresh:Boolean(s&&s.status==="available"&&fresh(s)),
                 notes:s&&s.notes||""};
