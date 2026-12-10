@@ -184,7 +184,8 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 currentAirport:p.positionFresh?p.currentAirport:null,positionStatus:p.positionStatus,positionVerifiedAt:p.positionVerifiedAt,
                 positionSource:p.positionSource,positionFresh:p.positionFresh})),airports:airportList,
                 eligibleAircraftCount:planes.filter(p=>p.positionFresh&&p.aircraftType).length,
-                upcomingPublishedPlans:Number(plans.rows[0]&&plans.rows[0].count||0),sync:sync.rows[0]||null});
+                upcomingPublishedPlans:Number(plans.rows[0]&&plans.rows[0].count||0),sync:sync.rows[0]||null,
+                newSkySyncConfigured:Boolean(process.env.NEWSKY_API_KEY)});
         } catch(error) {
             console.error("Route Centre public data failed:",error.message);
             return res.status(500).json({error:"Unable to load current Route Centre data."});
