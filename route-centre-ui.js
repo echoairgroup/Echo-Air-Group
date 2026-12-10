@@ -22,7 +22,11 @@ function localDateValue(d){return d.getFullYear()+"-"+String(d.getMonth()+1).pad
 function dateWindow(value){const start=new Date(value+"T00:00:00"),end=new Date(start);end.setDate(end.getDate()+1);return{from:start.toISOString(),to:end.toISOString()};}
 function renderTop(data){
  $("rcConnectionStatus").textContent="Operations database connected";
- $("rcSyncStatus").textContent="NewSky import: "+(data.sync&&data.sync.last_completed_at?fmtDate(data.sync.last_completed_at):"no completed sync reported")+". Only confirmed imported records are used.";
+ const lastImport=data.sync&&data.sync.last_completed_at?fmtDate(data.sync.last_completed_at):"no completed sync reported";
+ const syncNote=data.newSkySyncConfigured===true
+  ?"Automatic NewSky sync is configured for this service."
+  :"Preview snapshot only: automatic NewSky sync is not connected here. No live telemetry is displayed.";
+ $("rcSyncStatus").textContent="Last imported NewSky data: "+lastImport+". "+syncNote;
  $("rcAircraftCount").textContent=String(data.eligibleAircraftCount??0);$("rcScheduleCount").textContent=String(data.upcomingPublishedPlans??0);
 }
 function renderFleet(data){
