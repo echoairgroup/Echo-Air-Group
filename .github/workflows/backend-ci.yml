@@ -2,11 +2,12 @@ name: Backend validation
 
 on:
   push:
-    branches: [optimize/free-neon-usage]
+    branches: [optimize/free-neon-usage, feature/route-centre]
     paths:
       - "server.js"
       - "platform-extension.js"
       - "platform-operations.js"
+      - "route-centre.js"
       - "newsky-date-ranges.js"
       - "tests/**"
       - "package.json"
@@ -49,6 +50,7 @@ jobs:
           node --check server.js
           node --check platform-extension.js
           node --check platform-operations.js
+          node --check route-centre.js
           node --check newsky-date-ranges.js
           node --check database-connection.js
 
