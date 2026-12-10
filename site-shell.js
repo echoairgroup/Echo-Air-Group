@@ -50,6 +50,7 @@
     [desktopNav, mobileNavLinks, footerLinks].forEach((container) => {
         ensureNavigationLink(container, "liveries.html", "Liveries", "fleet.html");
         ensureNavigationLink(container, "operations-center.html", "Operations Center", "routes.html");
+        ensureNavigationLink(container, "route-centre.html", "Route Centre", "operations-center.html");
         ensureNavigationLink(container, "community.html", "Community", "team.html");
         ensureNavigationLink(container, "platform.html", "Platform", "operations-center.html");
     });
