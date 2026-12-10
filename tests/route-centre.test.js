@@ -44,3 +44,27 @@ test("excludes full and unregistered schedule entries",()=>{
   plan(2,"LIRF","LEAL","2026-12-10T09:30:00Z",90,{aircraft_registration:null})];
  assert.equal(buildRouteCandidates(plans,[plane()],{from,to,region:"all",style:"one-way"},now).length,0);
 });
+
+test("starts only at the aircraft's verified station",()=>{
+ const matching=buildRouteCandidates([plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z")],[plane()],{from,to,region:"all",style:"one-way"},now);
+ const mismatched=buildRouteCandidates([plan(1,"LEAL","LIRF","2026-12-10T09:00:00Z")],[plane()],{from,to,region:"all",style:"one-way"},now);
+ assert.equal(matching.length,1);assert.equal(mismatched.length,0);
+});
+test("filters by verified aircraft type and route shape",()=>{
+ const plans=[plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z"),plan(2,"LEAL","LIRF","2026-12-10T11:15:00Z")];
+ const oneWay=buildRouteCandidates(plans,[plane()],{from,to,region:"all",style:"one-way",aircraftType:"Airbus A320"},now);
+ const roundTrip=buildRouteCandidates(plans,[plane()],{from,to,region:"all",style:"round-trip",aircraftType:"Airbus A320"},now);
+ const wrongType=buildRouteCandidates(plans,[plane()],{from,to,region:"all",style:"any",aircraftType:"Boeing 737"},now);
+ assert.equal(oneWay.length,1);assert.equal(oneWay[0].legs.length,1);
+ assert.equal(roundTrip.length,1);assert.equal(roundTrip[0].legs.length,2);
+ assert.equal(wrongType.length,0);
+});
+test("rejects future-dated station verification and plans outside the selected date",()=>{
+ const futureStation=plane({verified_at:new Date(now+60000)});
+ const futurePlan=plan(1,"LIRF","LEAL","2026-12-11T09:00:00Z");
+ const found=buildRouteCandidates([futurePlan],[futureStation],{from,to,region:"all",style:"any"},now);
+ assert.equal(found.length,0);
+});
+test("rejects invalid date windows longer than seven days",()=>{
+ assert.throws(()=>buildRouteCandidates([],[],{from,to:"2026-12-20T00:00:00Z"} ,now),/seven days/);
+});
