@@ -25,7 +25,9 @@ async function initializeRouteCentreSchema(query) {
         "CREATE TABLE IF NOT EXISTS operations_route_assignment_legs (" +
             "id BIGSERIAL PRIMARY KEY, assignment_id BIGINT NOT NULL REFERENCES operations_route_assignments(id) ON DELETE CASCADE, " +
             "plan_id BIGINT NOT NULL REFERENCES operations_flight_plans(id) ON DELETE RESTRICT, leg_order INTEGER NOT NULL CHECK (leg_order BETWEEN 1 AND 3), " +
-            "created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(assignment_id,leg_order), UNIQUE(assignment_id,plan_id))",
+            "pilot_assignment_added BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, " +
+            "UNIQUE(assignment_id,leg_order), UNIQUE(assignment_id,plan_id))",
+        "ALTER TABLE operations_route_assignment_legs ADD COLUMN IF NOT EXISTS pilot_assignment_added BOOLEAN NOT NULL DEFAULT TRUE",
         "CREATE INDEX IF NOT EXISTS operations_route_assignment_legs_plan_idx ON operations_route_assignment_legs(plan_id)"
     ];
     for (const statement of statements) await query(statement);
@@ -278,7 +280,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const assignmentId=Number(inserted.rows[0].id);
             for(let i=0;i<plans.length;i++) {
                 const planId=Number(plans[i].id);
-                await client.query("INSERT INTO operations_route_assignment_legs(assignment_id,plan_id,leg_order) VALUES($1,$2,$3)",[assignmentId,planId,i+1]);
+                await client.query("INSERT INTO operations_route_assignment_legs(assignment_id,plan_id,leg_order,pilot_assignment_added) VALUES($1,$2,$3,$4)",[assignmentId,planId,i+1,!plans[i].already_assigned]);
                 if (!plans[i].already_assigned) {
                     await client.query("INSERT INTO operations_flight_plan_pilots(plan_id,user_id) VALUES($1,$2)",[planId,req.user.id]);
                 }
@@ -314,10 +316,12 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const found=await client.query("SELECT * FROM operations_route_assignments WHERE id=$1 AND pilot_user_id=$2 FOR UPDATE",[id,req.user.id]);
             const assignment=found.rows[0];
             if(!assignment||assignment.status!=="active"){await client.query("ROLLBACK");return res.status(409).json({error:"This assignment is no longer active."});}
-            const legs=await client.query("SELECT plan_id FROM operations_route_assignment_legs WHERE assignment_id=$1 ORDER BY leg_order",[id]);
+            const legs=await client.query("SELECT plan_id,pilot_assignment_added FROM operations_route_assignment_legs WHERE assignment_id=$1 ORDER BY leg_order",[id]);
             for(const leg of legs.rows) {
-                await client.query("DELETE FROM operations_flight_plan_pilots WHERE plan_id=$1 AND user_id=$2",[leg.plan_id,req.user.id]);
-                await client.query("UPDATE operations_flight_plans SET pilot_user_id=(SELECT user_id FROM operations_flight_plan_pilots WHERE plan_id=$1 ORDER BY created_at ASC LIMIT 1),updated_at=CURRENT_TIMESTAMP WHERE id=$1",[leg.plan_id]);
+                if (leg.pilot_assignment_added) {
+                    await client.query("DELETE FROM operations_flight_plan_pilots WHERE plan_id=$1 AND user_id=$2",[leg.plan_id,req.user.id]);
+                    await client.query("UPDATE operations_flight_plans SET pilot_user_id=(SELECT user_id FROM operations_flight_plan_pilots WHERE plan_id=$1 ORDER BY created_at ASC LIMIT 1),updated_at=CURRENT_TIMESTAMP WHERE id=$1",[leg.plan_id]);
+                }
             }
             await client.query("UPDATE operations_route_assignments SET status='released',updated_at=CURRENT_TIMESTAMP WHERE id=$1",[id]);
             await client.query("UPDATE operations_aircraft_state SET status='unverified',current_icao=NULL,verified_at=NULL,location_source='unverified_after_release',reservation_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE registration=$1 AND reservation_id=$2",[assignment.registration,id]);
