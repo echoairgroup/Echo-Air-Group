@@ -133,7 +133,10 @@ function registerOperationsRoutes(app, dependencies) {
         const status = cleanText(source.status !== undefined ? source.status : previous.status || "planned", 20, "planned");
         const notes = cleanText(source.notes !== undefined ? source.notes : previous.notes || "", 2000, "");
         const aircraft = cleanText(source.aircraft !== undefined ? source.aircraft : previous.aircraft || "", 100, "");
+        const aircraftRegistration = cleanText(source.aircraftRegistration !== undefined ? source.aircraftRegistration : previous.aircraft_registration || "", 16, "").toUpperCase();
         const callsign = cleanText(source.callsign !== undefined ? source.callsign : previous.callsign || "", 32, "");
+
+        if (aircraftRegistration && !/^[A-Z0-9][A-Z0-9-]{2,14}$/.test(aircraftRegistration)) throw new Error("Choose a valid observed aircraft registration.");
 
         if (!flightNumber || !/^[A-Z0-9][A-Z0-9 -]{1,15}$/.test(flightNumber)) throw new Error("Enter a valid flight number.");
         if (!departure || !arrival) throw new Error("Enter valid four-character ICAO departure and arrival codes.");
@@ -148,6 +151,7 @@ function registerOperationsRoutes(app, dependencies) {
             departure,
             arrival,
             aircraft,
+            aircraftRegistration,
             callsign,
             departureTime,
             duration,
@@ -222,7 +226,7 @@ function registerOperationsRoutes(app, dependencies) {
                 query("SELECT COUNT(*)::INTEGER AS count FROM community_events WHERE published = TRUE AND starts_at >= CURRENT_TIMESTAMP"),
                 query("SELECT last_completed_at, status FROM flight_sync_state WHERE sync_key = 'global' LIMIT 1"),
                 query(
-                    "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.duration, f.distance, f.dep_time, " +
+                    "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.aircraft_registration, f.duration, f.distance, f.dep_time, " +
                     "COALESCE(NULLIF(BTRIM(u.display_name),''),u.username) AS pilot_name " +
                     "FROM flights f JOIN users u ON u.id=f.user_id " +
                     "ORDER BY CASE WHEN f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN f.dep_time::timestamptz ELSE NULL END DESC NULLS LAST " +
@@ -238,6 +242,7 @@ function registerOperationsRoutes(app, dependencies) {
                     departure: row.dep_icao || null,
                     arrival: row.arr_icao || null,
                     aircraft: row.aircraft || null,
+                    aircraftRegistration: row.aircraft_registration || null,
                     durationMinutes: Number(row.duration || 0),
                     distanceNm: Number(row.distance || 0),
                     departureTime: row.dep_time || null,
@@ -267,7 +272,7 @@ function registerOperationsRoutes(app, dependencies) {
                 }
             }
             const result = await query(
-                "SELECT p.id, p.flight_number, p.departure_icao, p.arrival_icao, p.aircraft, p.callsign, " +
+                "SELECT p.id, p.flight_number, p.departure_icao, p.arrival_icao, p.aircraft, p.aircraft_registration, p.callsign, " +
                 "p.scheduled_departure, p.estimated_duration_minutes, p.status, p.capacity, p.pilot_user_id, " +
                 "u.display_name AS pilot_name, " +
                 "(SELECT COUNT(*)::INTEGER FROM operations_flight_plan_pilots pp WHERE pp.plan_id=p.id) AS pilot_count, " +
@@ -285,6 +290,7 @@ function registerOperationsRoutes(app, dependencies) {
                     departureIcao: row.departure_icao,
                     arrivalIcao: row.arrival_icao,
                     aircraft: row.aircraft,
+                    aircraftRegistration: row.aircraft_registration || null,
                     callsign: row.callsign,
                     scheduledDeparture: row.scheduled_departure,
                     estimatedDurationMinutes: Number(row.estimated_duration_minutes),
@@ -314,7 +320,7 @@ function registerOperationsRoutes(app, dependencies) {
                     "FROM flights"
                 ),
                 query(
-                    "SELECT p.id, p.flight_number, p.departure_icao, p.arrival_icao, p.aircraft, p.callsign, " +
+                    "SELECT p.id, p.flight_number, p.departure_icao, p.arrival_icao, p.aircraft, p.aircraft_registration, p.callsign, " +
                     "p.scheduled_departure, p.estimated_duration_minutes, p.status, p.capacity, p.notes, p.published, " +
                     "p.pilot_user_id, u.username AS pilot_username, u.display_name AS pilot_name, " +
                     "(SELECT COUNT(*)::INTEGER FROM operations_flight_plan_pilots pp WHERE pp.plan_id=p.id) AS pilot_count " +
@@ -322,7 +328,7 @@ function registerOperationsRoutes(app, dependencies) {
                     "ORDER BY p.scheduled_departure DESC LIMIT 150"
                 ),
                 query(
-                    "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.duration, f.distance, f.dep_time, " +
+                    "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.aircraft_registration, f.duration, f.distance, f.dep_time, " +
                     "u.display_name AS pilot_name, u.username " +
                     "FROM flights f JOIN users u ON u.id = f.user_id " +
                     "ORDER BY CASE WHEN f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN f.dep_time::timestamptz ELSE NULL END DESC NULLS LAST " +
@@ -344,6 +350,7 @@ function registerOperationsRoutes(app, dependencies) {
                     departureIcao: row.departure_icao,
                     arrivalIcao: row.arrival_icao,
                     aircraft: row.aircraft,
+                    aircraftRegistration: row.aircraft_registration || null,
                     callsign: row.callsign,
                     scheduledDeparture: row.scheduled_departure,
                     estimatedDurationMinutes: Number(row.estimated_duration_minutes),
@@ -361,6 +368,7 @@ function registerOperationsRoutes(app, dependencies) {
                     departure: row.dep_icao,
                     arrival: row.arr_icao,
                     aircraft: row.aircraft,
+                    aircraftRegistration: row.aircraft_registration || null,
                     duration: Number(row.duration || 0),
                     distance: Number(row.distance || 0),
                     departureTime: row.dep_time,
@@ -391,11 +399,15 @@ function registerOperationsRoutes(app, dependencies) {
     app.post("/api/platform/operations/flight-plans", requirePermission("operations.write"), async (req, res) => {
         try {
             const plan = normalizePlan(req.body);
+            if (plan.aircraftRegistration) {
+                const knownAircraft = await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 LIMIT 1", [plan.aircraftRegistration]);
+                if (!knownAircraft.rows.length) return res.status(400).json({ error: "Choose an aircraft registration observed in imported NewSky flight history." });
+            }
             const result = await query(
-                "INSERT INTO operations_flight_plans (flight_number, departure_icao, arrival_icao, aircraft, callsign, " +
+                "INSERT INTO operations_flight_plans (flight_number, departure_icao, arrival_icao, aircraft, aircraft_registration, callsign, " +
                 "scheduled_departure, estimated_duration_minutes, status, capacity, notes, published, created_by) " +
-                "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id",
-                [plan.flightNumber, plan.departure, plan.arrival, plan.aircraft, plan.callsign, plan.departureTime,
+                "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id",
+                [plan.flightNumber, plan.departure, plan.arrival, plan.aircraft, plan.aircraftRegistration || null, plan.callsign, plan.departureTime,
                     plan.duration, plan.status, plan.capacity, plan.notes, (!req.body || req.body.published !== false), req.user.id]
             );
             await writeAudit(req, "operations.flight_plan.create", "flight_plan", result.rows[0].id, {
@@ -421,6 +433,21 @@ function registerOperationsRoutes(app, dependencies) {
                 return res.status(404).json({ error: "Flight plan not found." });
             }
             const plan = normalizePlan(req.body, current);
+            if (plan.aircraftRegistration) {
+                const knownAircraft = await client.query("SELECT 1 FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 LIMIT 1", [plan.aircraftRegistration]);
+                if (!knownAircraft.rows.length) {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({ error: "Choose an aircraft registration observed in imported NewSky flight history." });
+                }
+            }
+            const activeRoute = await client.query(
+                "SELECT a.id FROM operations_route_assignment_legs l JOIN operations_route_assignments a ON a.id=l.assignment_id WHERE l.plan_id=$1 AND a.status='active' LIMIT 1",
+                [id]
+            );
+            if (activeRoute.rows.length) {
+                await client.query("ROLLBACK");
+                return res.status(409).json({ error: "This flight leg is reserved in an active Route Centre assignment. Release or reconcile that assignment before editing it." });
+            }
             const assigned = await client.query(
                 "SELECT COUNT(*)::INTEGER AS count FROM operations_flight_plan_pilots WHERE plan_id=$1",
                 [id]
@@ -431,10 +458,10 @@ function registerOperationsRoutes(app, dependencies) {
             }
             const published = req.body && req.body.published !== undefined ? req.body.published === true : current.published === true;
             await client.query(
-                "UPDATE operations_flight_plans SET flight_number=$1, departure_icao=$2, arrival_icao=$3, aircraft=$4, callsign=$5, " +
-                "scheduled_departure=$6, estimated_duration_minutes=$7, status=$8, capacity=$9, notes=$10, published=$11, updated_at=CURRENT_TIMESTAMP " +
-                "WHERE id=$12",
-                [plan.flightNumber, plan.departure, plan.arrival, plan.aircraft, plan.callsign, plan.departureTime,
+                "UPDATE operations_flight_plans SET flight_number=$1, departure_icao=$2, arrival_icao=$3, aircraft=$4, aircraft_registration=$5, callsign=$6, " +
+                "scheduled_departure=$7, estimated_duration_minutes=$8, status=$9, capacity=$10, notes=$11, published=$12, updated_at=CURRENT_TIMESTAMP " +
+                "WHERE id=$13",
+                [plan.flightNumber, plan.departure, plan.arrival, plan.aircraft, plan.aircraftRegistration || null, plan.callsign, plan.departureTime,
                     plan.duration, plan.status, plan.capacity, plan.notes, published, id]
             );
             await client.query("COMMIT");
@@ -453,6 +480,11 @@ function registerOperationsRoutes(app, dependencies) {
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid flight-plan ID." });
         try {
+            const activeRoute = await query(
+                "SELECT a.id FROM operations_route_assignment_legs l JOIN operations_route_assignments a ON a.id=l.assignment_id WHERE l.plan_id=$1 AND a.status='active' LIMIT 1",
+                [id]
+            );
+            if (activeRoute.rows.length) return res.status(409).json({ error: "This flight leg is reserved in an active Route Centre assignment. Release or reconcile that assignment before cancelling it." });
             const result = await query(
                 "UPDATE operations_flight_plans SET status='cancelled', published=FALSE, updated_at=CURRENT_TIMESTAMP WHERE id=$1 RETURNING id",
                 [id]
