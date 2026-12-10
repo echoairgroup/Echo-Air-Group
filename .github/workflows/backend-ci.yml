@@ -2,11 +2,17 @@ name: Backend validation
 
 on:
   push:
-    branches: [optimize/free-neon-usage]
+    branches: [optimize/free-neon-usage, production/route-centre-sliders]
     paths:
       - "server.js"
       - "platform-extension.js"
       - "platform-operations.js"
+      - "route-centre.js"
+      - "route-centre-ui.js"
+      - "operations-center.js"
+      - "site-shell.js"
+      - "route-centre.html"
+      - "route-centre.css"
       - "newsky-date-ranges.js"
       - "tests/**"
       - "package.json"
@@ -18,6 +24,12 @@ on:
       - "server.js"
       - "platform-extension.js"
       - "platform-operations.js"
+      - "route-centre.js"
+      - "route-centre-ui.js"
+      - "operations-center.js"
+      - "site-shell.js"
+      - "route-centre.html"
+      - "route-centre.css"
       - "newsky-date-ranges.js"
       - "tests/**"
       - "package.json"
@@ -49,6 +61,10 @@ jobs:
           node --check server.js
           node --check platform-extension.js
           node --check platform-operations.js
+          node --check route-centre.js
+          node --check route-centre-ui.js
+          node --check operations-center.js
+          node --check site-shell.js
           node --check newsky-date-ranges.js
           node --check database-connection.js
 
