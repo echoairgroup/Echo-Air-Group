@@ -33,6 +33,12 @@ test("rejects disconnected routes, short turnaround and mixed registrations",()=
   plan(3,"LEAL","LIRF","2026-12-10T10:50:00Z"),plan(4,"LEAL","LIRF","2026-12-10T11:00:00Z",90,{aircraft_registration:"9H-XYZ"})];
  const found=buildRouteCandidates(plans,[plane()],{from,to,region:"europe",style:"multi-leg"},now);assert.equal(found.length,0);
 });
+test("uses distinct total-flight-time bands",()=>{
+ const short=buildRouteCandidates([plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z",180)],[plane()],{from,to,region:"all",style:"one-way",length:"short"},now);
+ const medium=buildRouteCandidates([plan(2,"LIRF","LEAL","2026-12-10T09:00:00Z",181)],[plane()],{from,to,region:"all",style:"one-way",length:"medium"},now);
+ const long=buildRouteCandidates([plan(3,"LIRF","LEAL","2026-12-10T09:00:00Z",301)],[plane()],{from,to,region:"all",style:"one-way",length:"long"},now);
+ assert.equal(short.length,1);assert.equal(medium.length,1);assert.equal(long.length,1);
+});
 test("excludes full and unregistered schedule entries",()=>{
  const plans=[plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z",90,{pilot_count:1,capacity:1}),
   plan(2,"LIRF","LEAL","2026-12-10T09:30:00Z",90,{aircraft_registration:null})];
