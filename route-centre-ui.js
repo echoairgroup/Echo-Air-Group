@@ -31,7 +31,7 @@ function renderFleet(data){
  if(!eligible.length)root.append(node("div","rc-state-card","No aircraft currently has a fresh, operations-verified airport and aircraft type. Unverified, stale, reserved or historical home-base records are not presented as available."));
  else eligible.slice(0,9).forEach(p=>{
   const card=node("article","rc-fleet-card");card.append(node("strong","",p.registration),node("span","",p.aircraftType),
-   node("span","",p.currentAirport+" · station verified "+fmtDate(p.positionVerifiedAt)),node("span","rc-fleet-state available","Available for matching schedule plans"));root.appendChild(card);
+   node("span","",p.currentAirport+" · last verified "+fmtDate(p.positionVerifiedAt)),node("span","rc-fleet-source",p.positionSource==="newsky_completed_flight"?"Source: completed NewSky flight import":"Source: operations staff verification"),node("span","rc-fleet-state available","Available for matching schedule plans"));root.appendChild(card);
  });
 }
 function populateTypeFilter(){
@@ -50,7 +50,8 @@ function renderCandidate(item,count,message){
  const root=$("rcResultContent");root.replaceChildren();
  const top=node("div","rc-assignment-top");top.append(node("span","rc-assignment-registration",item.registration),node("span","rc-assignment-registration",count+" matching assignment(s)"));
  const title=node("div","rc-assignment-title",item.legs.map(x=>x.departure).concat(item.legs[item.legs.length-1].arrival).join("  →  "));
- const subtitle=node("div","rc-assignment-subtitle",item.aircraftType+" · Starting at "+item.currentAirport+" · Station verified "+fmtDate(item.positionVerifiedAt));
+ const sourceLabel=item.positionSource==="newsky_completed_flight"?"NewSky completed-flight import":"Operations staff verification";
+ const subtitle=node("div","rc-assignment-subtitle",item.aircraftType+" · Starting at "+item.currentAirport+" · Verified "+fmtDate(item.positionVerifiedAt)+" · Source: "+sourceLabel);
  const legs=node("div","rc-route-legs");
  item.legs.forEach((leg,index)=>{const card=node("article","rc-leg-card");card.append(node("div","rc-leg-number","FLIGHT LEG 0"+(index+1)),
   node("div","rc-leg-route",leg.departure+"  →  "+leg.arrival),node("div","rc-leg-meta",(leg.flightNumber||"Scheduled flight")+" · "+fmtDate(leg.scheduledDeparture)),
