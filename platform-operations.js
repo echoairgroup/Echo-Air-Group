@@ -396,6 +396,10 @@ function registerOperationsRoutes(app, dependencies) {
     app.post("/api/platform/operations/flight-plans", requirePermission("operations.write"), async (req, res) => {
         try {
             const plan = normalizePlan(req.body);
+            if (plan.aircraftRegistration) {
+                const knownAircraft = await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 LIMIT 1", [plan.aircraftRegistration]);
+                if (!knownAircraft.rows.length) return res.status(400).json({ error: "Choose an aircraft registration observed in imported NewSky flight history." });
+            }
             const result = await query(
                 "INSERT INTO operations_flight_plans (flight_number, departure_icao, arrival_icao, aircraft, aircraft_registration, callsign, " +
                 "scheduled_departure, estimated_duration_minutes, status, capacity, notes, published, created_by) " +
@@ -426,6 +430,13 @@ function registerOperationsRoutes(app, dependencies) {
                 return res.status(404).json({ error: "Flight plan not found." });
             }
             const plan = normalizePlan(req.body, current);
+            if (plan.aircraftRegistration) {
+                const knownAircraft = await client.query("SELECT 1 FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 LIMIT 1", [plan.aircraftRegistration]);
+                if (!knownAircraft.rows.length) {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({ error: "Choose an aircraft registration observed in imported NewSky flight history." });
+                }
+            }
             const assigned = await client.query(
                 "SELECT COUNT(*)::INTEGER AS count FROM operations_flight_plan_pilots WHERE plan_id=$1",
                 [id]
