@@ -31,7 +31,7 @@
 .rc-panel-index{color:#91a087}.rc-filter-panel label,.rc-staff-form label{display:block;margin:15px 0 7px;color:#65715f;font-size:10px;font-weight:900;letter-spacing:.04em}
 .rc-filter-panel select,.rc-filter-panel input,.rc-staff-form input,.rc-staff-form select,.rc-staff-form textarea{width:100%;min-height:44px;padding:11px 12px;border:1px solid #dfe6da;border-radius:9px;background:#fbfcfa;color:#1c2619;font:inherit;font-size:12px;outline:none}
 .rc-filter-panel select:focus,.rc-filter-panel input:focus,.rc-staff-form input:focus,.rc-staff-form select:focus,.rc-staff-form textarea:focus{border-color:#9dcc32;box-shadow:0 0 0 3px rgba(172,227,54,.14)}
-.rc-form-footnote{margin:12px 0 0;color:#899484;font-size:9px;line-height:1.6}
+.rc-field-note{margin:6px 0 0;color:#899484;font-size:9px;line-height:1.55}.rc-form-footnote{margin:12px 0 0;color:#899484;font-size:9px;line-height:1.6}
 .rc-result-panel{display:flex;flex-direction:column;min-height:470px;padding:25px}
 .rc-result-header{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding-bottom:18px;border-bottom:1px solid #edf0ea}
 .rc-result-header h3{margin:8px 0 0;color:#192116;font-size:25px;letter-spacing:-.04em}
