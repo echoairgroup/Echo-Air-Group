@@ -73,11 +73,12 @@
           <label for="rcDate">Departure date</label>
           <input id="rcDate" name="date" type="date" required>
           <label for="rcRegion">Region</label>
-          <select id="rcRegion" name="region"><option value="europe">Europe · within Europe</option><option value="all">All regions</option></select>
+          <select id="rcRegion" name="region"><option value="europe">Europe · ICAO E/L region</option><option value="all">All regions</option></select>
+          <p class="rc-field-note">Europe currently matches ICAO E/L location regions. Choose All regions to include other ICAO regions.</p>
           <label for="rcAircraft">Aircraft type</label>
           <select id="rcAircraft" name="aircraftType"><option value="">Any verified type</option></select>
           <label for="rcLength">Flight duration</label>
-          <select id="rcLength" name="length"><option value="any">Any duration</option><option value="short">Short · up to 3 hours</option><option value="medium">Medium · 1.5–5 hours</option><option value="long">Long · 4 hours or more</option></select>
+          <select id="rcLength" name="length"><option value="any">Any duration</option><option value="short">Short · up to 3 hours</option><option value="medium">Medium · over 3 to 5 hours</option><option value="long">Long · over 5 hours</option></select>
           <label for="rcStyle">Route type</label>
           <select id="rcStyle" name="style"><option value="any">Surprise me</option><option value="one-way">One-way · 1 leg</option><option value="round-trip">Return to starting airport</option><option value="multi-leg">Multi-leg · 2–3 legs</option></select>
           <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate flight assignment</span><b>↗</b></button>
