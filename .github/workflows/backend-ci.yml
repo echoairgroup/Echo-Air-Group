@@ -8,7 +8,11 @@ on:
       - "platform-extension.js"
       - "platform-operations.js"
       - "route-centre.js"
-      - "newsky-date-ranges.js"
+      - "route-centre-ui.js"
+      - "operations-center.js"
+      - "site-shell.js"
+      - "route-centre.html"
+      - "route-centre.css"
       - "tests/**"
       - "package.json"
       - "package-lock.json"
@@ -19,6 +23,12 @@ on:
       - "server.js"
       - "platform-extension.js"
       - "platform-operations.js"
+      - "route-centre.js"
+      - "route-centre-ui.js"
+      - "operations-center.js"
+      - "site-shell.js"
+      - "route-centre.html"
+      - "route-centre.css"
       - "newsky-date-ranges.js"
       - "tests/**"
       - "package.json"
@@ -51,8 +61,45 @@ jobs:
           node --check platform-extension.js
           node --check platform-operations.js
           node --check route-centre.js
+          node --check route-centre-ui.js
+          node --check operations-center.js
+          node --check site-shell.js
           node --check newsky-date-ranges.js
           node --check database-connection.js
 
       - name: Run automated tests
         run: npm test
+
+      - name: Smoke test isolated Route Centre preview
+        env:
+          ROUTE_CENTRE_API: https://echo-air-group-route-centre-api-preview.onrender.com
+          ROUTE_CENTRE_SITE: https://echo-air-group-route-centre-preview.onrender.com
+        run: |
+          set -euo pipefail
+
+          api_json="$(curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "$ROUTE_CENTRE_API/api/operations/route-centre")"
+          node -e '
+            const data = JSON.parse(process.argv[1]);
+            for (const key of ["fleet", "airports", "eligibleAircraftCount", "upcomingPublishedPlans"]) {
+              if (!(key in data)) throw new Error("Missing Route Centre API field: " + key);
+            }
+            if (!Array.isArray(data.fleet) || !Array.isArray(data.airports)) {
+              throw new Error("Route Centre API returned an invalid fleet or airport collection.");
+            }
+          ' "$api_json"
+
+          page="$(curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "$ROUTE_CENTRE_SITE/route-centre.html")"
+          printf '%s' "$page" | grep -q 'Route Centre'
+          printf '%s' "$page" | grep -q 'route-centre-ui.js?v=20261210-03'
+
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "$ROUTE_CENTRE_SITE/route-centre-ui.js?v=20261210-03" >/dev/null
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "$ROUTE_CENTRE_SITE/route-centre.css?v=20261210-03" >/dev/null
+
+          robots="$(curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "$ROUTE_CENTRE_SITE/robots.txt")"
+          printf '%s' "$robots" | grep -q 'Disallow: /'
+
+          preflight_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request OPTIONS "$ROUTE_CENTRE_API/api/operations/route-centre/assignments" -H "Origin: $ROUTE_CENTRE_SITE" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type')"
+          test "$preflight_status" = "204"
+
+          auth_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --request POST "$ROUTE_CENTRE_API/api/operations/route-centre/assignments" -H 'Content-Type: application/json' --data '{}')"
+          test "$auth_status" = "401"
