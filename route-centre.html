@@ -133,6 +133,7 @@
           <label for="rcStaffRegistration">Observed aircraft registration</label><select id="rcStaffRegistration" required></select>
           <label for="rcStaffType">Verified aircraft type</label><input id="rcStaffType" maxlength="80" placeholder="Enter the aircraft type verified by operations">
           <label for="rcStaffAirport">Verified current airport</label><select id="rcStaffAirport"></select>
+          <p id="rcStaffLastRecord" class="rc-field-note">Select an aircraft to view its latest imported route. The recorded arrival is not proof of its current location.</p>
           <label for="rcStaffStatus">Operational status</label><select id="rcStaffStatus"><option value="available">Available · verified and assignable</option><option value="maintenance">Maintenance</option><option value="unavailable">Unavailable</option><option value="unverified">Needs verification</option></select>
           <label for="rcStaffNotes">Operations notes</label><textarea id="rcStaffNotes" rows="3" maxlength="500" placeholder="Optional internal notes"></textarea>
           <button class="rc-button rc-button-green" type="submit">Save aircraft status <b>↗</b></button>
