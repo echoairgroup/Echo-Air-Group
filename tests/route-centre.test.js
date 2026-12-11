@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {buildRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
+const {buildRouteCandidates,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
 const now=Date.parse("2026-12-10T08:00:00Z");
 const from="2026-12-10T00:00:00Z",to="2026-12-11T00:00:00Z";
 function plane(overrides={}){return{registration:"9H-EAI",aircraft_type:"Airbus A320",current_icao:"LIRF",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified",...overrides};}
@@ -86,4 +86,21 @@ test("maximum duration slider excludes schedules longer than the selected durati
  const candidates=buildRouteCandidates([plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z",90)],[plane()],
   {from,to,region:"all",legs:1,maxDurationMinutes:60},now);
  assert.equal(candidates.length,0);
+});
+
+test("explains exactly which live operations data is missing",()=>{
+ const empty=explainNoRouteCandidates([],[]);
+ assert.equal(empty.ready,false);
+ assert.equal(empty.eligibleAircraftCount,0);
+ assert.equal(empty.publishedPlansInRange,0);
+ assert.match(empty.message,/verify a real aircraft/i);
+ assert.match(empty.message,/publish future scheduled legs/i);
+ const aircraftOnly=explainNoRouteCandidates([plane()],[]);
+ assert.equal(aircraftOnly.ready,false);
+ assert.match(aircraftOnly.message,/no future published flight plans/i);
+ const plansOnly=explainNoRouteCandidates([],[plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z")]);
+ assert.equal(plansOnly.ready,false);
+ assert.match(plansOnly.message,/no aircraft has a current operations-verified/i);
+ const ready=explainNoRouteCandidates([plane()],[plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z")]);
+ assert.equal(ready.ready,true);
 });
