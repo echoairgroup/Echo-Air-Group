@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="site-shell.css">
-  <link rel="stylesheet" href="route-centre.css?v=20261210-04">
+  <link rel="stylesheet" href="route-centre.css?v=20261211-01">
   <link rel="icon" href="echo-air-group-logo.svg">
 </head>
 <body>
@@ -67,6 +67,22 @@
           <p>Choose the kind of flight you want. Results are built from real published flight plans and verified fleet records.</p></div>
         <span class="rc-data-tag"><i></i> Live database query</span>
       </div>
+      <section class="rc-readiness-card" id="rcReadinessPanel" data-state="loading" aria-live="polite">
+        <div class="rc-readiness-main">
+          <div>
+            <span class="rc-eyebrow">LIVE OPERATIONS READINESS</span>
+            <h3 id="rcReadinessTitle">Checking operational data…</h3>
+            <p id="rcReadinessDetail">Connecting to the live aircraft and published schedule records.</p>
+          </div>
+          <span id="rcReadinessBadge" class="rc-readiness-badge">CHECKING</span>
+        </div>
+        <div class="rc-readiness-metrics">
+          <div><strong id="rcReadinessObserved">—</strong><span>Observed aircraft</span></div>
+          <div><strong id="rcReadinessEligible">—</strong><span>Verified and available</span></div>
+          <div><strong id="rcReadinessPlans">—</strong><span>Future published plans</span></div>
+        </div>
+        <a class="rc-readiness-link" href="operations-center.html#opsStaffPanel">Open Operations Center <span>↗</span></a>
+      </section>
       <div class="rc-generator-layout">
         <form id="rcGeneratorForm" class="rc-filter-panel">
           <div class="rc-panel-title"><span>YOUR FLIGHT PREFERENCES</span><span class="rc-panel-index">01 / 04</span></div>
@@ -170,6 +186,6 @@
 </footer>
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js"></script>
-<script src="route-centre-ui.js?v=20261210-04"></script>
+<script src="route-centre-ui.js?v=20261211-01"></script>
 </body>
 </html>

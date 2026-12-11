@@ -21,13 +21,40 @@ function feedback(el,message,error){el.textContent=message||"";el.classList.togg
 function localDateValue(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function dateWindow(value){const start=new Date(value+"T00:00:00"),end=new Date(start);end.setDate(end.getDate()+1);return{from:start.toISOString(),to:end.toISOString()};}
 function renderTop(data){
- $("rcConnectionStatus").textContent="Operations database connected";
+ $("rcConnectionStatus").textContent=Number(data.eligibleAircraftCount||0)>0&&Number(data.upcomingPublishedPlans||0)>0
+  ?"Operations data ready":"Connected · setup needed";
  const lastImport=data.sync&&data.sync.last_completed_at?fmtDate(data.sync.last_completed_at):"no completed sync reported";
  const syncNote=data.newSkySyncConfigured===true
   ?"Automatic NewSky sync is configured for this service."
   :"Automatic NewSky sync is not configured for this service. Only the latest imported snapshot is shown; no live aircraft telemetry is displayed.";
  $("rcSyncStatus").textContent="Last imported NewSky data: "+lastImport+". "+syncNote;
  $("rcAircraftCount").textContent=String(data.eligibleAircraftCount??0);$("rcScheduleCount").textContent=String(data.upcomingPublishedPlans??0);
+}
+function renderReadiness(data,error){
+ const panel=$("rcReadinessPanel"),badge=$("rcReadinessBadge");
+ if(error){
+  panel.dataset.state="blocked";$("rcReadinessTitle").textContent="Operations data could not be loaded.";
+  $("rcReadinessDetail").textContent=error;badge.textContent="CONNECTION ERROR";
+  $("rcReadinessObserved").textContent="—";$("rcReadinessEligible").textContent="—";$("rcReadinessPlans").textContent="—";
+  return;
+ }
+ const fleet=Array.isArray(data.fleet)?data.fleet:[];
+ const observed=fleet.length,eligible=Number(data.eligibleAircraftCount||0),plans=Number(data.upcomingPublishedPlans||0);
+ const ready=eligible>0&&plans>0;
+ panel.dataset.state=ready?"ready":"blocked";
+ badge.textContent=ready?"READY TO SEARCH":"SETUP REQUIRED";
+ $("rcReadinessTitle").textContent=ready?"Operations data is ready.":"Connected, but waiting for operational data.";
+ $("rcReadinessObserved").textContent=String(observed);
+ $("rcReadinessEligible").textContent=String(eligible);
+ $("rcReadinessPlans").textContent=String(plans);
+ if(ready){
+  $("rcReadinessDetail").textContent="The live database contains verified available aircraft and future published flight plans. Your date and slider settings will filter the actual schedules.";
+ }else{
+  const reasons=[];
+  if(!eligible)reasons.push("Operations staff must verify at least one aircraft's current airport and aircraft type.");
+  if(!plans)reasons.push("No future flight plans are published yet; add and publish real scheduled legs in Operations Center.");
+  $("rcReadinessDetail").textContent=reasons.join(" ");
+ }
 }
 function renderFleet(data){
  const root=$("rcFleetSummary");root.replaceChildren();
@@ -80,7 +107,11 @@ async function generate(event){
    region:Number($("rcRegion").value)===0?"europe":"all",
    maxDurationMinutes:Math.round(Number($("rcDuration").value)*60),
    legs:Number($("rcLegs").value)})},"none");
-  if(!data.assignment){emptyResult("No eligible assignment found.",data.message||"No matching published route and verified aircraft are available.");feedback($("rcResultMessage"),data.message||"No matching assignment found.");}
+  if(!data.assignment){
+   const isReady=data.readiness?data.readiness.ready===true:Number(data.candidateCount)>0;
+   emptyResult(isReady?"No route matches these filters.":"Operations setup is incomplete.",data.message||"No matching published route and verified aircraft are available.",isReady?"NO MATCH":"SETUP REQUIRED");
+   feedback($("rcResultMessage"),data.message||"No matching assignment found.");
+  }
   else renderCandidate(data.assignment,data.candidateCount,data.message);
  }catch(error){emptyResult("The generator could not complete.",error.message,"ERROR");feedback($("rcResultMessage"),error.message,true);}
  finally{button.disabled=false;button.querySelector("span").textContent="Generate flight assignment";}
@@ -150,7 +181,7 @@ async function loadStaffFleet(){
  if(oldReg)reg.value=oldReg;if(oldAirport)airport.value=oldAirport;renderStaffFleet();if(staffFleet.length&&!reg.value)selectStaffAircraft(staffFleet[0].registration);
 }
 async function loadPublicData(){
- const data=await api("/operations/route-centre",{},"none");publicData=data;renderTop(data);renderFleet(data);
+ const data=await api("/operations/route-centre",{},"none");publicData=data;renderTop(data);renderReadiness(data);renderFleet(data);
 }
 async function tryStaffWorkspace(){
  if(!adminToken())return;
@@ -177,7 +208,7 @@ $("rcAircraftForm").addEventListener("submit",async event=>{
 });
 $("rcRefreshStaffFleet").addEventListener("click",()=>loadStaffFleet().catch(error=>feedback($("rcStaffFeedback"),error.message,true)));
 async function init(){
- try{await loadPublicData();}catch(error){$("rcConnectionStatus").textContent="Operations data unavailable";$("rcSyncStatus").textContent=error.message;emptyResult("Route Centre data is unavailable.",error.message,"OFFLINE");}
+ try{await loadPublicData();}catch(error){$("rcConnectionStatus").textContent="Operations data unavailable";$("rcSyncStatus").textContent=error.message;renderReadiness(null,error.message);emptyResult("Route Centre data is unavailable.",error.message,"OFFLINE");}
  await Promise.all([loadMyAssignments(),tryStaffWorkspace()]);
 }
 init();
