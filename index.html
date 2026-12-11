@@ -710,8 +710,7 @@ header.hide-on-scroll {
 .operations-section,
 .team-section,
 .gallery-section,
-.faq-section,
-.testimonial-section {
+.faq-section {
     padding: 110px 0;
 }
 
@@ -1585,70 +1584,6 @@ header.hide-on-scroll {
 }
 
 /* ============================================================
-   TESTIMONIALS
-   ============================================================ */
-
-.testimonial-section {
-    background: var(--dark);
-    color: white;
-}
-
-.testimonial-section .section-head p {
-    color: #aeb7aa;
-}
-
-.testimonial-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-}
-
-.testimonial {
-    padding: 28px;
-    border: 1px solid rgba(255,255,255,.08);
-    border-radius: 18px;
-    background: rgba(255,255,255,.035);
-}
-
-.stars {
-    color: var(--green);
-    letter-spacing: 3px;
-}
-
-.testimonial p {
-    color: #c0c8bb;
-    line-height: 1.75;
-}
-
-.testimonial-author {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 20px;
-}
-
-.author-avatar {
-    width: 42px;
-    height: 42px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: var(--green);
-    color: var(--black);
-    font-weight: 900;
-}
-
-.author-info strong {
-    display: block;
-}
-
-.author-info span {
-    color: #7e897a;
-    font-size: 11px;
-}
-
-/* ============================================================
    FAQ
    ============================================================ */
 
@@ -2191,8 +2126,7 @@ footer p {
 
     .experience-grid,
     .fleet-grid,
-    .news-grid,
-    .testimonial-grid {
+    .news-grid {
         grid-template-columns: 1fr 1fr;
     }
 
@@ -2207,8 +2141,7 @@ footer p {
     .news-section,
     .team-section,
     .gallery-section,
-    .faq-section,
-    .testimonial-section {
+    .faq-section {
         padding: 80px 0;
     }
 
@@ -2307,7 +2240,6 @@ footer p {
     .fleet-grid,
     .news-grid,
     .team-grid,
-    .testimonial-grid,
     .destination-grid {
         grid-template-columns: 1fr;
     }
@@ -2354,6 +2286,8 @@ footer p {
 }
 </style>
     <link rel="stylesheet" href="site-shell.css">
+    <link rel="stylesheet" href="homepage-enhancements.css?v=20261211-1">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     
     
@@ -2641,42 +2575,22 @@ footer p {
      ============================================================ -->
 
 <section class="network-section reveal" id="network">
-
     <div class="container">
-
-        <div class="section-head">
-            <span class="eyebrow">Echo Air Group Network</span>
-            <h2>Our <span>Network.</span></h2>
-            <p>
-                Explore the network of Echo Air Group and discover
-                destinations available to our pilots.
-            </p>
-        </div>
-
-        <div class="network-image-wrapper">
-
-            <img
-                class="network-image"
-                src="https://cdn.discordapp.com/attachments/1535409438683439314/1535693331000991836/image.png?ex=6a78b15d&is=6a775fdd&hm=d965aa8a0272fe439c186cd73037270013c958e6705c28822c10ec27077bd978&"
-                alt="Echo Air Group Network Map"
-                loading="lazy"
-            >
-
-            <div class="network-caption">
-                <div>
-                    <strong>Echo Air Group Route Network</strong>
-                    <span>Our virtual network and destinations</span>
-                </div>
-
-                <a class="newsky-button" href="routes.html">
-                    View All Routes
-                </a>
+        <div class="home-network-heading">
+            <div class="section-head">
+                <span class="eyebrow">Echo Air Group Network</span>
+                <h2>Routes our pilots <span>have flown.</span></h2>
+                <p>A real picture of where Echo Air Group pilots have flown, built from completed flights imported from NewSky.</p>
             </div>
-
+            <span class="home-network-updated" id="eagHomeNetworkUpdated">Loading flight history…</span>
         </div>
-
+        <div class="home-route-grid" id="eagHomeRouteCards" aria-live="polite">
+            <div class="home-data-state">Loading completed route history…</div>
+        </div>
+        <div class="home-section-actions">
+            <a class="btn btn-primary" href="routes.html">Explore the full route network</a>
+        </div>
     </div>
-
 </section>
 
 <!-- ============================================================
@@ -2944,58 +2858,28 @@ footer p {
      ============================================================ -->
 
 <section class="flight-finder reveal" id="flight-finder">
-
     <div class="container">
-
         <div class="finder-box">
-
             <div class="section-head" style="margin-bottom:25px">
-                <span class="eyebrow">Plan Your Next Flight</span>
-                <h2 style="color:white">Find a <span style="color:#ace336">route.</span></h2>
-                <p style="color:#aeb7aa">
-                    Enter a departure and destination to create a quick
-                    flight idea. This is a visual planning tool for the homepage.
-                </p>
+                <span class="eyebrow">Explore the Network</span>
+                <h2 style="color:white">Check a <span style="color:#ace336">Flown Route.</span></h2>
+                <p style="color:#aeb7aa">Check whether an airport pair appears in Echo Air Group’s completed flight history. This does not create a booking or flight plan.</p>
             </div>
-
             <div class="finder-grid">
-
                 <div class="field">
-                    <label for="fromAirport">Departure</label>
-                    <input id="fromAirport" type="text" maxlength="4" placeholder="e.g. EHAM">
+                    <label for="fromAirport">Departure ICAO</label>
+                    <input id="fromAirport" type="text" maxlength="4" minlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. EHAM" aria-describedby="finderHint">
                 </div>
-
                 <div class="field">
-                    <label for="toAirport">Destination</label>
-                    <input id="toAirport" type="text" maxlength="4" placeholder="e.g. EGLL">
+                    <label for="toAirport">Arrival ICAO</label>
+                    <input id="toAirport" type="text" maxlength="4" minlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. EGLL" aria-describedby="finderHint">
                 </div>
-
-                <div class="field">
-                    <label for="flightAircraft">Aircraft</label>
-                    <select id="flightAircraft">
-                        <option>A320</option>
-                        <option>A319</option>
-                        <option>A320neo</option>
-                        <option>A321neo</option>
-                        <option>B737-800</option>
-                        <option>B737 MAX 8</option>
-                        <option>E190</option>
-                        <option>A350-900</option>
-                    </select>
-                </div>
-
-                <button class="btn btn-primary" type="button" onclick="findFlight()">
-                    Find Flight
-                </button>
-
+                <button class="btn btn-primary" type="button" onclick="findFlight()">Check a Flown Route</button>
             </div>
-
+            <p class="home-finder-hint" id="finderHint">Use four-character ICAO airport codes. Only routes present in imported flight history can be confirmed here.</p>
             <div id="finderResult" class="finder-result" aria-live="polite"></div>
-
         </div>
-
     </div>
-
 </section>
 
 <!-- ============================================================
@@ -3063,42 +2947,55 @@ footer p {
 
 </section>
 
+<section class="operations-section home-recent-activity-section reveal" id="recent-activity">
+    <div class="container">
+        <div class="map-header">
+            <div>
+                <span class="eyebrow">Latest Flights</span>
+                <h2>Recent <span>Activity.</span></h2>
+                <p>The latest completed flights imported from linked Echo Air Group pilot accounts.</p>
+            </div>
+            <a class="newsky-button" href="routes.html#recent-flights">All recent flights ↗</a>
+        </div>
+        <div class="home-flight-grid" id="eagHomeRecentFlights" aria-live="polite">
+            <div class="home-data-state">Loading recent completed flights…</div>
+        </div>
+        <p class="home-data-note">Activity is updated from completed NewSky flight records after they are imported. Planned flights are not counted as completed activity.</p>
+    </div>
+</section>
+
 <!-- ============================================================
      OPERATIONS
      ============================================================ -->
 
-<section class="operations-section reveal" id="operations">
-
+<section class="operations-section home-live-operations reveal" id="operations">
     <div class="container">
-
         <div class="map-header">
-
             <div>
-                <span class="eyebrow">Flight Operations</span>
+                <span class="eyebrow">Echo Air Group · Operations</span>
                 <h2>Live <span>Operations.</span></h2>
-                <p>Follow Echo Air Group operations through NewSky.</p>
+                <p>Explore the routes our pilots have completed over the last 30 days.</p>
             </div>
-
-            <a
-                class="newsky-button"
-                href="https://newsky.app/map"
-                target="_blank"
-                rel="noopener"
-            >Open NewSky Map</a>
-
+            <a class="newsky-button" href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky live map ↗</a>
         </div>
-
-        <div class="newsky-map">
-            <iframe
-                src="https://newsky.app/map"
-                title="Echo Air Group NewSky Live Map"
-                loading="lazy"
-                allowfullscreen
-            ></iframe>
+        <div class="home-operations-map-card">
+            <div class="home-operations-map-heading">
+                <div>
+                    <strong>Recent flight activity</strong>
+                    <span>Completed Echo Air Group flights · Last 30 days</span>
+                </div>
+                <span class="home-map-status" id="eagHomeMapStatus" role="status" aria-live="polite">Loading flight history…</span>
+            </div>
+            <div id="eagHomeRecentRoutesMap" class="home-recent-routes-map" role="region" aria-label="Map of Echo Air Group routes completed in the last 30 days">
+                <div class="home-map-message">Loading recent flight routes…</div>
+            </div>
+            <p class="home-map-note">This map shows completed flight history imported from NewSky, not live aircraft positions. For current traffic, open the NewSky live map.</p>
         </div>
-
+        <div class="home-section-actions">
+            <a class="btn btn-outline-dark" href="routes.html#recent-flights">Explore full flight history</a>
+            <a class="btn btn-outline-dark" href="operations-center.html">Open Operations Center</a>
+        </div>
     </div>
-
 </section>
 
 <!-- ============================================================
@@ -3274,75 +3171,7 @@ footer p {
 
 </section>
 
-<!-- ============================================================
-     TESTIMONIALS
-     ============================================================ -->
 
-<section class="testimonial-section reveal">
-
-    <div class="container">
-
-        <div class="section-head center">
-            <span class="eyebrow">Pilot Community</span>
-            <h2>Made for <span>pilots.</span></h2>
-            <p>
-                Example testimonials you can replace with real feedback
-                from Echo Air Group members.
-            </p>
-        </div>
-
-        <div class="testimonial-grid">
-
-            <article class="testimonial">
-                <div class="stars">★★★★★</div>
-                <p>
-                    “A simple place to enjoy flight simulation while still
-                    feeling like you are part of an airline.”
-                </p>
-                <div class="testimonial-author">
-                    <div class="author-avatar">P</div>
-                    <div class="author-info">
-                        <strong>Example Pilot</strong>
-                        <span>Echo Air Group</span>
-                    </div>
-                </div>
-            </article>
-
-            <article class="testimonial">
-                <div class="stars">★★★★★</div>
-                <p>
-                    “The combination of routes, aircraft and community makes
-                    every flight feel a little more meaningful.”
-                </p>
-                <div class="testimonial-author">
-                    <div class="author-avatar">A</div>
-                    <div class="author-info">
-                        <strong>Example Pilot</strong>
-                        <span>Virtual Aviation</span>
-                    </div>
-                </div>
-            </article>
-
-            <article class="testimonial">
-                <div class="stars">★★★★★</div>
-                <p>
-                    “Pick a destination, start the simulator and fly. That is
-                    exactly the kind of virtual airline experience I wanted.”
-                </p>
-                <div class="testimonial-author">
-                    <div class="author-avatar">E</div>
-                    <div class="author-info">
-                        <strong>Example Pilot</strong>
-                        <span>ECV Network</span>
-                    </div>
-                </div>
-            </article>
-
-        </div>
-
-    </div>
-
-</section>
 
 <!-- ============================================================
      FAQ
@@ -4312,6 +4141,7 @@ console.log(
     <script defer src="https://webcontrol-api.onrender.com/tracker.js" data-site-id="12700946-2cf0-4a24-9d0f-f0fa1e719d7f" data-site-key="fTb4Bh6XGwu__sPhSwlJ36WIt1MuQTBe" data-consent-managed="external"></script>
     <script src="cookie-consent.js"></script>
     <script src="site-shell.js?v=20261104-webcontrol"></script>
+<script src="homepage-data.js?v=20261211-1"></script>
 
 </body>
 </html>
