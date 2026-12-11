@@ -101,6 +101,6 @@ test("explains exactly which live operations data is missing",()=>{
  const plansOnly=explainNoRouteCandidates([],[plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z")]);
  assert.equal(plansOnly.ready,false);
  assert.match(plansOnly.message,/no aircraft has a current operations-verified/i);
- const ready=explainNoRouteCandidates([plane()],[plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z")]);
+ const ready=explainNoRouteCandidates([plane()],[plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z")],now);
  assert.equal(ready.ready,true);
 });
