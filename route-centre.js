@@ -56,9 +56,9 @@ function durationFits(minutes, filter) {
 }
 function isEurope(code) { return /^[EL]/.test(String(code||"").toUpperCase()); }
 
-function explainNoRouteCandidates(fleetRows,planRows) {
+function explainNoRouteCandidates(fleetRows,planRows,now=Date.now()) {
     const eligibleAircraftCount=(fleetRows||[]).filter(p=>registration(p.registration)&&p.status==="available"&&
-        icao(p.current_icao)&&clean(p.aircraft_type,80)&&fresh(p)).length;
+        icao(p.current_icao)&&clean(p.aircraft_type,80)&&fresh(p,now)).length;
     const publishedPlansInRange=(planRows||[]).length;
     let message;
     if(!eligibleAircraftCount&&!publishedPlansInRange) {
