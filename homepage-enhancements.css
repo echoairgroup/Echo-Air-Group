@@ -368,3 +368,12 @@
     transform: none;
   }
 }
+
+@media (max-width: 520px) {
+  #siteHeader .brand-text {
+    font-size: 11px;
+  }
+  #siteHeader .brand-text small {
+    font-size: 8px;
+  }
+}
