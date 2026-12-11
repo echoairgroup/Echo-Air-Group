@@ -284,3 +284,87 @@
     transition: none;
   }
 }
+
+
+/* Recent Activity card contrast and homepage header legibility */
+#siteHeader .brand-text {
+  font-size: 15px;
+}
+#siteHeader .navlinks {
+  gap: 12px;
+}
+#siteHeader .navlinks a {
+  font-size: 12px;
+}
+#siteHeader .register {
+  font-size: 12px;
+}
+
+.home-recent-activity-section .home-flight-card {
+  position: relative;
+  min-height: 154px;
+  padding: 23px;
+  border: 1px solid rgba(172, 227, 54, .24);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #1d281a 0%, #111810 100%);
+  color: #f7f9f4;
+  box-shadow: 0 12px 30px rgba(17, 24, 16, .14);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.home-recent-activity-section .home-flight-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(172, 227, 54, .58);
+  box-shadow: 0 18px 36px rgba(17, 24, 16, .2);
+}
+.home-recent-activity-section .home-flight-route {
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -.025em;
+}
+.home-recent-activity-section .home-flight-date {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border: 1px solid rgba(172, 227, 54, .18);
+  border-radius: 999px;
+  background: rgba(172, 227, 54, .09);
+  color: #c8e994;
+  font-size: 11px;
+  font-weight: 750;
+}
+.home-recent-activity-section .home-flight-aircraft {
+  margin-top: 21px;
+  color: #d6dfd0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.home-recent-activity-section .home-flight-pilot {
+  margin-top: 7px;
+  color: #aab8a2;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.home-recent-activity-section .home-data-note {
+  color: #687267;
+}
+
+@media (max-width: 600px) {
+  .home-recent-activity-section .home-flight-card {
+    min-height: 0;
+    padding: 19px;
+  }
+  .home-recent-activity-section .home-flight-route {
+    font-size: 20px;
+  }
+  .home-recent-activity-section .home-flight-date {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-recent-activity-section .home-flight-card {
+    transition: none;
+  }
+  .home-recent-activity-section .home-flight-card:hover {
+    transform: none;
+  }
+}
