@@ -56,6 +56,23 @@ function durationFits(minutes, filter) {
 }
 function isEurope(code) { return /^[EL]/.test(String(code||"").toUpperCase()); }
 
+function explainNoRouteCandidates(fleetRows,planRows) {
+    const eligibleAircraftCount=(fleetRows||[]).filter(p=>registration(p.registration)&&p.status==="available"&&
+        icao(p.current_icao)&&clean(p.aircraft_type,80)&&fresh(p)).length;
+    const publishedPlansInRange=(planRows||[]).length;
+    let message;
+    if(!eligibleAircraftCount&&!publishedPlansInRange) {
+        message="No aircraft is currently verified and available, and no future published flight plans exist for the selected date. Operations staff must verify a real aircraft's current airport and type, then publish future scheduled legs.";
+    } else if(!eligibleAircraftCount) {
+        message="There are "+publishedPlansInRange+" published plan(s) in the selected date range, but no aircraft has a current operations-verified airport and type. Operations staff must verify at least one real aircraft.";
+    } else if(!publishedPlansInRange) {
+        message="There are "+eligibleAircraftCount+" verified aircraft available, but no future published flight plans exist in the selected date range. Add and publish real scheduled legs in Operations Center.";
+    } else {
+        message="There are "+eligibleAircraftCount+" verified aircraft and "+publishedPlansInRange+" published plan(s) in the selected date range, but none match the chosen area, duration and leg count. Try adjusting the sliders or ask Operations to publish more flights.";
+    }
+    return {ready:eligibleAircraftCount>0&&publishedPlansInRange>0,eligibleAircraftCount,publishedPlansInRange,message};
+}
+
 function buildRouteCandidates(plansInput, fleetInput, options={}, now=Date.now()) {
     const from=new Date(options.from).getTime(), to=new Date(options.to).getTime();
     if(!Number.isFinite(from)||!Number.isFinite(to)||to<=from||to-from>8*86400000) throw new Error("Choose a valid date window of no more than seven days.");
@@ -250,10 +267,8 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 aircraftType:req.body.aircraftType,legs,maxDurationMinutes};
             const candidates=buildRouteCandidates(planRows.rows,fleetRows.rows,options);
             if(!candidates.length) {
-                const eligible=fleetRows.rows.some(p=>clean(p.aircraft_type,80)&&icao(p.current_icao));
-                return res.json({assignment:null,candidateCount:0,message:eligible?
-                    "No published flight sequence matches these filters and the aircraft's verified station.":
-                    "No aircraft has a current operations-verified station and aircraft type. Operations staff must verify a real aircraft before assignments can be generated."});
+                const readiness=explainNoRouteCandidates(fleetRows.rows,planRows.rows);
+                return res.json({assignment:null,candidateCount:0,readiness,message:readiness.message});
             }
             return res.json({assignment:candidates[crypto.randomInt(candidates.length)],candidateCount:candidates.length,
                 message:"Assignment generated from published flight plans and verified fleet records."});
@@ -400,4 +415,4 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 }
 
-module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration};
+module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration};
