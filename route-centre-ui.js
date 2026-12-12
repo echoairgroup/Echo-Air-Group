@@ -11,7 +11,9 @@ const duration=minutes=>{
 };
 const number=value=>Number(value||0).toLocaleString("en-GB");
 async function api(path,options={}){
- const response=await fetch(API+path,{...options,headers:{Accept:"application/json","Content-Type":"application/json",...(options.headers||{})},cache:"no-store"});
+ const headers={Accept:"application/json",...(options.headers||{})};
+ if(options.body!==undefined)headers["Content-Type"]="application/json";
+ const response=await fetch(API+path,{...options,headers,cache:"no-store"});
  const raw=await response.text();let data={};
  try{data=raw?JSON.parse(raw):{};}catch{data={error:raw||"Unexpected server response."};}
  if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+").");
