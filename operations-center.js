@@ -4,7 +4,7 @@
     const API = "https://echo-air-group-api.onrender.com/api";
     const $ = (selector) => document.querySelector(selector);
     const localToken = () => localStorage.getItem("echo_token") || "";
-    const adminToken = () => sessionStorage.getItem("eag_admin_token") || "";
+    const adminToken = () => sessionStorage.getItem("eag_admin_token") || localToken();
     let editingPlanId = null;
 
     function node(tag, className, text) {

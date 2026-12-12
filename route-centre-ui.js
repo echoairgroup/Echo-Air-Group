@@ -3,7 +3,7 @@
 const API=(window.ECHO_API_URL||"https://echo-air-group-api.onrender.com/api").replace(/\/$/,"");
 const $=id=>document.getElementById(id);
 const token=()=>localStorage.getItem("echo_token")||"";
-const adminToken=()=>sessionStorage.getItem("eag_admin_token")||"";
+const adminToken=()=>sessionStorage.getItem("eag_admin_token")||token();
 let publicData=null,staffFleet=[],candidate=null;
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined&&text!==null)e.textContent=String(text);return e;};
 const fmtDate=value=>{if(!value)return "Not available";const d=new Date(value);return Number.isNaN(d.getTime())?"Not available":d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"});};
