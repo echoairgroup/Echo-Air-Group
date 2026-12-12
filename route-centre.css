@@ -109,3 +109,14 @@
 .rc-readiness-link{align-self:center;justify-self:end;color:#628c1c;font-size:10px;font-weight:950;white-space:nowrap}
 .rc-readiness-link span{margin-left:4px}
 @media(max-width:600px){.rc-readiness-card{grid-template-columns:1fr;padding:17px}.rc-readiness-main{gap:10px}.rc-readiness-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rc-readiness-metrics>div{padding:9px 7px}.rc-readiness-metrics strong{font-size:18px}.rc-readiness-metrics span{font-size:7px}.rc-readiness-link{justify-self:start}}
+
+
+/* Compact route-only data metrics and two-column source note. */
+.rc-hero-status .rc-status-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rc-hero-status .rc-status-metrics strong{font-size:clamp(20px,2.4vw,27px)}
+.rc-ops-note{grid-template-columns:210px minmax(0,1fr)}
+@media(max-width:680px){
+ .rc-hero-status .rc-status-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .rc-hero-status .rc-status-metrics span{font-size:7px;letter-spacing:.04em}
+ .rc-ops-note{grid-template-columns:1fr;gap:8px}
+}
