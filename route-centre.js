@@ -56,6 +56,62 @@ function durationFits(minutes, filter) {
 }
 function isEurope(code) { return /^[EL]/.test(String(code||"").toUpperCase()); }
 
+function buildHistoricalRouteCandidates(routeRows, options={}) {
+    const region=options.region==="europe"?"europe":"all";
+    const requestedLegs=Number.isInteger(Number(options.legs))&&Number(options.legs)>=1&&Number(options.legs)<=3?Number(options.legs):1;
+    const maxValue=Number(options.maxDurationMinutes);
+    const maxDurationMinutes=Number.isInteger(maxValue)&&maxValue>=60&&maxValue<=720?maxValue:360;
+    const outgoing=new Map();
+
+    for(const raw of routeRows||[]) {
+        const departure=icao(raw.departure||raw.dep_icao);
+        const arrival=icao(raw.arrival||raw.arr_icao);
+        const durationMinutes=Math.round(Number(raw.duration_minutes??raw.durationMinutes));
+        const distanceNm=Math.round(Number(raw.distance_nm??raw.distanceNm??0));
+        const flownCount=Math.max(1,Math.round(Number(raw.flown_count??raw.flownCount??1)));
+        if(!departure||!arrival||departure===arrival||!Number.isFinite(durationMinutes)||durationMinutes<10||durationMinutes>900) continue;
+        if(region==="europe"&&(!isEurope(departure)||!isEurope(arrival))) continue;
+        const edge={departure,arrival,durationMinutes,distanceNm:Number.isFinite(distanceNm)&&distanceNm>0?distanceNm:0,flownCount};
+        if(!outgoing.has(departure)) outgoing.set(departure,[]);
+        outgoing.get(departure).push(edge);
+    }
+
+    const candidates=[];
+    function walk(startAirport,currentAirport,legs,visitedAirports,totalDuration,totalDistance,totalHistoricalFlights) {
+        if(legs.length===requestedLegs) {
+            const routeCodes=[startAirport,...legs.map(leg=>leg.arrival)];
+            candidates.push({
+                routeCode:routeCodes.join("-"),
+                legs,
+                totalDurationMinutes:totalDuration,
+                totalDistanceNm:totalDistance,
+                distanceAvailable:legs.every(leg=>leg.distanceNm>0),
+                historicalFlightCount:totalHistoricalFlights
+            });
+            return;
+        }
+
+        for(const edge of outgoing.get(currentAirport)||[]) {
+            const nextDuration=totalDuration+edge.durationMinutes;
+            if(nextDuration>maxDurationMinutes) continue;
+            const finalLeg=legs.length+1===requestedLegs;
+            const closesLoop=edge.arrival===startAirport;
+            if(visitedAirports.has(edge.arrival)&&!(finalLeg&&closesLoop)) continue;
+            if(closesLoop&&!finalLeg) continue;
+
+            const nextVisited=new Set(visitedAirports);
+            nextVisited.add(edge.arrival);
+            walk(startAirport,edge.arrival,legs.concat(edge),nextVisited,nextDuration,
+                totalDistance+edge.distanceNm,totalHistoricalFlights+edge.flownCount);
+        }
+    }
+
+    for(const startAirport of outgoing.keys()) {
+        walk(startAirport,startAirport,[],new Set([startAirport]),0,0,0);
+    }
+    return candidates;
+}
+
 function explainNoRouteCandidates(fleetRows,planRows,now=Date.now()) {
     const eligibleAircraftCount=(fleetRows||[]).filter(p=>registration(p.registration)&&p.status==="available"&&
         icao(p.current_icao)&&clean(p.aircraft_type,80)&&fresh(p,now)).length;
@@ -198,19 +254,27 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
 
     app.get("/api/operations/route-centre",async(req,res)=>{
         try {
-            const [planes,airportList,sync,plans]=await Promise.all([fleet(),airports(),
-                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1"),
-                query("SELECT COUNT(*)::INTEGER count FROM operations_flight_plans WHERE published=TRUE AND status='planned' AND scheduled_departure>=CURRENT_TIMESTAMP")]);
+            const [summary,sync]=await Promise.all([
+                query("WITH valid AS (SELECT UPPER(BTRIM(dep_icao)) dep,UPPER(BTRIM(arr_icao)) arr FROM flights "+
+                    "WHERE dep_icao ~ '^[A-Za-z0-9]{4}$' AND arr_icao ~ '^[A-Za-z0-9]{4}$' AND dep_icao<>arr_icao AND duration>0), "+
+                    "airports AS (SELECT dep airport FROM valid UNION SELECT arr airport FROM valid), "+
+                    "pairs AS (SELECT dep,arr FROM valid GROUP BY dep,arr) "+
+                    "SELECT (SELECT COUNT(*)::INTEGER FROM valid) AS imported_flights,"+
+                    "(SELECT COUNT(*)::INTEGER FROM pairs) AS route_pairs,(SELECT COUNT(*)::INTEGER FROM airports) AS airports"),
+                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1")
+            ]);
+            const counts=summary.rows[0]||{};
             res.set("Cache-Control","no-store");
-            return res.json({fleet:planes.map(p=>({registration:p.registration,name:p.name,aircraftType:p.aircraftType,
-                currentAirport:p.positionFresh?p.currentAirport:null,positionStatus:p.positionStatus,positionVerifiedAt:p.positionVerifiedAt,
-                positionSource:p.positionSource,positionFresh:p.positionFresh})),airports:airportList,
-                eligibleAircraftCount:planes.filter(p=>p.positionFresh&&p.aircraftType).length,
-                upcomingPublishedPlans:Number(plans.rows[0]&&plans.rows[0].count||0),sync:sync.rows[0]||null,
-                newSkySyncConfigured:Boolean(process.env.NEWSKY_API_KEY)});
+            return res.json({
+                importedFlights:Number(counts.imported_flights||0),
+                routePairCount:Number(counts.route_pairs||0),
+                airportCount:Number(counts.airports||0),
+                sync:sync.rows[0]||null,
+                newSkySyncConfigured:Boolean(process.env.NEWSKY_API_KEY)
+            });
         } catch(error) {
             console.error("Route Centre public data failed:",error.message);
-            return res.status(500).json({error:"Unable to load current Route Centre data."});
+            return res.status(500).json({error:"Unable to load imported route history."});
         }
     });
 
@@ -247,35 +311,41 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
 
     app.post("/api/operations/route-centre/generate",async(req,res)=>{
         try {
-            const from=new Date(req.body&&req.body.from),to=new Date(req.body&&req.body.to);
-            if(!Number.isFinite(from.getTime())||!Number.isFinite(to.getTime())||to<=from||to-from>8*86400000)
-                return res.status(400).json({error:"Choose a valid date window of no more than seven days."});
-            const [fleetRows,planRows]=await Promise.all([
-                query("SELECT registration,aircraft_type,current_icao,status,verified_at,location_source FROM operations_aircraft_state WHERE status='available' AND verified_at>=CURRENT_TIMESTAMP-INTERVAL '24 hours' AND verified_at<=CURRENT_TIMESTAMP"),
-                query("SELECT p.id,p.flight_number,p.departure_icao,p.arrival_icao,p.scheduled_departure,p.estimated_duration_minutes,p.aircraft_registration,p.aircraft,p.status,p.published,p.capacity,"+
-                    "(SELECT COUNT(*)::INTEGER FROM operations_flight_plan_pilots pp WHERE pp.plan_id=p.id) pilot_count FROM operations_flight_plans p "+
-                    "WHERE p.published=TRUE AND p.status='planned' AND p.scheduled_departure>=$1 AND p.scheduled_departure<$2 ORDER BY p.scheduled_departure LIMIT 300",
-                    [from.toISOString(),to.toISOString()])
-            ]);
-            const legs=req.body&&req.body.legs!==undefined?Number(req.body.legs):undefined;
-            const maxDurationMinutes=req.body&&req.body.maxDurationMinutes!==undefined?Number(req.body.maxDurationMinutes):undefined;
-            if(legs!==undefined&&(!Number.isInteger(legs)||legs<1||legs>3))
-                return res.status(400).json({error:"Choose between 1 and 3 flight legs."});
-            if(maxDurationMinutes!==undefined&&(!Number.isInteger(maxDurationMinutes)||maxDurationMinutes<60||maxDurationMinutes>720))
-                return res.status(400).json({error:"Choose a maximum flight duration between 1 and 12 hours."});
-            const options={from:from.toISOString(),to:to.toISOString(),region:req.body.region,style:req.body.style,length:req.body.length,
-                aircraftType:req.body.aircraftType,legs,maxDurationMinutes};
-            const candidates=buildRouteCandidates(planRows.rows,fleetRows.rows,options);
+            const legs=Number(req.body&&req.body.legs);
+            const maxDurationMinutes=Number(req.body&&req.body.maxDurationMinutes);
+            const region=req.body&&req.body.region==="europe"?"europe":"all";
+            if(!Number.isInteger(legs)||legs<1||legs>3)
+                return res.status(400).json({error:"Choose between 1 and 3 route legs."});
+            if(!Number.isInteger(maxDurationMinutes)||maxDurationMinutes<60||maxDurationMinutes>720)
+                return res.status(400).json({error:"Choose a maximum route duration between 1 and 12 hours."});
+
+            const rows=await query(
+                "SELECT UPPER(BTRIM(dep_icao)) AS departure,UPPER(BTRIM(arr_icao)) AS arrival,"+
+                "ROUND(AVG(duration)::numeric)::INTEGER AS duration_minutes,"+
+                "ROUND(AVG(NULLIF(distance,0))::numeric)::INTEGER AS distance_nm,COUNT(*)::INTEGER AS flown_count "+
+                "FROM flights WHERE dep_icao ~ '^[A-Za-z0-9]{4}$' AND arr_icao ~ '^[A-Za-z0-9]{4}$' "+
+                "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900 GROUP BY 1,2 ORDER BY departure,arrival"
+            );
+            const candidates=buildHistoricalRouteCandidates(rows.rows,{region,legs,maxDurationMinutes});
             if(!candidates.length) {
-                const readiness=explainNoRouteCandidates(fleetRows.rows,planRows.rows);
-                return res.json({assignment:null,candidateCount:0,readiness,message:readiness.message});
+                return res.json({
+                    route:null,candidateCount:0,routePairCount:rows.rows.length,
+                    message:"No continuous route from the imported Echo Air Group flight history matches those filters. Try a wider area, a longer maximum duration or fewer legs."
+                });
             }
-            return res.json({assignment:candidates[crypto.randomInt(candidates.length)],candidateCount:candidates.length,
-                message:"Assignment generated from published flight plans and verified fleet records."});
+
+            const excluded=clean(req.body&&req.body.excludeRoute,32);
+            const alternatives=excluded?candidates.filter(route=>route.routeCode!==excluded):candidates;
+            const available=alternatives.length?alternatives:candidates;
+            const route=available[crypto.randomInt(available.length)];
+            res.set("Cache-Control","no-store");
+            return res.json({
+                route,candidateCount:candidates.length,routePairCount:rows.rows.length,
+                message:"Route generated from airport pairs previously flown by Echo Air Group pilots. Times and distances are historical averages, not an OFP."
+            });
         } catch(error) {
-            if(/valid date window/.test(error.message))return res.status(400).json({error:error.message});
-            console.error("Route Centre generator failed:",error.message);
-            return res.status(500).json({error:"Unable to generate an assignment from current operations data."});
+            console.error("Route Centre historical route generator failed:",error.message);
+            return res.status(500).json({error:"Unable to generate a route from imported Echo Air Group flight history."});
         }
     });
 
@@ -415,4 +485,4 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 }
 
-module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration};
+module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration};

@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {buildRouteCandidates,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
+const {buildRouteCandidates,buildHistoricalRouteCandidates,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
 const now=Date.parse("2026-12-10T08:00:00Z");
 const from="2026-12-10T00:00:00Z",to="2026-12-11T00:00:00Z";
 function plane(overrides={}){return{registration:"9H-EAI",aircraft_type:"Airbus A320",current_icao:"LIRF",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified",...overrides};}
@@ -103,4 +103,63 @@ test("explains exactly which live operations data is missing",()=>{
  assert.match(plansOnly.message,/no aircraft has a current operations-verified/i);
  const ready=explainNoRouteCandidates([plane()],[plan(1,"LIRF","LEAL","2026-12-10T09:00:00Z")],now);
  assert.equal(ready.ready,true);
+});
+
+
+function flownRoute(departure,arrival,durationMinutes=75,distanceNm=420,flownCount=3,overrides={}) {
+ return {departure,arrival,duration_minutes:durationMinutes,distance_nm:distanceNm,flown_count:flownCount,...overrides};
+}
+test("automatically generates a route from a real historical airport pair",()=>{
+ const found=buildHistoricalRouteCandidates([flownRoute("EHAM","EDDL",48,155,12)],{region:"europe",legs:1,maxDurationMinutes:60});
+ assert.equal(found.length,1);
+ assert.equal(found[0].routeCode,"EHAM-EDDL");
+ assert.equal(found[0].totalDurationMinutes,48);
+ assert.equal(found[0].totalDistanceNm,155);
+ assert.equal(found[0].historicalFlightCount,12);
+});
+test("automatically chains two or three continuous historical legs",()=>{
+ const rows=[
+  flownRoute("EHAM","EDDL",45,150,8),
+  flownRoute("EDDL","LIRF",110,630,6),
+  flownRoute("LIRF","EHAM",125,700,5)
+ ];
+ const two=buildHistoricalRouteCandidates(rows,{region:"europe",legs:2,maxDurationMinutes:180});
+ const three=buildHistoricalRouteCandidates(rows,{region:"europe",legs:3,maxDurationMinutes:300});
+ assert.ok(two.some(route=>route.routeCode==="EHAM-EDDL-LIRF"));
+ assert.ok(three.some(route=>route.routeCode==="EHAM-EDDL-LIRF-EHAM"));
+ assert.ok(three.every(route=>route.legs.length===3));
+});
+test("historical route generation filters Europe, duration and exact leg count",()=>{
+ const rows=[
+  flownRoute("EHAM","EDDL",50,150,4),
+  flownRoute("KJFK","EGLL",420,3000,2),
+  flownRoute("EDDL","LIRF",100,500,3)
+ ];
+ const europe=buildHistoricalRouteCandidates(rows,{region:"europe",legs:1,maxDurationMinutes:180});
+ const worldwide=buildHistoricalRouteCandidates(rows,{region:"all",legs:1,maxDurationMinutes:720});
+ const short=buildHistoricalRouteCandidates(rows,{region:"all",legs:1,maxDurationMinutes:60});
+ assert.ok(europe.every(route=>route.legs.every(leg=>/^[EL]/.test(leg.departure)&&/^[EL]/.test(leg.arrival))));
+ assert.equal(worldwide.length,3);
+ assert.equal(short.length,1);
+ assert.ok(short[0].legs[0].durationMinutes<=60);
+});
+test("historical route generation rejects disconnected paths, revisited stops and invalid records",()=>{
+ const rows=[
+  flownRoute("EHAM","EDDL",40,150,4),
+  flownRoute("KJFK","EGLL",420,3000,2),
+  flownRoute("EGLL","EHAM",50,200,4),
+  flownRoute("EDDL","EHAM",45,150,3),
+  flownRoute("BAD!","LOWI",50,200,1),
+  flownRoute("LOWI","LIRF",0,200,1)
+ ];
+ const two=buildHistoricalRouteCandidates(rows,{region:"all",legs:2,maxDurationMinutes:180});
+ assert.ok(two.some(route=>route.routeCode==="EHAM-EDDL-EHAM"));
+ assert.ok(two.every(route=>route.routeCode.split("-").length===3));
+ assert.ok(!two.some(route=>route.routeCode==="EHAM-EDDL-EGLL"));
+});
+test("historical route generation tolerates missing distance without inventing it",()=>{
+ const found=buildHistoricalRouteCandidates([flownRoute("EHAM","EDDL",50,0,1)],{region:"all",legs:1,maxDurationMinutes:60});
+ assert.equal(found.length,1);
+ assert.equal(found[0].distanceAvailable,false);
+ assert.equal(found[0].totalDistanceNm,0);
 });

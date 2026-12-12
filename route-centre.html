@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="site-shell.css">
-  <link rel="stylesheet" href="route-centre.css?v=20261211-01">
+  <link rel="stylesheet" href="route-centre.css?v=20261212-auto-routes">
   <link rel="icon" href="echo-air-group-logo.svg">
 </head>
 <body>
@@ -43,18 +43,22 @@
   <section class="rc-hero">
     <div class="container rc-hero-inner">
       <div>
-        <span class="rc-kicker"><i></i> ECHO AIR GROUP OPERATIONS</span>
-        <h1>Your next flight.<br><span>Already planned.</span></h1>
-        <p>Get a flight assignment from the published schedule. The generator only uses a registered aircraft with a recently verified station and matching scheduled legs.</p>
-        <div class="rc-hero-links"><a class="rc-button rc-button-light" href="#generator">Generate an assignment</a><a class="rc-link-light" href="#myAssignments">My assignments <span>↓</span></a></div>
+        <span class="rc-kicker"><i></i> ECHO AIR GROUP · ROUTE GENERATOR</span>
+        <h1>Find your next route.<br><span>Automatically.</span></h1>
+        <p>Generate realistic flight routes from airport pairs actually flown by Echo Air Group pilots. Choose your area, flight time and number of legs — the route is assembled automatically.</p>
+        <div class="rc-hero-links">
+          <a class="rc-button rc-button-light" href="#generator">Generate a route</a>
+          <a class="rc-link-light" href="#routeData">How route generation works <span>↓</span></a>
+        </div>
       </div>
       <div class="rc-hero-status">
-        <div class="rc-status-heading"><span class="rc-status-dot"></span><span>DATA CONNECTION</span></div>
-        <strong id="rcConnectionStatus">Connecting to operations data…</strong>
-        <p id="rcSyncStatus">Loading NewSky sync status and published schedule availability.</p>
+        <div class="rc-status-heading"><span class="rc-status-dot"></span><span>NEW SKY FLIGHT HISTORY</span></div>
+        <strong id="rcConnectionStatus">Connecting to route data…</strong>
+        <p id="rcSyncStatus">Loading imported Echo Air Group flight history.</p>
         <div class="rc-status-metrics">
-          <div><strong id="rcAircraftCount">—</strong><span>Eligible aircraft</span></div>
-          <div><strong id="rcScheduleCount">—</strong><span>Upcoming plans</span></div>
+          <div><strong id="rcAircraftCount">—</strong><span>Real route pairs</span></div>
+          <div><strong id="rcScheduleCount">—</strong><span>Imported flights</span></div>
+          <div><strong id="rcAirportCount">—</strong><span>Airports</span></div>
         </div>
       </div>
     </div>
@@ -63,107 +67,73 @@
   <section class="rc-section" id="generator">
     <div class="container">
       <div class="rc-section-heading">
-        <div><span class="rc-eyebrow">01 · FLIGHT DISPATCH</span><h2>Find your next <span>assignment.</span></h2>
-          <p>Choose the kind of flight you want. Results are built from real published flight plans and verified fleet records.</p></div>
-        <span class="rc-data-tag"><i></i> Live database query</span>
+        <div>
+          <span class="rc-eyebrow">01 · ROUTE GENERATOR</span>
+          <h2>Your next <span>flight route.</span></h2>
+          <p>Set your preferences. The generator links real historical airport pairs into a continuous route and calculates estimated time and distance from imported flight records.</p>
+        </div>
+        <span class="rc-data-tag"><i></i> Automatic · NewSky history</span>
       </div>
+
       <section class="rc-readiness-card" id="rcReadinessPanel" data-state="loading" aria-live="polite">
         <div class="rc-readiness-main">
           <div>
-            <span class="rc-eyebrow">LIVE OPERATIONS READINESS</span>
-            <h3 id="rcReadinessTitle">Checking operational data…</h3>
-            <p id="rcReadinessDetail">Connecting to the live aircraft and published schedule records.</p>
+            <span class="rc-eyebrow">LIVE ROUTE DATA</span>
+            <h3 id="rcReadinessTitle">Loading real flown routes…</h3>
+            <p id="rcReadinessDetail">Checking imported NewSky flight records and the airport network.</p>
           </div>
-          <span id="rcReadinessBadge" class="rc-readiness-badge">CHECKING</span>
+          <span id="rcReadinessBadge" class="rc-readiness-badge">CONNECTING</span>
         </div>
         <div class="rc-readiness-metrics">
-          <div><strong id="rcReadinessObserved">—</strong><span>Observed aircraft</span></div>
-          <div><strong id="rcReadinessEligible">—</strong><span>Verified and available</span></div>
-          <div><strong id="rcReadinessPlans">—</strong><span>Future published plans</span></div>
+          <div><strong id="rcReadinessRoutes">—</strong><span>Unique route pairs</span></div>
+          <div><strong id="rcReadinessFlights">—</strong><span>Imported flights</span></div>
+          <div><strong id="rcReadinessAirports">—</strong><span>Airports in network</span></div>
         </div>
-        <a class="rc-readiness-link" href="operations-center.html#opsStaffPanel">Open Operations Center <span>↗</span></a>
       </section>
+
       <div class="rc-generator-layout">
         <form id="rcGeneratorForm" class="rc-filter-panel">
-          <div class="rc-panel-title"><span>YOUR FLIGHT PREFERENCES</span><span class="rc-panel-index">01 / 04</span></div>
-          <label for="rcDate">Departure date</label>
-          <input id="rcDate" name="date" type="date" required>
+          <div class="rc-panel-title"><span>YOUR ROUTE PREFERENCES</span><span class="rc-panel-index">01 / 03</span></div>
+
           <label for="rcRegion">Coverage area</label>
           <div class="rc-range-control">
             <input id="rcRegion" name="region" type="range" min="0" max="1" step="1" value="0" aria-valuetext="Europe">
             <div class="rc-range-meta"><span>Europe</span><output id="rcRegionValue" for="rcRegion">Europe</output><span>Worldwide</span></div>
           </div>
-          <p class="rc-field-note">Europe matches ICAO E/L airport prefixes. Worldwide includes every supported region.</p>
-          <label for="rcDuration">Maximum flight duration</label>
+          <p class="rc-field-note">Europe uses European ICAO airport prefixes. Worldwide includes every airport in the imported route network.</p>
+
+          <label for="rcDuration">Maximum estimated flight time</label>
           <div class="rc-range-control">
             <input id="rcDuration" name="maxDuration" type="range" min="1" max="12" step="0.5" value="6" aria-valuetext="Up to 6 hours">
             <div class="rc-range-meta"><span>1 h</span><output id="rcDurationValue" for="rcDuration">Up to 6 h</output><span>12 h</span></div>
           </div>
-          <label for="rcLegs">Number of flight legs</label>
+
+          <label for="rcLegs">Number of route legs</label>
           <div class="rc-range-control">
             <input id="rcLegs" name="legs" type="range" min="1" max="3" step="1" value="2" aria-valuetext="2 legs">
             <div class="rc-range-meta"><span>1 leg</span><output id="rcLegsValue" for="rcLegs">2 legs</output><span>3 legs</span></div>
           </div>
-          <p class="rc-field-note">Aircraft type is selected automatically from the currently verified fleet.</p>
-          <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate flight assignment</span><b>↗</b></button>
-          <p class="rc-form-footnote">The selected date uses your device's local timezone. A result is not reserved until you claim it.</p>
+          <p class="rc-field-note">Each leg connects directly to the next airport. Every airport pair comes from a completed EAG pilot flight.</p>
+
+          <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate another route</span><b>↗</b></button>
+          <p class="rc-form-footnote">The route appears automatically when this page loads. Generate another route to get a different suggestion.</p>
         </form>
 
         <section class="rc-result-panel" aria-live="polite">
-          <div class="rc-result-header"><div><span class="rc-eyebrow">YOUR GENERATED FLIGHT</span><h3 id="rcResultTitle">Ready when you are.</h3></div><span id="rcResultBadge" class="rc-result-badge">AWAITING SEARCH</span></div>
-          <div id="rcResultContent" class="rc-result-content">
-            <div class="rc-empty-result"><div class="rc-compass-mark">✳</div><strong>No assignment generated yet.</strong><p>Set your preferences and generate a route. Only actual scheduled legs with a verified aircraft are eligible.</p></div>
+          <div class="rc-result-header">
+            <div><span class="rc-eyebrow">YOUR SUGGESTED ROUTE</span><h3 id="rcResultTitle">Preparing your route…</h3></div>
+            <span id="rcResultBadge" class="rc-result-badge">GENERATING</span>
           </div>
-          <div id="rcResultActions" class="rc-result-actions" hidden></div>
+          <div id="rcResultContent" class="rc-result-content">
+            <div class="rc-empty-result"><div class="rc-compass-mark">✳</div><strong>Building a route from real flight history.</strong><p>Connecting airports from completed Echo Air Group flights.</p></div>
+          </div>
           <p id="rcResultMessage" class="rc-feedback" role="status" aria-live="polite"></p>
         </section>
       </div>
-      <div class="rc-ops-note"><strong>How to make routes available</strong><span>Operations staff must publish future flight legs in the Operations Center, bind each leg to an observed aircraft registration, and verify that aircraft’s type and current airport in the staff workspace below.</span><a href="operations-center.html#opsStaffPanel">Open Operations Center ↗</a></div>
-    </div>
-  </section>
 
-  <section class="rc-section rc-my-section" id="myAssignments">
-    <div class="container">
-      <div class="rc-section-heading">
-        <div><span class="rc-eyebrow">02 · PILOT WORKSPACE</span><h2>My <span>assignments.</span></h2>
-          <p>Review the flight legs you have reserved. Completed flights are confirmed only after matching NewSky records have been imported.</p></div>
-        <a class="rc-outline-link" href="ranking.html">Pilot Dashboard ↗</a>
-      </div>
-      <div id="rcMyAssignments" class="rc-assignment-list"><div class="rc-state-card">Sign in to your Echo pilot account to view and manage your assignments.</div></div>
-    </div>
-  </section>
-
-  <section class="rc-section rc-fleet-section">
-    <div class="container">
-      <div class="rc-section-heading">
-        <div><span class="rc-eyebrow">03 · FLEET AVAILABILITY</span><h2>Aircraft with a <span>known station.</span></h2>
-          <p>Aircraft availability is based on the latest verified operations record, not an assumed home base or a simulated live position.</p></div>
-        <a class="rc-outline-link" href="fleet.html">Full fleet history ↗</a>
-      </div>
-      <div id="rcFleetSummary" class="rc-fleet-summary"><div class="rc-state-card">Loading observed aircraft records…</div></div>
-    </div>
-  </section>
-
-  <section class="rc-section rc-staff-section" id="rcStaffPanel" hidden>
-    <div class="container">
-      <div class="rc-section-heading">
-        <div><span class="rc-eyebrow">OPERATIONS STAFF</span><h2>Verify aircraft <span>availability.</span></h2>
-          <p>Set a station only after checking the aircraft's actual virtual-airline status. Saving an available aircraft records who verified it and when.</p></div>
-        <span class="rc-staff-role">RESTRICTED ACCESS</span>
-      </div>
-      <div class="rc-staff-layout">
-        <form id="rcAircraftForm" class="rc-staff-form">
-          <h3>Aircraft station verification</h3>
-          <label for="rcStaffRegistration">Observed aircraft registration</label><select id="rcStaffRegistration" required></select>
-          <label for="rcStaffType">Verified aircraft type</label><input id="rcStaffType" maxlength="80" placeholder="Enter the aircraft type verified by operations">
-          <label for="rcStaffAirport">Verified current airport</label><select id="rcStaffAirport"></select>
-          <p id="rcStaffLastRecord" class="rc-field-note">Select an aircraft to view its latest imported route. The recorded arrival is not proof of its current location.</p>
-          <label for="rcStaffStatus">Operational status</label><select id="rcStaffStatus"><option value="available">Available · verified and assignable</option><option value="maintenance">Maintenance</option><option value="unavailable">Unavailable</option><option value="unverified">Needs verification</option></select>
-          <label for="rcStaffNotes">Operations notes</label><textarea id="rcStaffNotes" rows="3" maxlength="500" placeholder="Optional internal notes"></textarea>
-          <button class="rc-button rc-button-green" type="submit">Save aircraft status <b>↗</b></button>
-          <p id="rcStaffFeedback" class="rc-feedback" role="status"></p>
-        </form>
-        <div class="rc-staff-fleet"><div class="rc-staff-list-heading"><h3>Observed aircraft</h3><button class="rc-text-button" id="rcRefreshStaffFleet" type="button">Refresh list</button></div><div id="rcStaffFleetList" class="rc-staff-list"></div></div>
+      <div class="rc-ops-note" id="routeData">
+        <strong>Historical route data</strong>
+        <span>Route legs are selected from completed NewSky flights imported from Echo Air Group pilot accounts. Flight times and distances are averages of those records. The generator does not create an OFP, reserve an aircraft or publish a flight plan — it gives you the route only.</span>
       </div>
     </div>
   </section>
@@ -186,6 +156,6 @@
 </footer>
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js"></script>
-<script src="route-centre-ui.js?v=20261212-operations-manager-auth"></script>
+<script src="route-centre-ui.js?v=20261212-auto-routes"></script>
 </body>
 </html>
