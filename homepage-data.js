@@ -171,7 +171,7 @@
           parse(csv) {
             const lines = csv.split(/\r?\n/);
             if (!lines.length) return new Map();
-            const headers = parseAirportCsvLine(lines.shift().replace(/^\\uFEFF/, ""));
+            const headers = parseAirportCsvLine(lines.shift().replace(/^\uFEFF/, ""));
             const identIndex = headers.indexOf("ident");
             const latitudeIndex = headers.indexOf("latitude_deg");
             const longitudeIndex = headers.indexOf("longitude_deg");
