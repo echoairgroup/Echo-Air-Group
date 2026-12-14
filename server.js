@@ -4266,14 +4266,26 @@ async function runAutomaticFlightSync(mode = "recent") {
     let received = 0;
     let result = { imported: 0, updated: 0, skipped: 0, unmatched: 0, matchedPilots: 0 };
     let linkedPilots = 0;
+    let lockAcquired = false;
 
     try {
-        await query(
+        // Acquire a database-wide lease so the Render fallback and GitHub Actions
+        // scheduler can never import the same NewSky window concurrently. A stale
+        // lease is recoverable after 45 minutes if a process died mid-sync.
+        const lock = await query(
             "INSERT INTO flight_sync_state (sync_key, status, last_started_at, last_error) " +
             "VALUES ('global', 'running', CURRENT_TIMESTAMP, NULL) " +
             "ON CONFLICT (sync_key) DO UPDATE SET status = 'running', " +
-            "last_started_at = CURRENT_TIMESTAMP, last_error = NULL"
+            "last_started_at = CURRENT_TIMESTAMP, last_error = NULL " +
+            "WHERE flight_sync_state.status <> 'running' " +
+            "OR flight_sync_state.last_started_at IS NULL " +
+            "OR flight_sync_state.last_started_at < CURRENT_TIMESTAMP - INTERVAL '45 minutes' " +
+            "RETURNING sync_key"
         );
+        if (!lock.rows.length) {
+            return { skipped: true, reason: "A NewSky sync is already running." };
+        }
+        lockAcquired = true;
 
         const linked = await query(
             "SELECT COUNT(*)::INTEGER AS count FROM users " +
@@ -4337,15 +4349,17 @@ async function runAutomaticFlightSync(mode = "recent") {
         };
     } catch (error) {
         console.error("Background flight sync failed:", error && error.message ? error.message : error);
-        try {
-            await query(
-                "UPDATE flight_sync_state SET status = 'error', last_completed_at = CURRENT_TIMESTAMP, " +
-                "last_error = $1, linked_pilots = $2, flights_received = $3, " +
-                "flights_imported = $4, flights_updated = $5 WHERE sync_key = 'global'",
-                [String(error && error.message || "Unknown sync error").slice(0, 1000), linkedPilots, received, result.imported, result.updated]
-            );
-        } catch (stateError) {
-            console.error("Unable to store background sync error:", stateError.message);
+        if (lockAcquired) {
+            try {
+                await query(
+                    "UPDATE flight_sync_state SET status = 'error', last_completed_at = CURRENT_TIMESTAMP, " +
+                    "last_error = $1, linked_pilots = $2, flights_received = $3, " +
+                    "flights_imported = $4, flights_updated = $5 WHERE sync_key = 'global'",
+                    [String(error && error.message || "Unknown sync error").slice(0, 1000), linkedPilots, received, result.imported, result.updated]
+                );
+            } catch (stateError) {
+                console.error("Unable to store background sync error:", stateError.message);
+            }
         }
         throw error;
     } finally {
@@ -4365,11 +4379,23 @@ async function startAutomaticFlightSync() {
         if (automaticFlightSyncInProgress) return;
         try {
             const state = await query(
-                "SELECT last_full_sync_at, distance_parser_version FROM flight_sync_state WHERE sync_key = 'global'"
+                "SELECT last_completed_at, last_full_sync_at, distance_parser_version " +
+                "FROM flight_sync_state WHERE sync_key = 'global'"
             );
             const row = state.rows[0] || {};
+            const lastCompleted = row.last_completed_at
+                ? new Date(row.last_completed_at).getTime()
+                : Number.NaN;
+
+            // GitHub Actions remains the primary 15-minute trigger. This Render
+            // timer only fills gaps when no successful sync has completed recently.
+            if (Number.isFinite(lastCompleted) && Date.now() - lastCompleted <= 45 * 60 * 1000) {
+                return;
+            }
+
             const currentDataVersion = Boolean(row.last_full_sync_at) &&
                 Number(row.distance_parser_version || 0) >= 2;
+            console.warn("[NewSky] Successful sync is stale; starting automatic fallback.");
             await runAutomaticFlightSync(currentDataVersion ? "recent" : "full");
         } catch (error) {
             console.error("Scheduled flight sync did not finish:", error.message);

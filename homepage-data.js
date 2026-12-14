@@ -146,27 +146,67 @@
 
   function loadAirportCoordinates() {
     if (airportCoordinatesPromise) return airportCoordinatesPromise;
-    airportCoordinatesPromise = fetch(
-      "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",
-      { cache: "force-cache" }
-    ).then(response => {
-      if (!response.ok) throw new Error("Airport reference data is unavailable.");
-      return response.text();
-    }).then(csv => {
-      const airports = new Map();
-      csv.split(/\r?\n/).forEach(line => {
-        if (!line.trim()) return;
-        const fields = parseAirportCsvLine(line);
-        const icao = String(fields[5] || "").trim().toUpperCase();
-        const latitude = Number(fields[6]);
-        const longitude = Number(fields[7]);
-        if (icao && icao !== "\\N" && /^[A-Z0-9]{4}$/.test(icao) &&
-            Number.isFinite(latitude) && Number.isFinite(longitude)) {
-          airports.set(icao, { latitude, longitude });
+    airportCoordinatesPromise = (async () => {
+      const sources = [
+        {
+          url: "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",
+          parse(csv) {
+            const airports = new Map();
+            csv.split(/\r?\n/).forEach(line => {
+              if (!line.trim()) return;
+              const fields = parseAirportCsvLine(line);
+              const icao = String(fields[5] || "").trim().toUpperCase();
+              const latitude = Number(fields[6]);
+              const longitude = Number(fields[7]);
+              if (icao && icao !== "\\N" && /^[A-Z0-9]{4}$/.test(icao) &&
+                  Number.isFinite(latitude) && Number.isFinite(longitude)) {
+                airports.set(icao, { latitude, longitude });
+              }
+            });
+            return airports;
+          }
+        },
+        {
+          url: "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",
+          parse(csv) {
+            const lines = csv.split(/\r?\n/);
+            if (!lines.length) return new Map();
+            const headers = parseAirportCsvLine(lines.shift().replace(/^\\uFEFF/, ""));
+            const identIndex = headers.indexOf("ident");
+            const latitudeIndex = headers.indexOf("latitude_deg");
+            const longitudeIndex = headers.indexOf("longitude_deg");
+            const airports = new Map();
+            if (identIndex < 0 || latitudeIndex < 0 || longitudeIndex < 0) return airports;
+            lines.forEach(line => {
+              if (!line.trim()) return;
+              const fields = parseAirportCsvLine(line);
+              const icao = String(fields[identIndex] || "").trim().toUpperCase();
+              const latitude = Number(fields[latitudeIndex]);
+              const longitude = Number(fields[longitudeIndex]);
+              if (/^[A-Z0-9]{4}$/.test(icao) &&
+                  Number.isFinite(latitude) && Number.isFinite(longitude)) {
+                airports.set(icao, { latitude, longitude });
+              }
+            });
+            return airports;
+          }
         }
-      });
-      return airports;
-    }).catch(error => {
+      ];
+
+      const failures = [];
+      for (const source of sources) {
+        try {
+          const response = await fetch(source.url, { cache: "force-cache" });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const airports = source.parse(await response.text());
+          if (!airports.size) throw new Error("No ICAO airport coordinates found");
+          return airports;
+        } catch (error) {
+          failures.push(error.message);
+        }
+      }
+      throw new Error("Airport coordinates are unavailable from both reference sources (" + failures.join("; ") + ").");
+    })().catch(error => {
       airportCoordinatesPromise = null;
       throw error;
     });
@@ -177,17 +217,42 @@
     if (window.L) return Promise.resolve(window.L);
     if (leafletPromise) return leafletPromise;
 
-    leafletPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-      script.async = true;
-      script.dataset.eagHomeLeaflet = "true";
-      script.onload = () => window.L ? resolve(window.L) : reject(new Error("The map library did not initialize."));
-      script.onerror = () => {
-        leafletPromise = null;
-        reject(new Error("The map library could not be loaded."));
-      };
-      document.head.appendChild(script);
+    leafletPromise = (async () => {
+      const sources = [
+        "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+        "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+      ];
+      let lastError = null;
+      for (let index = 0; index < sources.length; index += 1) {
+        try {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = sources[index];
+            script.async = true;
+            script.dataset.eagHomeLeaflet = "true";
+            script.onload = () => window.L ? resolve() : reject(new Error("The map library did not initialize."));
+            script.onerror = () => {
+              script.remove();
+              reject(new Error("Map library source " + (index + 1) + " could not be loaded."));
+            };
+            document.head.appendChild(script);
+          });
+          if (index > 0 && !document.querySelector("link[data-eag-home-leaflet-fallback]")) {
+            const stylesheet = document.createElement("link");
+            stylesheet.rel = "stylesheet";
+            stylesheet.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";
+            stylesheet.dataset.eagHomeLeafletFallback = "true";
+            document.head.appendChild(stylesheet);
+          }
+          return window.L;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw lastError || new Error("The map library could not be loaded.");
+    })().catch(error => {
+      leafletPromise = null;
+      throw error;
     });
     return leafletPromise;
   }
@@ -209,7 +274,9 @@
 
     const flights = Array.isArray(payload.flights) ? payload.flights : [];
     const dayCount = Number(payload.days || 30);
-    if (status) status.textContent = "Last " + dayCount + " days · " + numberFormat.format(flights.length) + " flights";
+    const flightCount = flights.reduce((total, flight) => total + Math.max(1, Number(flight.flightCount || 1)), 0);
+    if (status) status.textContent = "Last " + dayCount + " days · " + numberFormat.format(flightCount) +
+      " flights" + (payload.aggregate ? " · route history" : "");
 
     if (!flights.length) {
       showHomeMapMessage("No completed flights were imported during this period, so there are no routes to plot yet.");
@@ -231,7 +298,7 @@
 
         const key = departure + "|" + arrival;
         const existing = pairs.get(key) || { departure, arrival, from, to, count: 0 };
-        existing.count += 1;
+        existing.count += Math.max(1, Number(flight.flightCount || 1));
         pairs.set(key, existing);
         airportPoints.set(departure, from);
         airportPoints.set(arrival, to);
@@ -342,9 +409,27 @@
       const recentTarget = document.getElementById("eagHomeRecentFlights");
       if (recentTarget) recentTarget.replaceChildren(makeNode("div", "home-data-state home-data-error",
         "Recent flight activity is temporarily unavailable."));
-      showHomeMapMessage("Recent flight data is temporarily unavailable. Please try again later.", true);
-      const mapStatus = document.getElementById("eagHomeMapStatus");
-      if (mapStatus) mapStatus.textContent = "Flight history unavailable";
+      const fallbackFlights = network.status === "fulfilled"
+        ? (Array.isArray(network.value.routes) ? network.value.routes : [])
+            .filter(route => Number(route.flights30d || 0) > 0)
+            .map(route => ({
+              departure: route.departure,
+              arrival: route.arrival,
+              flightCount: Number(route.flights30d || 0),
+              date: route.lastFlownAt || null
+            }))
+        : [];
+      if (fallbackFlights.length) {
+        // Keep the map working from aggregated recent routes if the detailed
+        // flight-history endpoint is temporarily unavailable.
+        void renderOperationsMap({ days: 30, flights: fallbackFlights, aggregate: true });
+        const mapStatus = document.getElementById("eagHomeMapStatus");
+        if (mapStatus) mapStatus.textContent = "Using recent route totals";
+      } else {
+        showHomeMapMessage("Recent flight data is temporarily unavailable. Please try again later.", true);
+        const mapStatus = document.getElementById("eagHomeMapStatus");
+        if (mapStatus) mapStatus.textContent = "Flight history unavailable";
+      }
     }
 
     if (status.status === "fulfilled") renderNewskyStatus(status.value);
