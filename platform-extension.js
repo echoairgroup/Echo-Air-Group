@@ -412,6 +412,148 @@ async function initializePlatformSchema(query) {
 function registerPlatformRoutes(app, dependencies) {
     const { query, pool, authenticate, getRuntimeState } = dependencies;
 
+    // Airport coordinates are fetched server-side and cached for this process.
+    // This removes browser CORS and third-party map-runtime dependencies.
+    let airportCoordinateIndexPromise = null;
+
+    function parseAirportCsvRow(line) {
+        const fields = [];
+        let value = "";
+        let quoted = false;
+        for (let index = 0; index < line.length; index += 1) {
+            const character = line[index];
+            if (character === '"' && quoted && line[index + 1] === '"') {
+                value += '"';
+                index += 1;
+            } else if (character === '"') {
+                quoted = !quoted;
+            } else if (character === "," && !quoted) {
+                fields.push(value);
+                value = "";
+            } else {
+                value += character;
+            }
+        }
+        fields.push(value);
+        return fields;
+    }
+
+    async function loadAirportCoordinateIndex() {
+        if (airportCoordinateIndexPromise) return airportCoordinateIndexPromise;
+        airportCoordinateIndexPromise = (async () => {
+            const sources = [
+                {
+                    name: "OpenFlights",
+                    url: "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",
+                    parse(text) {
+                        const airports = new Map();
+                        text.split(/\r?\n/).forEach(line => {
+                            if (!line.trim()) return;
+                            const fields = parseAirportCsvRow(line);
+                            const icao = String(fields[5] || "").trim().toUpperCase();
+                            const latitudeText = String(fields[6] || "").trim();
+                            const longitudeText = String(fields[7] || "").trim();
+                            if (!/^[A-Z0-9]{4}$/.test(icao) || !latitudeText || !longitudeText) return;
+                            const latitude = Number(latitudeText);
+                            const longitude = Number(longitudeText);
+                            if (Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
+                                Number.isFinite(longitude) && longitude >= -180 && longitude <= 180) {
+                                airports.set(icao, { latitude, longitude });
+                            }
+                        });
+                        return airports;
+                    }
+                },
+                {
+                    name: "OurAirports",
+                    url: "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",
+                    parse(text) {
+                        const lines = text.split(/\r?\n/);
+                        if (!lines.length) return new Map();
+                        const headers = parseAirportCsvRow(lines.shift().replace(/^\uFEFF/, ""));
+                        const identIndex = headers.indexOf("ident");
+                        const latitudeIndex = headers.indexOf("latitude_deg");
+                        const longitudeIndex = headers.indexOf("longitude_deg");
+                        const icaoIndex = headers.indexOf("icao_code");
+                        const airports = new Map();
+                        if (identIndex < 0 || latitudeIndex < 0 || longitudeIndex < 0) return airports;
+                        lines.forEach(line => {
+                            if (!line.trim()) return;
+                            const fields = parseAirportCsvRow(line);
+                            const icao = String((icaoIndex >= 0 && fields[icaoIndex]) || fields[identIndex] || "")
+                                .trim().toUpperCase();
+                            const latitudeText = String(fields[latitudeIndex] || "").trim();
+                            const longitudeText = String(fields[longitudeIndex] || "").trim();
+                            if (!/^[A-Z0-9]{4}$/.test(icao) || !latitudeText || !longitudeText) return;
+                            const latitude = Number(latitudeText);
+                            const longitude = Number(longitudeText);
+                            if (Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
+                                Number.isFinite(longitude) && longitude >= -180 && longitude <= 180) {
+                                airports.set(icao, { latitude, longitude });
+                            }
+                        });
+                        return airports;
+                    }
+                }
+            ];
+
+            const failures = [];
+            for (const source of sources) {
+                try {
+                    const response = await fetch(source.url, {
+                        headers: { Accept: "text/plain,text/csv;q=0.9,*/*;q=0.8" },
+                        signal: AbortSignal.timeout(20000)
+                    });
+                    if (!response.ok) throw new Error("HTTP " + response.status);
+                    const airports = source.parse(await response.text());
+                    if (airports.size < 100) throw new Error("Airport coordinate dataset was incomplete");
+                    return { source: source.name, airports };
+                } catch (error) {
+                    failures.push(source.name + ": " + error.message);
+                }
+            }
+            throw new Error("Airport coordinate sources unavailable (" + failures.join("; ") + ").");
+        })().catch(error => {
+            airportCoordinateIndexPromise = null;
+            throw error;
+        });
+        return airportCoordinateIndexPromise;
+    }
+
+    app.get("/api/platform/airport-coordinates", async (req, res) => {
+        const codes = Array.from(new Set(
+            String(req.query.codes || "")
+                .split(",")
+                .map(code => code.trim().toUpperCase())
+                .filter(code => /^[A-Z0-9]{4}$/.test(code))
+        ));
+        if (!codes.length || codes.length > 150) {
+            return res.status(400).json({ error: "Request between 1 and 150 valid ICAO airport codes." });
+        }
+
+        try {
+            const index = await loadAirportCoordinateIndex();
+            const airports = {};
+            const missing = [];
+            codes.forEach(code => {
+                const point = index.airports.get(code);
+                if (point) airports[code] = point;
+                else missing.push(code);
+            });
+            res.set("Cache-Control", "public, max-age=900");
+            return res.json({
+                airports,
+                missing,
+                matched: Object.keys(airports).length,
+                requested: codes.length,
+                source: index.source
+            });
+        } catch (error) {
+            console.error("Platform airport coordinate lookup failed:", error.message);
+            return res.status(502).json({ error: "Airport coordinates could not be loaded from the reference sources." });
+        }
+    });
+
     async function resolveRole(user) {
         const username = String(user && user.username || "").trim().toLowerCase();
         const rootNames = String(process.env.ADMIN_USERNAMES || "")

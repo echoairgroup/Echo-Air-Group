@@ -219,14 +219,19 @@
   height: 520px;
   background: #e9eee5;
 }
-.home-recent-routes-map .leaflet-container {
+.home-recent-routes-map {
+  overflow: hidden;
+  isolation: isolate;
+}
+.home-recent-routes-map > svg {
+  display: block;
   width: 100%;
   height: 100%;
-  background: #eef2eb;
-  font-family: Inter, Arial, sans-serif;
+  min-height: 390px;
+  background: #eaf1e7;
 }
-.home-recent-routes-map .leaflet-popup-content-wrapper {
-  border-radius: 10px;
+.home-recent-routes-map > svg text {
+  font-family: Inter, Arial, sans-serif;
 }
 .home-map-message {
   display: grid;
