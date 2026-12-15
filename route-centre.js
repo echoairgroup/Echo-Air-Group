@@ -305,21 +305,30 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
 
     app.get("/api/operations/route-centre",async(req,res)=>{
         try {
-            const [summary,sync]=await Promise.all([
+            const [summary,sync,aircraftAvailability]=await Promise.all([
                 query("WITH valid AS (SELECT UPPER(BTRIM(dep_icao)) dep,UPPER(BTRIM(arr_icao)) arr FROM flights "+
                     "WHERE dep_icao ~ '^[A-Za-z0-9]{4}$' AND arr_icao ~ '^[A-Za-z0-9]{4}$' AND dep_icao<>arr_icao AND duration>0), "+
                     "airports AS (SELECT dep airport FROM valid UNION SELECT arr airport FROM valid), "+
                     "pairs AS (SELECT dep,arr FROM valid GROUP BY dep,arr) "+
                     "SELECT (SELECT COUNT(*)::INTEGER FROM valid) AS imported_flights,"+
                     "(SELECT COUNT(*)::INTEGER FROM pairs) AS route_pairs,(SELECT COUNT(*)::INTEGER FROM airports) AS airports"),
-                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1")
+                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1"),
+                query("SELECT COUNT(*) FILTER (WHERE status='available')::INTEGER AS marked_available,"+
+                    "COUNT(*) FILTER (WHERE status='available' AND verified_at IS NOT NULL AND verified_at<=CURRENT_TIMESTAMP "+
+                    "AND verified_at>=CURRENT_TIMESTAMP-INTERVAL '24 hours')::INTEGER AS verified_last_24h "+
+                    "FROM operations_aircraft_state")
             ]);
             const counts=summary.rows[0]||{};
+            const availability=aircraftAvailability.rows[0]||{};
             res.set("Cache-Control","no-store");
             return res.json({
                 importedFlights:Number(counts.imported_flights||0),
                 routePairCount:Number(counts.route_pairs||0),
                 airportCount:Number(counts.airports||0),
+                aircraftAvailability:{
+                    markedAvailable:Number(availability.marked_available||0),
+                    verifiedLast24h:Number(availability.verified_last_24h||0)
+                },
                 sync:sync.rows[0]||null,
                 aircraftTypes:EAG_FLEET_AIRCRAFT,
                 newSkySyncConfigured:Boolean(process.env.NEWSKY_API_KEY),
@@ -388,6 +397,8 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             );
 
             let verifiedAircraft=[];
+            let markedAvailableAircraftCount=0;
+            let freshAvailableAircraftCount=0;
             if(onlyWithAvailableAircraft) {
                 const stateRows=await query(
                     "SELECT s.registration,s.aircraft_type,s.current_icao,s.status,s.verified_at,s.location_source "+
@@ -395,16 +406,22 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     "SELECT 1 FROM flights f WHERE UPPER(BTRIM(f.aircraft_registration))=UPPER(BTRIM(s.registration))) "+
                     "ORDER BY s.registration"
                 );
+                markedAvailableAircraftCount=stateRows.rows.length;
+                freshAvailableAircraftCount=stateRows.rows.filter(row=>fresh(row)).length;
                 verifiedAircraft=buildVerifiedAircraftPositions(stateRows.rows,{
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:""
                 });
                 if(!verifiedAircraft.length) {
+                    const reason=markedAvailableAircraftCount===0
+                        ?"No aircraft has been marked available in Operations Center yet."
+                        :freshAvailableAircraftCount===0
+                            ?"The saved available-aircraft station checks have all expired. Operations must confirm a current airport again."
+                            :"No recently verified available aircraft matches the selected aircraft type.";
                     return res.json({
-                        route:null,candidateCount:0,routePairCount:rows.rows.length,
+                        route:null,reason:"no_verified_aircraft",candidateCount:0,routePairCount:rows.rows.length,
                         aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
-                        message:selectedAircraft
-                            ?"No "+selectedAircraft.name+" currently has an available operations-verified station checked within the last 24 hours. Ask Operations staff to update its station in the Operations Center."
-                            :"No aircraft currently has an available operations-verified station checked within the last 24 hours. Ask Operations staff to update an aircraft in the Operations Center."
+                        aircraftAvailability:{markedAvailable:markedAvailableAircraftCount,verifiedLast24h:0},
+                        message:reason+" Open Operations Center → Aircraft stations, select a real Echo Air Group registration, confirm its aircraft model and current airport, and save it as Available. Route Centre accepts the station for 24 hours after that check."
                     });
                 }
             }

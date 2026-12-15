@@ -142,9 +142,21 @@ function renderSource(data) {
   $("rcReadinessRoutes").textContent = number(routePairCount);
   $("rcReadinessFlights").textContent = number(importedFlights);
   $("rcReadinessAirports").textContent = number(airportCount);
+
+  const aircraftStatus = $("rcAircraftAvailabilityStatus");
+  if (aircraftStatus) {
+    const marked = Number(data.aircraftAvailability && data.aircraftAvailability.markedAvailable || 0);
+    const verified = Number(data.aircraftAvailability && data.aircraftAvailability.verifiedLast24h || 0);
+    aircraftStatus.textContent = verified > 0
+      ? verified + " aircraft station" + (verified === 1 ? " is" : "s are") + " verified and available within the last 24 hours."
+      : marked > 0
+        ? marked + " aircraft" + (marked === 1 ? " is" : "s are") + " marked available, but the station check has expired. Operations must confirm the airport again."
+        : "No aircraft stations are currently marked available. Operations must verify at least one aircraft before this filter can return a route.";
+    aircraftStatus.dataset.state = verified > 0 ? "ready" : "blocked";
+  }
 }
 
-function emptyResult(title, message, badge = "NO MATCH") {
+function emptyResult(title, message, badge = "NO MATCH", action) {
   $("rcResultTitle").textContent = title;
   $("rcResultBadge").textContent = badge;
   $("rcResultBadge").className = "rc-result-badge warning";
@@ -156,6 +168,11 @@ function emptyResult(title, message, badge = "NO MATCH") {
     node("strong", "", title),
     node("p", "", message)
   );
+  if (action) {
+    const link = node("a", "rc-empty-action", action.label);
+    link.href = action.href;
+    empty.appendChild(link);
+  }
   root.appendChild(empty);
 }
 
@@ -737,7 +754,23 @@ async function generate(event, initial = false) {
     });
 
     if (!data.route) {
-      emptyResult("No matching route found.", data.message || "Try adjusting the route filters.");
+      if (data.reason === "no_verified_aircraft") {
+        emptyResult(
+          "No available aircraft station yet.",
+          data.message || "Operations must verify an aircraft registration, model and current airport before this filter can generate a route.",
+          "NO AIRCRAFT",
+          { label: "Open Operations Center · Aircraft stations ↗", href: "operations-center.html#aircraftStationsTitle" }
+        );
+      } else if (data.reason === "no_historical_route_from_verified_airports") {
+        emptyResult(
+          "No historical route starts at those aircraft stations.",
+          data.message || "The verified airports do not have a historical route matching the current route settings.",
+          "NO ROUTE",
+          { label: "Review aircraft stations in Operations Center ↗", href: "operations-center.html#aircraftStationsTitle" }
+        );
+      } else {
+        emptyResult("No matching route found.", data.message || "Try adjusting the route filters.");
+      }
       feedback(data.message || "No matching historical route found.");
       return;
     }

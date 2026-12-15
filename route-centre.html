@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="site-shell.css">
-  <link rel="stylesheet" href="route-centre.css?v=20261215-verified-aircraft-filter">
+  <link rel="stylesheet" href="route-centre.css?v=20261215-no-aircraft-guidance">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
 </head>
@@ -168,9 +168,11 @@
             <input id="rcOnlyWithAvailableAircraft" name="onlyWithAvailableAircraft" type="checkbox" value="true">
             <span>
               <strong>Only generate from airports with an available aircraft</strong>
-              <small>When enabled, the route must start where an Echo Air Group aircraft has an Operations-verified station from the last 24 hours. The result will show its exact registration and model.</small>
+              <small>When enabled, the route must start where an Echo Air Group aircraft has an Operations-verified station from the last 24 hours. The result will show its exact registration and model. At least one aircraft must first be marked Available in Operations Center.</small>
             </span>
           </label>
+          <p id="rcAircraftAvailabilityStatus" class="rc-aircraft-availability-status" role="status" aria-live="polite">Checking verified aircraft stations…</p>
+          <p class="rc-aircraft-setup"><a href="operations-center.html#aircraftStationsTitle">Open Operations Center · Aircraft stations ↗</a></p>
 
           <div class="rc-newsky-live-note">
             <div>
@@ -310,6 +312,6 @@
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js?v=20261215-route-centre-content-fix"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="route-centre-ui.js?v=20261215-verified-aircraft-filter"></script>
+<script src="route-centre-ui.js?v=20261215-no-aircraft-guidance"></script>
 </body>
 </html>
