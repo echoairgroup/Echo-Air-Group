@@ -271,7 +271,7 @@
                     "Prefilled only: NewSky last recorded " + aircraft.registration + " arriving at " + lastArrival +
                     (aircraft.lastRecordedDeparture ? " on a flight departed " + dateTime(aircraft.lastRecordedDeparture) : "") +
                     ". This historic arrival has NOT been saved as the current station. Check the actual airport, change the airport field if needed, select Available, then save.");
-                form.elements.currentIcao.focus();
+                $("#aircraftStationForm").elements.currentIcao.focus();
             });
 
             const edit = node("button", "", "Edit station");
