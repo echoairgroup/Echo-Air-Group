@@ -125,6 +125,4 @@
 
 .ops-aircraft-station-summary{margin:5px 0 12px;color:#77846f;font-size:10px;line-height:1.6}
 .ops-aircraft-state-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
-.ops-aircraft-state-actions button.ops-aircraft-confirm-button{border-color:#b7d77f;background:#eef7dc;color:#31451c}
-.ops-aircraft-state-actions button.ops-aircraft-confirm-button:hover:not(:disabled){background:#e2f0c5;border-color:#94bd48}
 @media(max-width:600px){.ops-aircraft-state-actions{width:100%}.ops-aircraft-state-actions button{flex:1 1 100%;width:100%}}
