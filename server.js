@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Pool } = require("pg");
 const { getDatabaseConnectionString } = require("./database-connection");
+const { createFixedWindowRateLimiter, parseAllowedOrigins, applySecurityHeaders } = require("./security");
 const { initializePlatformSchema, registerPlatformRoutes } = require("./platform-extension");
 const { initializeOperationsSchema, registerOperationsRoutes } = require("./platform-operations");
 const { initializeRouteCentreSchema, registerRouteCentreRoutes } = require("./route-centre");
@@ -35,8 +36,30 @@ app.set("trust proxy", 1);
 // BASIC CONFIGURATION
 // ============================================================
 
-app.use(cors());
+app.disable("x-powered-by");
+app.use(applySecurityHeaders);
+
+const corsAllowedOrigins = parseAllowedOrigins(process.env.CORS_ALLOWED_ORIGINS);
+app.use(cors({
+    origin(origin, callback) {
+        if (!origin || corsAllowedOrigins.has(origin)) return callback(null, true);
+        return callback(null, false);
+    },
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Sync-Cron-Secret", "X-Requested-With"],
+    maxAge: 86400
+}));
 app.use(express.json({ limit: "4mb" }));
+app.use("/api/auth", (req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+});
+
+const authRateLimit = createFixedWindowRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: 15,
+    message: "Too many sign-in or registration attempts. Please wait before trying again."
+});
 
 // Keep the HTTP listener available even while Neon is warming up. API routes
 // return a fast 503 until the schema has been initialized instead of causing
@@ -54,9 +77,12 @@ app.use((req, res, next) => {
 const PORT =
     process.env.PORT || 3000;
 
-const JWT_SECRET =
-    process.env.JWT_SECRET ||
-    "CHANGE_THIS_SECRET";
+const JWT_SECRET = String(process.env.JWT_SECRET || "");
+
+if (!JWT_SECRET) {
+    console.error("ERROR: JWT_SECRET is required. Configure it in the Render environment before starting the API.");
+    process.exit(1);
+}
 
 const DATABASE_URL =
     process.env.DATABASE_URL;
@@ -79,11 +105,7 @@ if (!process.env.NEWSKY_API_KEY) {
     );
 }
 
-if (!process.env.JWT_SECRET) {
-    console.warn(
-        "WARNING: JWT_SECRET is missing. Please set it in Render."
-    );
-}
+// JWT_SECRET is required above; the API must never start with a predictable fallback secret.
 
 // ============================================================
 // POSTGRESQL / NEON
@@ -94,17 +116,17 @@ const pool = new Pool({
         DATABASE_URL,
         String(process.env.NEON_USE_POOLER || "true").toLowerCase() !== "false"
     ),
-    ssl: { rejectUnauthorized: false },
+    ssl: { rejectUnauthorized: true },
     // Keep the application pool small; PgBouncer multiplexes short-lived requests.
     max: 3,
-    idleTimeoutMillis: 10000,
+    idleTimeoutMillis: 5000,
     connectionTimeoutMillis: 8000,
     statement_timeout: 30000,
     query_timeout: 35000,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10000,
     allowExitOnIdle: true,
-    maxLifetimeSeconds: 300,
+    maxLifetimeSeconds: 180,
     application_name: "echo-air-group-api"
 });
 
@@ -1614,7 +1636,8 @@ async function authenticate(
         const decoded =
             jwt.verify(
                 token,
-                JWT_SECRET
+                JWT_SECRET,
+                { algorithms: ["HS256"] }
             );
 
         const result =
@@ -2308,6 +2331,7 @@ app.get(
 
 app.post(
     "/api/auth/register",
+    authRateLimit,
     async (req, res) => {
 
         try {
@@ -2444,6 +2468,7 @@ app.post(
 
 app.post(
     "/api/auth/login",
+    authRateLimit,
     async (req, res) => {
 
         try {
