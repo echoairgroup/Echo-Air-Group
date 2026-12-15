@@ -213,7 +213,7 @@ function routeBriefText(route) {
     "DATA BASIS",
     "Built from airport pairs present in completed Echo Air Group NewSky flight history.",
     "Times and distances are historical averages, not live estimates or an operational flight plan.",
-    "This route brief does not include turnaround time, aircraft assignment, fuel planning or dispatch release."
+    "This route suggestion excludes turnaround time and is not a formal aircraft or pilot assignment, fuel plan or dispatch release."
   );
   return lines.join("\n");
 }
