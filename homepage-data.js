@@ -5,7 +5,6 @@
   const numberFormat = new Intl.NumberFormat("en-GB");
   let knownRoutes = [];
   let routeLoadState = 'loading';
-  let operationsMapRenderToken = 0;
 
   async function getJson(path) {
     const response = await fetch(API + path, {
@@ -120,6 +119,52 @@
     });
   }
 
+  async function renderHomeFlightMap(payload) {
+    const target = document.getElementById("eagHomeRecentRoutesMap");
+    const status = document.getElementById("eagHomeMapStatus");
+    if (!target) return;
+
+    const flights = Array.isArray(payload && payload.flights) ? payload.flights : [];
+    const flightCount = Number(payload && payload.count !== undefined ? payload.count : flights.length);
+
+    if (status) {
+      status.textContent = "Last 30 days · " + numberFormat.format(flightCount) + " flights · Loading map…";
+    }
+
+    try {
+      if (!window.EAGFlownRouteMap || typeof window.EAGFlownRouteMap.render !== "function") {
+        throw new Error("The shared Routes map engine did not load.");
+      }
+
+      await window.EAGFlownRouteMap.render(target, flights);
+
+      if (status) {
+        status.textContent = numberFormat.format(flightCount) +
+          " completed flights · Last 30 days";
+      }
+      target.dataset.mapState = flights.length ? "ready" : "empty";
+    } catch (error) {
+      target.replaceChildren(makeNode(
+        "div",
+        "home-map-message home-map-error",
+        "The flight map could not be displayed. " +
+          (error && error.message ? error.message : "Please try again later.")
+      ));
+      target.dataset.mapState = "error";
+      if (status) status.textContent = "Flight map unavailable";
+    }
+  }
+
+  function showHomeFlightMapError(message) {
+    const target = document.getElementById("eagHomeRecentRoutesMap");
+    const status = document.getElementById("eagHomeMapStatus");
+    if (target) {
+      target.replaceChildren(makeNode("div", "home-map-message home-map-error", message));
+      target.dataset.mapState = "error";
+    }
+    if (status) status.textContent = "Flight history unavailable";
+  }
+
   function renderNewskyStatus(payload) {
     const status = payload && payload.newsky ? payload.newsky : {};
     const label = status.label || "Unknown";
@@ -156,11 +201,13 @@
     if (recentFlights.status === "fulfilled") {
       updateStat("flights", Number(recentFlights.value.count || 0));
       renderRecentFlights(recentFlights.value);
+      void renderHomeFlightMap(recentFlights.value);
     } else {
       updateStat("flights", "Unavailable");
       const recentTarget = document.getElementById("eagHomeRecentFlights");
       if (recentTarget) recentTarget.replaceChildren(makeNode("div", "home-data-state home-data-error",
         "Recent flight activity is temporarily unavailable."));
+      showHomeFlightMapError("Recent completed flight data is temporarily unavailable.");
     }
 
     if (status.status === "fulfilled") renderNewskyStatus(status.value);
