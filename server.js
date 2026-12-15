@@ -1719,7 +1719,15 @@ let discordReady = false;
 let discordStartPromise = null;
 let discordReconnectTimer = null;
 let discordReconnectAttempt = 0;
-let discordPublicGatewayProbeStarted = false;
+let discordRateLimitUntil = 0;
+let discordStatusDetail = "Waiting for Discord gateway connection.";
+
+function markDiscordGatewayRateLimited(retryAfterMs) {
+    const delayMs = Number(retryAfterMs);
+    if (!Number.isFinite(delayMs) || delayMs <= 0) return;
+    discordRateLimitUntil = Math.max(discordRateLimitUntil, Date.now() + delayMs);
+    discordStatusDetail = "Discord Gateway API has temporarily rate-limited this server. The bot will reconnect automatically after the cooldown.";
+}
 
 function clearDiscordReconnectTimer() {
     if (discordReconnectTimer) {
@@ -1730,6 +1738,9 @@ function clearDiscordReconnectTimer() {
 
 function scheduleDiscordReconnect(reason) {
     discordReady = false;
+    if (!discordRateLimitUntil || discordRateLimitUntil <= Date.now()) {
+        discordStatusDetail = "Discord gateway disconnected. Automatic reconnection is enabled.";
+    }
 
     if (!DISCORD_BOT_TOKEN || discordReconnectTimer) {
         return;
@@ -1765,6 +1776,8 @@ function markDiscordReady(client, source) {
 
     discordReady = true;
     discordReconnectAttempt = 0;
+    discordRateLimitUntil = 0;
+    discordStatusDetail = "Connected to the Discord gateway.";
     clearDiscordReconnectTimer();
 
     console.log(
@@ -1775,8 +1788,14 @@ function markDiscordReady(client, source) {
 async function startDiscordBot() {
     if (!DISCORD_BOT_TOKEN) {
         discordReady = false;
+        discordRateLimitUntil = 0;
+        discordStatusDetail = "DISCORD_BOT_TOKEN is not configured in the backend.";
         console.warn("[Discord] Bot disabled: DISCORD_BOT_TOKEN is missing.");
         return;
+    }
+
+    if (!discordRateLimitUntil || discordRateLimitUntil <= Date.now()) {
+        discordStatusDetail = "Connecting to the Discord gateway.";
     }
 
     if (!DISCORD_GUILD_ID) {
@@ -1808,6 +1827,9 @@ async function startDiscordBot() {
             }
 
             console.error("[Discord] Gateway did not become ready before its current connection deadline.");
+            if (!discordRateLimitUntil || discordRateLimitUntil <= Date.now()) {
+                discordStatusDetail = "Discord gateway connection timed out. Automatic reconnection is enabled.";
+            }
 
             try {
                 client.destroy();
@@ -1848,6 +1870,9 @@ async function startDiscordBot() {
 
         client.on("shardDisconnect", (closeEvent, shardId) => {
             discordReady = false;
+            if (!discordRateLimitUntil || discordRateLimitUntil <= Date.now()) {
+                discordStatusDetail = "Discord gateway disconnected. Reconnecting automatically.";
+            }
             console.warn(
                 `[Discord] Gateway disconnected (shard ${shardId}, code ${closeEvent?.code ?? "unknown"}).`
             );
@@ -1872,6 +1897,7 @@ async function startDiscordBot() {
 
         client.on("invalidated", () => {
             discordReady = false;
+            discordStatusDetail = "Discord invalidated the gateway session. A fresh connection is being started.";
             console.error("[Discord] Gateway session invalidated; restarting the client.");
 
             if (discordClient === client) {
@@ -1903,6 +1929,10 @@ async function startDiscordBot() {
             console.warn(
                 `[Discord] REST rate limit on ${rateLimitInfo.method} ${rateLimitInfo.route}; scope=${rateLimitInfo.scope}; global=${Boolean(rateLimitInfo.global)}; retryAfterMs=${retryAfterMs}.`
             );
+
+            if (/gateway\/bot/i.test(String(rateLimitInfo.route || ""))) {
+                markDiscordGatewayRateLimited(retryAfterMs);
+            }
 
             // discord.js queues 429 responses and retries them automatically.
             // Keep the gateway attempt alive until after that retry window instead
@@ -1936,59 +1966,6 @@ async function startDiscordBot() {
             `[Discord] Starting gateway connection (token configured; server ID configured: ${Boolean(DISCORD_GUILD_ID)}).`
         );
 
-        // One public, unauthenticated probe distinguishes basic Render-to-Discord
-        // reachability from bot-token or /gateway/bot rate-limit problems.
-        if (!discordPublicGatewayProbeStarted) {
-            discordPublicGatewayProbeStarted = true;
-            const probeController = new AbortController();
-            const probeTimeout = setTimeout(() => probeController.abort(), 10_000);
-
-            void fetch("https://discord.com/api/v10/gateway", {
-                signal: probeController.signal
-            }).then(async response => {
-                const payload = await response.json().catch(() => ({}));
-                const retryAfterHeader = response.headers.get("retry-after");
-                const retryAfterSeconds = Number(payload.retry_after ?? retryAfterHeader ?? 0);
-                const rateLimitScope = response.headers.get("x-ratelimit-scope") || "unknown";
-                const globalRateLimit =
-                    response.headers.get("x-ratelimit-global") === "true" ||
-                    payload.global === true;
-
-                console.log(
-                    `[Discord] Public gateway reachability: HTTP ${response.status}; gatewayUrlPresent=${Boolean(payload.url)}; retryAfterSeconds=${retryAfterSeconds || "none"}; scope=${rateLimitScope}; global=${globalRateLimit}.`
-                );
-
-                // An unauthenticated /gateway 429 is IP-scoped. Honour its
-                // Retry-After (Discord specifies seconds) so the login promise
-                // is not destroyed while Discord is still blocking this route.
-                if (
-                    response.status === 429 &&
-                    Number.isFinite(retryAfterSeconds) &&
-                    retryAfterSeconds > 0 &&
-                    readyTimeout
-                ) {
-                    clearTimeout(readyTimeout);
-                    const cooldownWaitMs = Math.min(
-                        2_147_000_000,
-                        Math.max(180_000, retryAfterSeconds * 1000 + 30_000)
-                    );
-                    readyTimeout = setTimeout(onReadyTimeout, cooldownWaitMs);
-
-                    if (typeof readyTimeout.unref === "function") {
-                        readyTimeout.unref();
-                    }
-
-                    console.warn(
-                        `[Discord] Keeping the gateway login alive through the IP rate-limit cooldown (${Math.ceil(cooldownWaitMs / 1000)} seconds).`
-                    );
-                }
-            }).catch(error => {
-                console.error("[Discord] Public gateway reachability failed:", error.message);
-            }).finally(() => {
-                clearTimeout(probeTimeout);
-            });
-        }
-
         // Let discord.js manage Discord's own API rate limits. An extra
         // /users/@me probe can consume the same REST budget and does not prove
         // gateway availability, so keep diagnostics on the gateway connection.
@@ -2003,6 +1980,8 @@ async function startDiscordBot() {
             }
 
             discordReady = false;
+            discordRateLimitUntil = 0;
+            discordStatusDetail = "Discord gateway login failed. Automatic reconnection is enabled.";
             console.error(
                 `[Discord] Login failed (code ${error.code ?? "unknown"}): ${error.message}`
             );
@@ -6418,6 +6397,9 @@ registerPlatformRoutes(app, {
         const syncResult = await query("SELECT * FROM flight_sync_state WHERE sync_key = 'global' LIMIT 1");
         return {
             discordReady,
+            discordConnecting: Boolean(discordClient && !discordReady),
+            discordRateLimitUntil,
+            discordStatusDetail,
             sync: syncResult.rows[0] || null
         };
     }

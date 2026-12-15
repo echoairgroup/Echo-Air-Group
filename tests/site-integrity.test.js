@@ -26,6 +26,35 @@ test("homepage no longer exposes internal image setup instructions or stale laun
     assert.match(html, /application\/ld\+json/);
 });
 
+test("homepage recent flight activity uses a real OpenStreetMap map", () => {
+    const html = read("index.html");
+    const mapScript = read("homepage-data.js");
+    const mapStyles = read("homepage-map.css");
+
+    assert.match(html, /id="eagHomeRecentRoutesMap"/);
+    assert.match(html, /OpenStreetMap tiles/);
+    assert.ok(mapScript.includes("L.map(target"));
+    assert.ok(mapScript.includes("tile.openstreetmap.org"));
+    assert.ok(mapScript.includes("/platform/airport-coordinates?codes="));
+    assert.ok(mapScript.includes("/platform/routes?days=30"));
+    assert.ok(mapStyles.includes(".leaflet-container"));
+    assert.doesNotMatch(mapScript, /WORLD_LAND|MAP_SVG_NS|projectMapPoint/);
+});
+
+test("Discord homepage status distinguishes a real gateway rate limit", () => {
+    const server = read("server.js");
+    const platform = read("platform-extension.js");
+    const widget = read("platform-live-status.js");
+
+    assert.match(server, /discordRateLimitUntil/);
+    assert.match(server, /markDiscordGatewayRateLimited/);
+    assert.equal(server.includes("discordPublicGatewayProbeStarted"), false);
+    assert.equal(server.includes("https://discord.com/api/v10/gateway"), false);
+    assert.match(platform, /label: "Rate limited"/);
+    assert.ok(platform.includes("runtime.discordStatusDetail"));
+    assert.ok(widget.includes("item.detail"));
+});
+
 test("team page lists the current published Echo Air Group team", () => {
     const html = read("team.html");
     for (const name of ["Christian Ohms", "Eliaz Törnqvist", "Slaagi", "Tom"]) {
