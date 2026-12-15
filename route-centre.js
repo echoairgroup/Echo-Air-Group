@@ -328,8 +328,40 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "SELECT UPPER(BTRIM(dep_icao)) AS departure,UPPER(BTRIM(arr_icao)) AS arrival,"+
                 "ROUND(AVG(duration)::numeric)::INTEGER AS duration_minutes,"+
                 "ROUND(AVG(NULLIF(distance,0))::numeric)::INTEGER AS distance_nm,COUNT(*)::INTEGER AS flown_count "+
-                "FROM flights WHERE dep_icao ~ '^[A-Za-z0-9]{4}
-
+                "FROM flights WHERE LENGTH(BTRIM(dep_icao))=4 AND BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}' "+
+                "AND LENGTH(BTRIM(arr_icao))=4 AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}' "+
+                "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900 GROUP BY 1,2 ORDER BY departure,arrival"
+            );
+            let startAirports=null;
+            if(onlyWithAircraft) {
+                const aircraftPositions=await query(
+                    "SELECT UPPER(BTRIM(current_icao)) AS airport FROM operations_aircraft_state "+
+                    "WHERE status='available' AND LENGTH(BTRIM(current_icao))=4 "+
+                    "AND BTRIM(current_icao) ~ '^[A-Za-z0-9]{4}' "+
+                    "AND verified_at IS NOT NULL AND verified_at<=CURRENT_TIMESTAMP "+
+                    "AND verified_at>=CURRENT_TIMESTAMP-($1::BIGINT*INTERVAL '1 millisecond') "+
+                    "GROUP BY UPPER(BTRIM(current_icao))",
+                    [MAX_POSITION_AGE_MS]
+                );
+                startAirports=aircraftPositions.rows.map(row=>row.airport);
+            }
+            const candidates=buildHistoricalRouteCandidates(rows.rows,{
+                region,legs,maxDurationMinutes,
+                ...(onlyWithAircraft?{startAirports}:{})
+            });
+            if(!candidates.length) {
+                const message=onlyWithAircraft
+                    ? (startAirports.length
+                        ? "No historical route starts at an airport with a currently available, recently Operations-verified aircraft. Try disabling this filter or ask Operations to verify an aircraft at another airport."
+                        : "No aircraft currently has an available, recently Operations-verified airport position. Disable this filter or ask Operations to verify an aircraft's location.")
+                    : "No continuous route from the imported Echo Air Group flight history matches those filters. Try a wider area, a longer maximum duration or fewer legs.";
+                return res.json({
+                    route:null,candidateCount:0,routePairCount:rows.rows.length,
+                    onlyWithAircraft,
+                    eligibleOriginAirportCount:startAirports?startAirports.length:null,
+                    message
+                });
+            }
             const requestedExclusions=Array.isArray(req.body&&req.body.excludeRoutes)
                 ? req.body.excludeRoutes.slice(0,20)
                 : [req.body&&req.body.excludeRoute];
