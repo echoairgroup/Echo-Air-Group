@@ -144,7 +144,7 @@ function renderSource(data) {
   $("rcReadinessAirports").textContent = number(airportCount);
 }
 
-function emptyResult(title, message, badge = "NO MATCH") {
+function emptyResult(title, message, badge = "NO MATCH", action = null) {
   $("rcResultTitle").textContent = title;
   $("rcResultBadge").textContent = badge;
   $("rcResultBadge").className = "rc-result-badge warning";
@@ -156,6 +156,11 @@ function emptyResult(title, message, badge = "NO MATCH") {
     node("strong", "", title),
     node("p", "", message)
   );
+  if (action && action.href && action.label) {
+    const link = node("a", "rc-empty-help-link", action.label);
+    link.href = action.href;
+    empty.appendChild(link);
+  }
   root.appendChild(empty);
 }
 
@@ -737,7 +742,13 @@ async function generate(event, initial = false) {
     });
 
     if (!data.route) {
-      emptyResult("No matching route found.", data.message || "Try adjusting the route filters.");
+      const stationAction = data.needsStationVerification || data.needsStationReview
+        ? {
+            href: data.stationSetupUrl || "operations-center.html#aircraftStationsTitle",
+            label: data.needsStationVerification ? "Review aircraft stations in Operations Center" : "Review another aircraft station"
+          }
+        : null;
+      emptyResult("No matching route found.", data.message || "Try adjusting the route filters.", "NO MATCH", stationAction);
       feedback(data.message || "No matching historical route found.");
       return;
     }

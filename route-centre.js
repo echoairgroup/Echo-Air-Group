@@ -264,12 +264,12 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
         const [history,states]=await Promise.all([
             db.query(
                 "SELECT h.registration,h.name,h.historical_type,h.total_flights,l.dep_icao AS last_recorded_departure_airport," +
-                "l.arr_icao AS last_recorded_arrival_airport,l.dep_time AS last_recorded_departure,l.aircraft AS last_recorded_aircraft " +
+                "l.arr_icao AS last_recorded_arrival_airport,l.dep_time AS last_recorded_departure,l.aircraft AS last_recorded_aircraft,l.duration AS last_recorded_duration " +
                 "FROM (SELECT UPPER(BTRIM(aircraft_registration)) AS registration,MAX(NULLIF(BTRIM(aircraft),'')) AS name," +
                 "MAX(NULLIF(BTRIM(aircraft_type),'')) AS historical_type,COUNT(*)::INTEGER AS total_flights " +
                 "FROM flights WHERE aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration)<>'' " +
                 "GROUP BY UPPER(BTRIM(aircraft_registration))) h " +
-                "LEFT JOIN LATERAL (SELECT dep_icao,arr_icao,dep_time,aircraft FROM flights f " +
+                "LEFT JOIN LATERAL (SELECT dep_icao,arr_icao,dep_time,aircraft,duration FROM flights f " +
                 "WHERE UPPER(BTRIM(f.aircraft_registration))=h.registration " +
                 "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' AND pg_input_is_valid(f.dep_time,'timestamptz') " +
                 "ORDER BY f.dep_time::timestamptz DESC,f.synced_at DESC LIMIT 1) l ON TRUE " +
@@ -282,11 +282,14 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const s=stateMap.get(x.registration);
             const stateType=s&&getFleetAircraftType(s.aircraft_type);
             const historyType=getFleetAircraftType(x.historical_type);
+            const lastRecordedDurationMinutes=Number(x.last_recorded_duration||0);
             return {registration:x.registration,name:x.name||x.registration,
                 aircraftType:stateType?stateType.name:(s&&s.aircraft_type||x.historical_type||null),
                 aircraftTypeCode:stateType?stateType.icaoType:(historyType?historyType.icaoType:null),
                 historicalAircraftType:x.historical_type||null,totalFlights:Number(x.total_flights||0),lastRecordedDeparture:x.last_recorded_departure||null,
-                lastRecordedDepartureAirport:x.last_recorded_departure_airport||null,lastRecordedArrivalAirport:x.last_recorded_arrival_airport||null,
+                lastRecordedDurationMinutes:Number.isFinite(lastRecordedDurationMinutes)&&lastRecordedDurationMinutes>0?lastRecordedDurationMinutes:0,
+                lastRecordedDepartureAirport:x.last_recorded_departure_airport?String(x.last_recorded_departure_airport).trim().toUpperCase():null,
+                lastRecordedArrivalAirport:x.last_recorded_arrival_airport?String(x.last_recorded_arrival_airport).trim().toUpperCase():null,
                 lastRecordedAircraft:x.last_recorded_aircraft||null,
                 currentAirport:s&&s.current_icao||null,positionStatus:s&&s.status||"unverified",positionVerifiedAt:s&&s.verified_at||null,
                 positionSource:s&&s.location_source||null,positionFresh:Boolean(s&&s.status==="available"&&fresh(s)),
@@ -294,7 +297,11 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
         });
     }
     async function airports() {
-        const r=await query("SELECT airport FROM (SELECT UPPER(BTRIM(dep_icao)) airport FROM flights UNION SELECT UPPER(BTRIM(arr_icao)) airport FROM flights) a WHERE airport ~ '^[A-Z0-9]{4}$' ORDER BY airport");
+        // A station must be a possible departure point, not merely an airport
+        // that appears as an arrival somewhere in historical flight records.
+        const r=await query("SELECT DISTINCT UPPER(BTRIM(dep_icao)) AS airport FROM flights "+
+            "WHERE BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}$' AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}$' "+
+            "AND UPPER(BTRIM(dep_icao))<>UPPER(BTRIM(arr_icao)) AND duration BETWEEN 10 AND 900 ORDER BY airport");
         return r.rows.map(x=>x.airport);
     }
     async function audit(req,action,id,details) {
@@ -349,8 +356,10 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             if(active.rows.length)return res.status(409).json({error:"This aircraft is reserved in an active Route Centre assignment. The pilot must release or reconcile it first."});
             if(status==="available") {
                 if(!selectedType||!airport)return res.status(400).json({error:"An available aircraft needs a published Echo Air Group aircraft type and a verified airport."});
-                const exists=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(dep_icao))=$1 OR UPPER(BTRIM(arr_icao))=$1 LIMIT 1",[airport]);
-                if(!exists.rows.length)return res.status(400).json({error:"Choose an airport found in imported flight records."});
+                const exists=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(dep_icao))=$1 "+
+                    "AND BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}$' AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}$' "+
+                    "AND UPPER(BTRIM(arr_icao))<>$1 AND duration BETWEEN 10 AND 900 LIMIT 1",[airport]);
+                if(!exists.rows.length)return res.status(400).json({error:"Choose a departure airport with at least one valid completed Echo Air Group route in imported NewSky history."});
             }
             const saved=await query("INSERT INTO operations_aircraft_state(registration,aircraft_type,current_icao,status,verified_at,location_source,updated_by,notes,updated_at) "+
                 "VALUES($1,$2,$3,$4,CASE WHEN $4='available' THEN CURRENT_TIMESTAMP ELSE NULL END,'operations_verified',$5,$6,CURRENT_TIMESTAMP) "+
@@ -365,6 +374,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
 
     app.post("/api/operations/route-centre/generate",async(req,res)=>{
         try {
+            res.set("Cache-Control","no-store");
             const legs=Number(req.body&&req.body.legs);
             const maxDurationMinutes=Number(req.body&&req.body.maxDurationMinutes);
             const region=req.body&&req.body.region==="europe"?"europe":"all";
@@ -399,8 +409,10 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:""
                 });
                 if(!verifiedAircraft.length) {
+                    res.set("Cache-Control","no-store");
                     return res.json({
-                        route:null,candidateCount:0,routePairCount:rows.rows.length,
+                        route:null,candidateCount:0,routePairCount:rows.rows.length,needsStationVerification:true,
+                        stationSetupUrl:"operations-center.html#aircraftStationsTitle",
                         aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
                         message:selectedAircraft
                             ?"No "+selectedAircraft.name+" currently has an available operations-verified station checked within the last 24 hours. Ask Operations staff to update its station in the Operations Center."
@@ -414,8 +426,10 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 ...(onlyWithAvailableAircraft?{startAirports:[...new Set(verifiedAircraft.map(aircraft=>aircraft.currentAirport))]}:{})
             });
             if(!candidates.length) {
+                res.set("Cache-Control","no-store");
                 return res.json({
-                    route:null,candidateCount:0,routePairCount:rows.rows.length,
+                    route:null,candidateCount:0,routePairCount:rows.rows.length,needsStationReview:onlyWithAvailableAircraft,
+                    stationSetupUrl:"operations-center.html#aircraftStationsTitle",
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
                     message:onlyWithAvailableAircraft
                         ?"An aircraft station is verified, but no completed Echo Air Group route starts at its current airport and matches these filters. Ask Operations to verify another aircraft station or adjust the route filters."
