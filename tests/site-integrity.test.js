@@ -131,6 +131,7 @@ test("NewSky fleet and Route Centre use the complete airline feed, not only link
     assert.ok(allAirlineSave >= 0, "All airline flights must be saved independently");
     assert.ok(accountSave > allAirlineSave, "Personal account import must happen after the full airline import");
     assert.match(server, /async function saveNewSkyAirlineFlights\(allFlights\)/);
+    assert.match(server, /RETURNING \(xmax = 0\) AS inserted",\s*values\s*\)/);
 
     assert.match(platform, /FROM newsky_airline_flights WHERE \(aircraft_registration IS NOT NULL/);
     assert.match(platform, /FROM newsky_airline_flights f LEFT JOIN users/);
