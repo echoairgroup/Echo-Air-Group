@@ -1,5 +1,21 @@
 # Echo Air Group Admin & Platform
 
+## Production hardening and operations
+
+- The API requires `JWT_SECRET`; it will not start with a built-in fallback. Keep the existing secret in Render and never commit it.
+- Browser API access defaults to the production GitHub Pages origin, `https://echoairgroup.github.io`. Set `CORS_ALLOWED_ORIGINS` in Render only when adding another trusted website origin; separate origins with commas.
+- Login and registration requests are limited to 15 attempts per IP in a 15-minute window. This limiter is per running API process; use an edge or shared-store limiter before scaling to multiple instances.
+- API responses include baseline browser security headers. PostgreSQL TLS certificate validation is enabled.
+- `GET /api/health` checks both API readiness and a live database query. Configure this path as the Render web service health-check path in the Render Dashboard.
+- Backend CI refreshes the npm lockfile on direct branch pushes, installs with `npm ci`, checks JavaScript syntax, and runs the backend and website regression tests.
+
+### Storage and backups
+
+- Livery downloads remain on GitHub Releases; the Neon database stores their metadata rather than the multi-gigabyte files.
+- Website-content images and pilot avatars are currently stored in PostgreSQL `bytea` columns. Keep these uploads small. Neon Object Storage is available on the production branch but no bucket is currently configured; a migration to object storage needs bucket credentials, a tested upload/download path and a backfill plan before it can replace the existing storage.
+- The production Neon branch could not be protected because branch protection is not available on the current Neon plan. Treat schema changes as reviewed migrations and maintain an external backup before running risky changes. A six-hour database history window is not a substitute for an independent backup.
+
+
 The admin dashboard is available at `admin.html`. It uses the same Echo Air Group pilot login as the Pilot Dashboard.
 
 ## Root administrator setup
