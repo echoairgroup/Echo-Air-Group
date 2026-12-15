@@ -129,6 +129,65 @@
   let operationsMap = null;
   let leafletLoadPromise = null;
 
+  let airportPromise = null;
+
+  function parseAirportCsvRow(line) {
+    const fields = [];
+    let value = "";
+    let quoted = false;
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index];
+      if (character === '"' && quoted && line[index + 1] === '"') {
+        value += '"';
+        index += 1;
+      } else if (character === '"') {
+        quoted = !quoted;
+      } else if (character === "," && !quoted) {
+        fields.push(value);
+        value = "";
+      } else {
+        value += character;
+      }
+    }
+    fields.push(value);
+    return fields;
+  }
+
+  // Match the airport-coordinate source used by the working Routes page.
+  // This avoids relying on the separate server-side coordinate lookup.
+  function loadAirports() {
+    if (airportPromise) return airportPromise;
+    airportPromise = fetch(
+      "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",
+      {
+        cache: "force-cache",
+        headers: { Accept: "text/plain,text/csv;q=0.9,*/*;q=0.8" }
+      }
+    ).then(response => {
+      if (!response.ok) throw new Error("Airport reference data is unavailable.");
+      return response.text();
+    }).then(csv => {
+      const airports = new Map();
+      csv.split(/\r?\n/).forEach(line => {
+        if (!line.trim()) return;
+        const fields = parseAirportCsvRow(line);
+        const icao = String(fields[5] || "").trim().toUpperCase();
+        const latitude = Number(fields[6]);
+        const longitude = Number(fields[7]);
+        if (!/^[A-Z0-9]{4}$/.test(icao) ||
+            !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+            !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return;
+        airports.set(icao, { lat: latitude, lon: longitude });
+      });
+      if (airports.size < 100) throw new Error("Airport reference data is incomplete.");
+      return airports;
+    }).catch(error => {
+      airportPromise = null;
+      throw error;
+    });
+    return airportPromise;
+  }
+
   function loadLeaflet() {
     if (window.L) return Promise.resolve(window.L);
     if (leafletLoadPromise) return leafletLoadPromise;
@@ -207,27 +266,22 @@
       return;
     }
 
-    const coordinatePath = "/platform/airport-coordinates?codes=" +
-      encodeURIComponent(Array.from(codes).join(","));
-
     try {
-      const results = await Promise.all([getJson(coordinatePath), loadLeaflet()]);
-      const coordinateData = results[0];
+      // Use exactly the same airport reference data as flown-routes.js.
+      const results = await Promise.all([loadAirports(), loadLeaflet()]);
+      const airports = results[0];
       const L = results[1];
       if (renderToken !== operationsMapRenderToken || !target.isConnected) return;
 
-      const airports = coordinateData && coordinateData.airports
-        ? coordinateData.airports
-        : {};
       const mappedRoutes = Array.from(pairs.values()).map(route => ({
         ...route,
-        from: airports[route.departure],
-        to: airports[route.arrival]
+        from: airports.get(route.departure),
+        to: airports.get(route.arrival)
       })).filter(route => {
         if (!route.from || !route.to) return false;
         const values = [
-          Number(route.from.latitude), Number(route.from.longitude),
-          Number(route.to.latitude), Number(route.to.longitude)
+          Number(route.from.lat), Number(route.from.lon),
+          Number(route.to.lat), Number(route.to.lon)
         ];
         return values.every(Number.isFinite) &&
           values[0] >= -90 && values[0] <= 90 &&
@@ -263,8 +317,8 @@
       const airportCounts = new Map();
 
       mappedRoutes.forEach(route => {
-        const from = [Number(route.from.latitude), Number(route.from.longitude)];
-        const to = [Number(route.to.latitude), Number(route.to.longitude)];
+        const from = [Number(route.from.lat), Number(route.from.lon)];
+        const to = [Number(route.to.lat), Number(route.to.lon)];
         bounds.push(from, to);
 
         const line = L.polyline([from, to], {
@@ -287,10 +341,10 @@
       });
 
       airportCounts.forEach((count, code) => {
-        const point = airports[code];
+        const point = airports.get(code);
         if (!point) return;
         const marker = L.circleMarker(
-          [Number(point.latitude), Number(point.longitude)],
+          [Number(point.lat), Number(point.lon)],
           {
             radius: Math.min(9, 4 + Math.log2(count + 1)),
             color: "#ffffff",
@@ -310,9 +364,7 @@
       else map.setView([30, 5], 2);
 
       target.dataset.mapState = "ready";
-      const missing = Array.isArray(coordinateData.missing)
-        ? coordinateData.missing.length
-        : 0;
+      const missing = Array.from(codes).filter(code => !airports.has(code)).length;
       if (status) {
         status.textContent = "Last " + dayCount + " days · " +
           numberFormat.format(flightCount) + " flights · " +

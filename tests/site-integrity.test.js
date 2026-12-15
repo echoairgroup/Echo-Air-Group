@@ -35,8 +35,10 @@ test("homepage recent flight activity uses a real OpenStreetMap map", () => {
     assert.match(html, /OpenStreetMap tiles/);
     assert.ok(mapScript.includes("L.map(target"));
     assert.ok(mapScript.includes("tile.openstreetmap.org"));
-    assert.ok(mapScript.includes("/platform/airport-coordinates?codes="));
+    assert.ok(mapScript.includes("raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat"));
+    assert.ok(mapScript.includes("loadAirports()"));
     assert.ok(mapScript.includes("/platform/routes?days=30"));
+    assert.doesNotMatch(mapScript, /platform\/airport-coordinates/);
     assert.ok(mapStyles.includes(".leaflet-container"));
     assert.doesNotMatch(mapScript, /WORLD_LAND|MAP_SVG_NS|projectMapPoint/);
 });
