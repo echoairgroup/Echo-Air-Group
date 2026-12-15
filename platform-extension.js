@@ -733,8 +733,21 @@ function registerPlatformRoutes(app, dependencies) {
                 backend: { status: "ok", label: "Online", uptimeSeconds: Math.floor(process.uptime()), startedAt },
                 database,
                 discord: runtime.discordReady
-                    ? { status: "ok", label: "Connected" }
-                    : { status: "warning", label: "Not connected" },
+                    ? { status: "ok", label: "Connected", detail: "The bot is connected to the Discord gateway." }
+                    : Number(runtime.discordRateLimitUntil || 0) > Date.now()
+                        ? {
+                            status: "warning",
+                            label: "Rate limited",
+                            detail: "Discord Gateway API has temporarily rate-limited this server. Automatic reconnection will continue when the cooldown ends (about " +
+                                Math.max(1, Math.ceil((Number(runtime.discordRateLimitUntil) - Date.now()) / 60000)) +
+                                " min remaining).",
+                            retryAt: new Date(Number(runtime.discordRateLimitUntil)).toISOString()
+                        }
+                        : {
+                            status: "warning",
+                            label: runtime.discordConnecting ? "Connecting" : "Not connected",
+                            detail: runtime.discordStatusDetail || "The Discord bot is not currently connected."
+                        },
                 newsky,
                 sync: sync ? {
                     status: sync.status,
