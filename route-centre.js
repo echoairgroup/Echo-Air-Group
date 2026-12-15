@@ -63,12 +63,33 @@ function icao(value) {
 }
 
 function getFleetAircraftType(value) {
-    const code=String(value==null?"":value).trim().toUpperCase();
-    return EAG_FLEET_AIRCRAFT.find(aircraft=>aircraft.icaoType===code)||null;
+    const requested=clean(value,80).toUpperCase();
+    return EAG_FLEET_AIRCRAFT.find(aircraft=>
+        aircraft.icaoType===requested || aircraft.name.toUpperCase()===requested
+    )||null;
 }
 function fresh(position, now=Date.now()) {
     const t=new Date(position.verified_at || position.verifiedAt || 0).getTime();
     return Number.isFinite(t) && t>0 && t<=now && now-t<=MAX_POSITION_AGE_MS;
+}
+function buildVerifiedAircraftPositions(rows, options={}, now=Date.now()) {
+    const requestedType=options.aircraftType?getFleetAircraftType(options.aircraftType):null;
+    if(options.aircraftType&&!requestedType) return [];
+    return (rows||[]).map(raw=>{
+        const reg=registration(raw.registration);
+        const airport=icao(raw.current_icao||raw.currentIcao);
+        const type=getFleetAircraftType(raw.aircraft_type||raw.aircraftType);
+        if(!reg||!airport||!type||raw.status!=="available"||!fresh(raw,now)) return null;
+        if(requestedType&&type.icaoType!==requestedType.icaoType) return null;
+        return {
+            registration:reg,
+            aircraftType:type.name,
+            aircraftTypeCode:type.icaoType,
+            currentAirport:airport,
+            verifiedAt:new Date(raw.verified_at||raw.verifiedAt).toISOString(),
+            locationSource:clean(raw.location_source||raw.locationSource||"operations_verified",80)
+        };
+    }).filter(Boolean);
 }
 function durationFits(minutes, filter) {
     if(filter==="short") return minutes<=180;
@@ -259,7 +280,11 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
         const stateMap=new Map(states.rows.map(x=>[x.registration,x]));
         return history.rows.map(x=>{
             const s=stateMap.get(x.registration);
-            return {registration:x.registration,name:x.name||x.registration,aircraftType:s&&s.aircraft_type||x.historical_type||null,
+            const stateType=s&&getFleetAircraftType(s.aircraft_type);
+            const historyType=getFleetAircraftType(x.historical_type);
+            return {registration:x.registration,name:x.name||x.registration,
+                aircraftType:stateType?stateType.name:(s&&s.aircraft_type||x.historical_type||null),
+                aircraftTypeCode:stateType?stateType.icaoType:(historyType?historyType.icaoType:null),
                 historicalAircraftType:x.historical_type||null,totalFlights:Number(x.total_flights||0),lastRecordedDeparture:x.last_recorded_departure||null,
                 lastRecordedDepartureAirport:x.last_recorded_departure_airport||null,lastRecordedArrivalAirport:x.last_recorded_arrival_airport||null,
                 lastRecordedAircraft:x.last_recorded_aircraft||null,
@@ -312,7 +337,8 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 
     app.put("/api/platform/route-centre/fleet/:registration",requirePermission("operations.write"),async(req,res)=>{
-        const reg=registration(req.params.registration),type=clean(req.body&&req.body.aircraftType,80),
+        const reg=registration(req.params.registration),requestedType=clean(req.body&&req.body.aircraftType,80),
+            selectedType=requestedType?getFleetAircraftType(requestedType):null,type=selectedType?selectedType.icaoType:"",
             airport=icao(req.body&&req.body.currentIcao),status=clean(req.body&&req.body.status,20),notes=clean(req.body&&req.body.notes,500);
         if(!reg)return res.status(400).json({error:"Enter a valid aircraft registration."});
         if(!["available","maintenance","unavailable","unverified"].includes(status))return res.status(400).json({error:"Choose an available, maintenance, unavailable or unverified status."});
@@ -322,7 +348,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const active=await query("SELECT id FROM operations_route_assignments WHERE registration=$1 AND status='active' LIMIT 1",[reg]);
             if(active.rows.length)return res.status(409).json({error:"This aircraft is reserved in an active Route Centre assignment. The pilot must release or reconcile it first."});
             if(status==="available") {
-                if(!type||!airport)return res.status(400).json({error:"An available aircraft needs a verified aircraft type and airport."});
+                if(!selectedType||!airport)return res.status(400).json({error:"An available aircraft needs a published Echo Air Group aircraft type and a verified airport."});
                 const exists=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(dep_icao))=$1 OR UPPER(BTRIM(arr_icao))=$1 LIMIT 1",[airport]);
                 if(!exists.rows.length)return res.status(400).json({error:"Choose an airport found in imported flight records."});
             }
@@ -332,7 +358,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "location_source='operations_verified',reservation_id=NULL,updated_by=EXCLUDED.updated_by,notes=EXCLUDED.notes,updated_at=CURRENT_TIMESTAMP "+
                 "RETURNING registration,aircraft_type,current_icao,status,verified_at,location_source,updated_at",
                 [reg,type,airport,status,req.user.id,notes]);
-            await audit(req,"aircraft.position.update",reg,{status,currentAirport:airport,aircraftType:type});
+            await audit(req,"aircraft.position.update",reg,{status,currentAirport:airport,aircraftType:selectedType?selectedType.name:null,aircraftTypeCode:type});
             return res.json({aircraft:saved.rows[0],message:status==="available"?"Aircraft station verified and saved.":"Aircraft status updated."});
         } catch(error) { console.error("Route Centre aircraft update failed:",error.message);return res.status(500).json({error:"Unable to update aircraft status."}); }
     });
@@ -344,6 +370,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const region=req.body&&req.body.region==="europe"?"europe":"all";
             const requestedAircraftType=String(req.body&&req.body.aircraftType||"").trim().toUpperCase();
             const selectedAircraft=requestedAircraftType?getFleetAircraftType(requestedAircraftType):null;
+            const onlyWithAvailableAircraft=req.body&&req.body.onlyWithAvailableAircraft===true;
             if(!Number.isInteger(legs)||legs<1||legs>3)
                 return res.status(400).json({error:"Choose between 1 and 3 route legs."});
             if(!Number.isInteger(maxDurationMinutes)||maxDurationMinutes<60||maxDurationMinutes>720)
@@ -359,12 +386,40 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "AND LENGTH(BTRIM(arr_icao))=4 AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}' "+
                 "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900 GROUP BY 1,2 ORDER BY departure,arrival"
             );
-            const candidates=buildHistoricalRouteCandidates(rows.rows,{region,legs,maxDurationMinutes});
+
+            let verifiedAircraft=[];
+            if(onlyWithAvailableAircraft) {
+                const stateRows=await query(
+                    "SELECT s.registration,s.aircraft_type,s.current_icao,s.status,s.verified_at,s.location_source "+
+                    "FROM operations_aircraft_state s WHERE s.status='available' AND EXISTS ("+
+                    "SELECT 1 FROM flights f WHERE UPPER(BTRIM(f.aircraft_registration))=UPPER(BTRIM(s.registration))) "+
+                    "ORDER BY s.registration"
+                );
+                verifiedAircraft=buildVerifiedAircraftPositions(stateRows.rows,{
+                    aircraftType:selectedAircraft?selectedAircraft.icaoType:""
+                });
+                if(!verifiedAircraft.length) {
+                    return res.json({
+                        route:null,candidateCount:0,routePairCount:rows.rows.length,
+                        aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
+                        message:selectedAircraft
+                            ?"No "+selectedAircraft.name+" currently has an available operations-verified station checked within the last 24 hours. Ask Operations staff to update its station in the Operations Center."
+                            :"No aircraft currently has an available operations-verified station checked within the last 24 hours. Ask Operations staff to update an aircraft in the Operations Center."
+                    });
+                }
+            }
+
+            const candidates=buildHistoricalRouteCandidates(rows.rows,{
+                region,legs,maxDurationMinutes,
+                ...(onlyWithAvailableAircraft?{startAirports:[...new Set(verifiedAircraft.map(aircraft=>aircraft.currentAirport))]}:{})
+            });
             if(!candidates.length) {
                 return res.json({
                     route:null,candidateCount:0,routePairCount:rows.rows.length,
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
-                    message:"No continuous route in completed NewSky flight history matches those filters. Try a wider area, a longer maximum duration or fewer legs."
+                    message:onlyWithAvailableAircraft
+                        ?"An aircraft station is verified, but no completed Echo Air Group route starts at its current airport and matches these filters. Ask Operations to verify another aircraft station or adjust the route filters."
+                        :"No continuous route in completed NewSky flight history matches those filters. Try a wider area, a longer maximum duration or fewer legs."
                 });
             }
 
@@ -375,11 +430,20 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const alternatives=excluded.size?candidates.filter(route=>!excluded.has(route.routeCode)):candidates;
             const available=alternatives.length?alternatives:candidates;
             const route=available[crypto.randomInt(available.length)];
+            if(onlyWithAvailableAircraft) {
+                const aircraftAtOrigin=verifiedAircraft.filter(aircraft=>aircraft.currentAirport===route.legs[0].departure);
+                if(!aircraftAtOrigin.length) {
+                    return res.status(409).json({error:"The verified aircraft station changed while the route was being generated. Refresh the station data and try again."});
+                }
+                route.assignedAircraft=aircraftAtOrigin[crypto.randomInt(aircraftAtOrigin.length)];
+            }
             res.set("Cache-Control","no-store");
             return res.json({
                 route,candidateCount:available.length,routePairCount:rows.rows.length,
-                aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
-                message:"Route generated from completed NewSky flight history. The selected fleet type is kept as your SimBrief dispatch aircraft; historical airport pairs are not restricted to old flights of that aircraft type."
+                aircraftType:route.assignedAircraft?route.assignedAircraft.aircraftTypeCode:(selectedAircraft?selectedAircraft.icaoType:null),
+                message:onlyWithAvailableAircraft
+                    ?"Route generated from completed NewSky flight history. The exact aircraft shown is operations-verified at the route's first departure airport; this station check is not live NewSky telemetry."
+                    :"Route generated from completed NewSky flight history. The selected fleet type is kept as your SimBrief dispatch aircraft; historical airport pairs are not restricted to old flights of that aircraft type."
             });
         } catch(error) {
             console.error("Route Centre historical route generator failed:",error.message);
@@ -523,4 +587,4 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 }
 
-module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,getFleetAircraftType};
+module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,getFleetAircraftType};

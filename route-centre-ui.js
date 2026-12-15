@@ -3,6 +3,7 @@
 
 const API = (window.ECHO_API_URL || "https://echo-air-group-api.onrender.com/api").replace(/\/$/, "");
 const STORAGE_KEY = "echo-air-group.route-centre.saved.v1";
+const AIRCRAFT_FILTER_KEY = "echo-air-group.route-centre.only-available-aircraft.v1";
 const $ = id => document.getElementById(id);
 
 
@@ -179,6 +180,15 @@ function routeBriefText(route) {
     lines.push("Total distance: not available for every leg");
   }
   lines.push("Historical flight records across route: " + number(route.historicalFlightCount));
+  if (route.assignedAircraft) {
+    const verifiedAt = new Date(route.assignedAircraft.verifiedAt);
+    lines.push(
+      "Aircraft at departure: " + route.assignedAircraft.registration + " · " + route.assignedAircraft.aircraftType,
+      "Current station: " + route.assignedAircraft.currentAirport,
+      "Station verified: " + (Number.isNaN(verifiedAt.getTime()) ? "time unavailable" : verifiedAt.toLocaleString("en-GB")),
+      "Position source: Operations staff verification (not live NewSky telemetry)"
+    );
+  }
   lines.push("");
   route.legs.forEach((leg, index) => {
     lines.push(
@@ -360,7 +370,29 @@ function renderRoute(route, candidateCount, options = {}) {
     node("span", "rc-assignment-registration", number(currentCandidateCount) + " matching combinations")
   );
   const title = node("div", "rc-assignment-title", routeCode(route).replace(/-/g, "  →  "));
-  const subtitle = node("div", "rc-assignment-subtitle", "Historical Echo Air Group route network · completed NewSky flight records");
+  const subtitle = node("div", "rc-assignment-subtitle", route.assignedAircraft
+    ? "Historical Echo Air Group route network · exact departure aircraft verified by Operations"
+    : "Historical Echo Air Group route network · completed NewSky flight records");
+
+  let aircraftPanel = null;
+  if (route.assignedAircraft) {
+    const aircraft = route.assignedAircraft;
+    aircraftPanel = node("section", "rc-matched-aircraft");
+    const aircraftCopy = node("div", "rc-matched-aircraft-copy");
+    aircraftCopy.append(
+      node("span", "rc-eyebrow", "AIRCRAFT AT DEPARTURE · " + aircraft.currentAirport),
+      node("strong", "", aircraft.registration),
+      node("span", "", aircraft.aircraftType)
+    );
+    const verifiedAt = new Date(aircraft.verifiedAt);
+    const verifiedText = Number.isNaN(verifiedAt.getTime())
+      ? "Verification time unavailable"
+      : "Station checked " + verifiedAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    aircraftPanel.append(
+      aircraftCopy,
+      node("p", "rc-matched-aircraft-note", verifiedText + " · Operations-verified, not live NewSky telemetry.")
+    );
+  }
 
   const stats = node("div", "rc-stat-grid");
   addMetric(stats, duration(route.totalDurationMinutes), "Estimated airborne time", "Historical average");
@@ -399,6 +431,10 @@ function renderRoute(route, candidateCount, options = {}) {
     new Option("Airbus A350-900 · A359", "A359"),
     new Option("Other aircraft (enter ICAO code)", "CUSTOM")
   );
+  if (route.assignedAircraft && route.assignedAircraft.aircraftTypeCode) {
+    aircraftSelect.value = route.assignedAircraft.aircraftTypeCode;
+  }
+
   const customTypeLabel = node("label", "", "Custom ICAO aircraft code");
   customTypeLabel.htmlFor = "rcSimbriefCustomType";
   customTypeLabel.hidden = true;
@@ -509,7 +545,9 @@ function renderRoute(route, candidateCount, options = {}) {
 
   actions.append(saveButton, copyButton, downloadButton);
   const note = node("p", "rc-route-disclaimer", "Route suggestions only. Historical airborne averages are not an OFP, dispatch release, live weather assessment or aircraft reservation.");
-  brief.append(assignmentTop, title, subtitle, stats, dispatchPanel, visual, actions, note);
+  brief.append(assignmentTop, title, subtitle);
+  if (aircraftPanel) brief.appendChild(aircraftPanel);
+  brief.append(stats, dispatchPanel, visual, actions, note);
   root.appendChild(brief);
 
   const token = ++mapRequestToken;
@@ -690,6 +728,7 @@ async function generate(event, initial = false) {
       maxDurationMinutes: Math.round(Number($("rcDuration").value) * 60),
       legs: Number($("rcLegs").value),
       aircraftType: $("rcAircraftType").value || "",
+      onlyWithAvailableAircraft: $("rcOnlyWithAvailableAircraft").checked,
       excludeRoutes: exclusions
     };
     const data = await api("/operations/route-centre/generate", {
@@ -708,7 +747,9 @@ async function generate(event, initial = false) {
     renderRoute(data.route, data.candidateCount);
     feedback("Generated from " + number(data.routePairCount) +
       " historical airport pairs." +
-      (requestBody.aircraftType ? " SimBrief aircraft: " + requestBody.aircraftType + "." : "") +
+      (data.route.assignedAircraft
+        ? " Starting aircraft: " + data.route.assignedAircraft.registration + " · " + data.route.assignedAircraft.aircraftType + " at " + data.route.assignedAircraft.currentAirport + "."
+        : (requestBody.aircraftType ? " SimBrief aircraft preference: " + requestBody.aircraftType + "." : "")) +
       " Flight times and distances are historical averages, not an OFP.");
   } catch (error) {
     emptyResult("The route generator could not complete.", error.message, "ERROR");
@@ -745,6 +786,16 @@ function bindActions() {
   $("rcGeneratorForm").addEventListener("submit", generate);
   ["rcRegion", "rcDuration", "rcLegs"].forEach(id =>
     $(id).addEventListener("input", updateSliderLabels));
+  const aircraftFilter = $("rcOnlyWithAvailableAircraft");
+  if (aircraftFilter) {
+    try {
+      aircraftFilter.checked = window.localStorage.getItem(AIRCRAFT_FILTER_KEY) === "true";
+    } catch (_) {}
+    aircraftFilter.addEventListener("change", () => {
+      try { window.localStorage.setItem(AIRCRAFT_FILTER_KEY, String(aircraftFilter.checked)); }
+      catch (_) {}
+    });
+  }
   $("rcRefreshData").addEventListener("click", refreshSource);
 }
 

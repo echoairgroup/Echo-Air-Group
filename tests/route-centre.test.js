@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {buildRouteCandidates,buildHistoricalRouteCandidates,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
+const {buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
 const now=Date.parse("2026-12-10T08:00:00Z");
 const from="2026-12-10T00:00:00Z",to="2026-12-11T00:00:00Z";
 function plane(overrides={}){return{registration:"9H-EAI",aircraft_type:"Airbus A320",current_icao:"LIRF",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified",...overrides};}
@@ -208,4 +208,21 @@ test("Route Centre accepts only aircraft published in the Echo Air Group fleet",
  assert.equal(getFleetAircraftType("E190"),null);
  assert.equal(getFleetAircraftType("B757"),null);
  assert.equal(getFleetAircraftType("A320X"),null);
+});
+
+test("available aircraft positions require a fresh operations verification and a published fleet type",()=>{
+ const positions=[
+  {registration:"9H-EAI",aircraft_type:"A320",current_icao:"EHAM",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified"},
+  {registration:"9H-EAJ",aircraft_type:"A320",current_icao:"EDDL",status:"available",verified_at:new Date(now-25*60*60*1000),location_source:"operations_verified"},
+  {registration:"9H-EAK",aircraft_type:"E190",current_icao:"EHAM",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified"},
+  {registration:"9H-EAL",aircraft_type:"B738",current_icao:"EHAM",status:"maintenance",verified_at:new Date(now-60000),location_source:"operations_verified"},
+  {registration:"bad value",aircraft_type:"A320",current_icao:"EHAM",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified"}
+ ];
+ const found=buildVerifiedAircraftPositions(positions,{},now);
+ assert.deepEqual(found.map(item=>item.registration),["9H-EAI"]);
+ assert.equal(found[0].aircraftType,"Airbus A320");
+ assert.equal(found[0].aircraftTypeCode,"A320");
+ assert.equal(found[0].currentAirport,"EHAM");
+ assert.equal(buildVerifiedAircraftPositions(positions,{aircraftType:"B738"},now).length,0);
+ assert.equal(buildVerifiedAircraftPositions([positions[0]],{aircraftType:"E190"},now).length,0);
 });

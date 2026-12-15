@@ -6,6 +6,7 @@
     const localToken = () => localStorage.getItem("echo_token") || "";
     const adminToken = () => sessionStorage.getItem("eag_admin_token") || localToken();
     let editingPlanId = null;
+    let aircraftDirectory = [];
 
     function node(tag, className, text) {
         const element = document.createElement(tag);
@@ -196,24 +197,157 @@
         });
     }
 
+    function renderAircraftStations() {
+        const root = $("#aircraftStationList");
+        if (!root) return;
+        root.replaceChildren();
+        if (!aircraftDirectory.length) {
+            root.appendChild(node("div", "ops-empty", "No aircraft registrations have been observed in imported NewSky flight records yet."));
+            return;
+        }
+        aircraftDirectory.forEach((aircraft) => {
+            const row = node("article", "ops-aircraft-state");
+            const details = node("div", "ops-aircraft-state-details");
+            const type = aircraft.aircraftType || "Aircraft type not verified";
+            const position = aircraft.currentAirport ? "Station: " + aircraft.currentAirport : "No airport confirmed";
+            const status = aircraft.positionStatus === "available"
+                ? (aircraft.positionFresh ? "Available · verified" : "Available · check expired")
+                : String(aircraft.positionStatus || "unverified").replace(/_/g, " ");
+            const verified = aircraft.positionVerifiedAt ? "Last checked: " + dateTime(aircraft.positionVerifiedAt) : "No station check recorded";
+            details.append(
+                node("strong", "", aircraft.registration + " · " + type),
+                node("small", "", position + " · " + status),
+                node("small", "", verified)
+            );
+            const edit = node("button", "", "Edit station");
+            edit.type = "button";
+            edit.disabled = aircraft.positionStatus === "reserved";
+            if (edit.disabled) edit.title = "This aircraft is reserved in an active assignment.";
+            edit.addEventListener("click", () => fillAircraftStationForm(aircraft, true));
+            row.append(details, edit);
+            root.appendChild(row);
+        });
+    }
+
+    function fillAircraftStationForm(aircraft, scroll = false) {
+        const form = $("#aircraftStationForm");
+        if (!form || !aircraft) return;
+        form.elements.registration.value = aircraft.registration || "";
+        form.elements.aircraftType.value = aircraft.aircraftTypeCode || "";
+        form.elements.currentIcao.value = aircraft.currentAirport || "";
+        form.elements.status.value = ["available", "maintenance", "unavailable", "unverified"].includes(aircraft.positionStatus)
+            ? aircraft.positionStatus : "unverified";
+        form.elements.notes.value = aircraft.notes || "";
+        syncAircraftStationRequirements();
+        if (scroll) form.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function syncAircraftStationRequirements() {
+        const form = $("#aircraftStationForm");
+        if (!form) return;
+        const available = form.elements.status.value === "available";
+        form.elements.aircraftType.required = available;
+        form.elements.currentIcao.required = available;
+    }
+
     async function loadAircraftDirectory(selectedRegistration) {
-        const select = $("#planForm").elements.aircraftRegistration;
-        if (!select) return;
+        const planSelect = $("#planForm").elements.aircraftRegistration;
+        const stationForm = $("#aircraftStationForm");
         try {
             const data = await request("/platform/route-centre/fleet", {}, "admin");
-            const selected = selectedRegistration || select.value;
-            select.replaceChildren(node("option", "", "Not bound — excluded from generated assignments"));
-            (data.fleet || []).forEach((aircraft) => {
+            aircraftDirectory = Array.isArray(data.fleet) ? data.fleet : [];
+            const selectedPlan = selectedRegistration || planSelect.value;
+            planSelect.replaceChildren(node("option", "", "Not bound — excluded from generated assignments"));
+            aircraftDirectory.forEach((aircraft) => {
                 if (!aircraft.registration) return;
                 const option = node("option", "", aircraft.registration + " · " + (aircraft.aircraftType || "type not verified") +
                     " · " + (aircraft.positionStatus === "available" ? (aircraft.currentAirport || "station not set") : aircraft.positionStatus));
                 option.value = aircraft.registration;
-                select.appendChild(option);
+                planSelect.appendChild(option);
             });
-            if (selected) select.value = selected;
+            if (selectedPlan) planSelect.value = selectedPlan;
+
+            if (stationForm) {
+                const stationSelect = stationForm.elements.registration;
+                const selectedStation = selectedRegistration || stationSelect.value;
+                stationSelect.replaceChildren(node("option", "", "Choose an observed aircraft"));
+                aircraftDirectory.forEach((aircraft) => {
+                    const option = node("option", "", aircraft.registration + " · " + (aircraft.aircraftType || "type not verified"));
+                    option.value = aircraft.registration;
+                    stationSelect.appendChild(option);
+                });
+                if (selectedStation) stationSelect.value = selectedStation;
+
+                const airportSelect = stationForm.elements.currentIcao;
+                const selectedAirport = airportSelect.value;
+                airportSelect.replaceChildren(node("option", "", "Choose airport"));
+                (Array.isArray(data.airports) ? data.airports : []).forEach((airport) => {
+                    airportSelect.appendChild(new Option(airport, airport));
+                });
+                if (selectedAirport) airportSelect.value = selectedAirport;
+            }
+            renderAircraftStations();
+            const selectedAircraft = aircraftDirectory.find(aircraft => aircraft.registration === (selectedRegistration || (stationForm && stationForm.elements.registration.value)));
+            if (selectedAircraft) fillAircraftStationForm(selectedAircraft);
         } catch (error) {
-            select.replaceChildren(node("option", "", "Aircraft directory unavailable: " + error.message));
+            planSelect.replaceChildren(node("option", "", "Aircraft directory unavailable: " + error.message));
+            const list = $("#aircraftStationList");
+            if (list) list.replaceChildren(node("div", "ops-empty", error.message));
         }
+    }
+
+    function wireAircraftStationForm() {
+        const form = $("#aircraftStationForm");
+        if (!form) return;
+        form.elements.status.addEventListener("change", syncAircraftStationRequirements);
+        form.elements.registration.addEventListener("change", () => {
+            const aircraft = aircraftDirectory.find(item => item.registration === form.elements.registration.value);
+            if (aircraft) fillAircraftStationForm(aircraft);
+        });
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const registration = form.elements.registration.value;
+            if (!registration) {
+                setStatus($("#aircraftStationStatus"), "Select an observed aircraft registration first.", true);
+                return;
+            }
+            const fields = new FormData(form);
+            const body = {
+                aircraftType: fields.get("aircraftType"),
+                currentIcao: fields.get("currentIcao"),
+                status: fields.get("status"),
+                notes: fields.get("notes")
+            };
+            const button = $("#saveAircraftStationButton");
+            button.disabled = true;
+            setStatus($("#aircraftStationStatus"), "Saving the verified aircraft station…");
+            try {
+                const data = await request("/platform/route-centre/fleet/" + encodeURIComponent(registration), {
+                    method: "PUT", body: JSON.stringify(body)
+                }, "admin");
+                setStatus($("#aircraftStationStatus"), data.message || "Aircraft station saved.");
+                await loadAircraftDirectory(registration);
+            } catch (error) {
+                setStatus($("#aircraftStationStatus"), error.message, true);
+            } finally {
+                button.disabled = false;
+            }
+        });
+        $("#refreshAircraftStations").addEventListener("click", async () => {
+            const button = $("#refreshAircraftStations");
+            button.disabled = true;
+            button.textContent = "Refreshing…";
+            try {
+                await loadAircraftDirectory(form.elements.registration.value);
+                setStatus($("#aircraftStationStatus"), "Aircraft station list refreshed.");
+            } catch (error) {
+                setStatus($("#aircraftStationStatus"), error.message, true);
+            } finally {
+                button.disabled = false;
+                button.textContent = "Refresh aircraft";
+            }
+        });
+        syncAircraftStationRequirements();
     }
 
     async function loadStaffPlans() {
@@ -342,6 +476,7 @@
 
     async function init() {
         wirePlanForm();
+        wireAircraftStationForm();
         try {
             await loadSummary();
         } catch (error) {
