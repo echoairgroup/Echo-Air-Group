@@ -223,13 +223,13 @@
             edit.type = "button";
             edit.disabled = aircraft.positionStatus === "reserved";
             if (edit.disabled) edit.title = "This aircraft is reserved in an active assignment.";
-            edit.addEventListener("click", () => fillAircraftStationForm(aircraft));
+            edit.addEventListener("click", () => fillAircraftStationForm(aircraft, true));
             row.append(details, edit);
             root.appendChild(row);
         });
     }
 
-    function fillAircraftStationForm(aircraft) {
+    function fillAircraftStationForm(aircraft, scroll = false) {
         const form = $("#aircraftStationForm");
         if (!form || !aircraft) return;
         form.elements.registration.value = aircraft.registration || "";
@@ -239,7 +239,7 @@
             ? aircraft.positionStatus : "unverified";
         form.elements.notes.value = aircraft.notes || "";
         syncAircraftStationRequirements();
-        form.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (scroll) form.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function syncAircraftStationRequirements() {
