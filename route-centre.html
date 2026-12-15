@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101410">
-  <meta name="description" content="Generate a real Echo Air Group flight assignment from published schedules and operations-verified aircraft availability.">
+  <meta name="description" content="Discover and save Echo Air Group flight routes built from real completed NewSky flight history.">
   <title>Route Centre — Echo Air Group</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="site-shell.css">
-  <link rel="stylesheet" href="route-centre.css?v=20261212-auto-routes">
+  <link rel="stylesheet" href="route-centre.css?v=20261215-route-centre-overhaul">
     <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
 </head>
 <body>
@@ -83,16 +83,16 @@
   <section class="rc-hero">
     <div class="container rc-hero-inner">
       <div>
-        <span class="rc-kicker"><i></i> ECHO AIR GROUP · ROUTE GENERATOR</span>
-        <h1>Find your next route.<br><span>Automatically.</span></h1>
-        <p>Generate realistic flight routes from airport pairs actually flown by Echo Air Group pilots. Choose your area, flight time and number of legs — the route is assembled automatically.</p>
+        <span class="rc-kicker"><i></i> ECHO AIR GROUP · ROUTE DISCOVERY</span>
+        <h1>Discover your<br><span>next journey.</span></h1>
+        <p>A smarter route discovery experience, powered by real Echo Air Group flight history. Explore the network, inspect every leg on a geographic map and keep the routes you want to fly.</p>
         <div class="rc-hero-links">
           <a class="rc-button rc-button-light" href="#generator">Generate a route</a>
           <a class="rc-link-light" href="#routeData">How route generation works <span>↓</span></a>
         </div>
       </div>
       <div class="rc-hero-status">
-        <div class="rc-status-heading"><span class="rc-status-dot"></span><span>NEW SKY FLIGHT HISTORY</span></div>
+        <div class="rc-status-heading"><span class="rc-status-dot"></span><span>NEW SKY ROUTE INTELLIGENCE</span></div>
         <strong id="rcConnectionStatus">Connecting to route data…</strong>
         <p id="rcSyncStatus">Loading imported Echo Air Group flight history.</p>
         <div class="rc-status-metrics">
@@ -108,9 +108,9 @@
     <div class="container">
       <div class="rc-section-heading">
         <div>
-          <span class="rc-eyebrow">01 · ROUTE GENERATOR</span>
-          <h2>Your next <span>flight route.</span></h2>
-          <p>Set your preferences. The generator links real historical airport pairs into a continuous route and calculates estimated time and distance from imported flight records.</p>
+          <span class="rc-eyebrow">01 · ROUTE DISCOVERY</span>
+          <h2>Build your next <span>journey.</span></h2>
+          <p>Choose your operating region, maximum airborne time and route length. The generator connects real airport pairs from completed Echo Air Group flights into a continuous journey.</p>
         </div>
         <span class="rc-data-tag"><i></i> Automatic · NewSky history</span>
       </div>
@@ -118,11 +118,11 @@
       <section class="rc-readiness-card" id="rcReadinessPanel" data-state="loading" aria-live="polite">
         <div class="rc-readiness-main">
           <div>
-            <span class="rc-eyebrow">LIVE ROUTE DATA</span>
+            <span class="rc-eyebrow">HISTORICAL ROUTE DATA</span>
             <h3 id="rcReadinessTitle">Loading real flown routes…</h3>
             <p id="rcReadinessDetail">Checking imported NewSky flight records and the airport network.</p>
           </div>
-          <span id="rcReadinessBadge" class="rc-readiness-badge">CONNECTING</span>
+          <div class="rc-readiness-tools"><span id="rcReadinessBadge" class="rc-readiness-badge">CONNECTING</span><button id="rcRefreshData" class="rc-refresh-button" type="button">Refresh status</button></div>
         </div>
         <div class="rc-readiness-metrics">
           <div><strong id="rcReadinessRoutes">—</strong><span>Unique route pairs</span></div>
@@ -142,7 +142,7 @@
           </div>
           <p class="rc-field-note">Europe uses European ICAO airport prefixes. Worldwide includes every airport in the imported route network.</p>
 
-          <label for="rcDuration">Maximum estimated flight time</label>
+          <label for="rcDuration">Maximum total airborne time</label>
           <div class="rc-range-control">
             <input id="rcDuration" name="maxDuration" type="range" min="1" max="12" step="0.5" value="6" aria-valuetext="Up to 6 hours">
             <div class="rc-range-meta"><span>1 h</span><output id="rcDurationValue" for="rcDuration">Up to 6 h</output><span>12 h</span></div>
@@ -153,10 +153,10 @@
             <input id="rcLegs" name="legs" type="range" min="1" max="3" step="1" value="2" aria-valuetext="2 legs">
             <div class="rc-range-meta"><span>1 leg</span><output id="rcLegsValue" for="rcLegs">2 legs</output><span>3 legs</span></div>
           </div>
-          <p class="rc-field-note">Each leg connects directly to the next airport. Every airport pair comes from a completed EAG pilot flight.</p>
+          <p class="rc-field-note">Every leg connects to the next airport. Airborne time is based on historical completed-flight averages; connection time is not included.</p>
 
           <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate another route</span><b>↗</b></button>
-          <p class="rc-form-footnote">The route appears automatically when this page loads. Generate another route to get a different suggestion.</p>
+          <p class="rc-form-footnote">A route is generated automatically when this page loads. Recent and saved routes are skipped where alternatives exist.</p>
         </form>
 
         <section class="rc-result-panel" aria-live="polite">
@@ -172,9 +172,22 @@
       </div>
 
       <div class="rc-ops-note" id="routeData">
-        <strong>Historical route data</strong>
-        <span>Route legs are selected from completed NewSky flights imported from Echo Air Group pilot accounts. Flight times and distances are averages of those records. The generator does not create an OFP, reserve an aircraft or publish a flight plan — it gives you the route only.</span>
+        <strong>Built from completed flights</strong>
+        <span>Route legs are selected from completed NewSky flights imported from Echo Air Group pilot accounts. Flight times and distances are historical averages. Route Centre creates route suggestions only — it does not create an OFP, reserve an aircraft or publish a flight plan.</span>
       </div>
+      <section class="rc-library-section" aria-labelledby="rcLibraryTitle">
+        <div class="rc-library-heading">
+          <div>
+            <span class="rc-eyebrow">02 · YOUR COLLECTION</span>
+            <h3 id="rcLibraryTitle">Saved routes.</h3>
+            <p>Keep useful journeys close at hand. Saved routes stay in this browser on this device.</p>
+          </div>
+          <span id="rcSavedCount" class="rc-saved-count" aria-label="Saved route count">0</span>
+        </div>
+        <div id="rcSavedRoutes" class="rc-saved-routes" aria-live="polite">
+          <div class="rc-library-empty">Loading your saved routes…</div>
+        </div>
+      </section>
     </div>
   </section>
 </main>
@@ -270,6 +283,6 @@
 </footer>
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js"></script>
-<script src="route-centre-ui.js?v=20261212-auto-routes"></script>
+<script src="route-centre-ui.js?v=20261215-route-centre-overhaul"></script>
 </body>
 </html>

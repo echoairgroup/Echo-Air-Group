@@ -334,13 +334,16 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 });
             }
 
-            const excluded=clean(req.body&&req.body.excludeRoute,32);
-            const alternatives=excluded?candidates.filter(route=>route.routeCode!==excluded):candidates;
+            const requestedExclusions=Array.isArray(req.body&&req.body.excludeRoutes)
+                ? req.body.excludeRoutes.slice(0,20)
+                : [req.body&&req.body.excludeRoute];
+            const excluded=new Set(requestedExclusions.map(value=>clean(value,32)).filter(value=>/^[A-Z0-9]{4}(?:-[A-Z0-9]{4}){1,3}$/.test(value)));
+            const alternatives=excluded.size?candidates.filter(route=>!excluded.has(route.routeCode)):candidates;
             const available=alternatives.length?alternatives:candidates;
             const route=available[crypto.randomInt(available.length)];
             res.set("Cache-Control","no-store");
             return res.json({
-                route,candidateCount:candidates.length,routePairCount:rows.rows.length,
+                route,candidateCount:available.length,routePairCount:rows.rows.length,
                 message:"Route generated from airport pairs previously flown by Echo Air Group pilots. Times and distances are historical averages, not an OFP."
             });
         } catch(error) {
