@@ -76,7 +76,7 @@ test("shared Routes map renderer works without the Routes page DOM", async () =>
     const airportCsv = [
         '"Airport","City","Country","AAA","EHAM",52.3086,4.7639',
         '"Airport","City","Country","BBB","EGLL",51.4700,-0.4543'
-    ].join("\\n");
+    ].join("\n");
     const context = {
         window,
         document,
