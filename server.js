@@ -4179,6 +4179,96 @@ async function saveFlightsBatch(client, flights) {
 }
 
 // ============================================================
+// SAVE THE COMPLETE NEWSKY AIRLINE FEED
+// ============================================================
+
+// This table is independent of Echo website accounts. Flights from pilots
+// without a linked website account still belong in fleet discovery and routes.
+const NEWSKY_AIRLINE_FLIGHT_BATCH_SIZE = 100;
+
+async function saveNewSkyAirlineFlights(allFlights) {
+    let imported = 0;
+    let updated = 0;
+    let skipped = 0;
+    let pending = [];
+
+    const flushBatch = async () => {
+        if (!pending.length) return;
+        const batch = pending;
+        pending = [];
+        const values = [];
+        const valueRows = batch.map((flight, index) => {
+            const offset = index * 10;
+            values.push(
+                flight.newskyId, flight.pilotNewskyId, flight.depIcao, flight.arrIcao,
+                flight.aircraft, flight.aircraftRegistration, flight.aircraftType,
+                flight.duration, flight.distance, flight.depTime
+            );
+            return "(" + Array.from({ length: 10 }, (_, field) => "$" + (offset + field + 1)).join(", ") + ", CURRENT_TIMESTAMP)";
+        });
+        const saved = await query(
+            "INSERT INTO newsky_airline_flights " +
+            "(newsky_id,pilot_newsky_id,dep_icao,arr_icao,aircraft,aircraft_registration,aircraft_type,duration,distance,dep_time,synced_at) " +
+            "VALUES " + valueRows.join(", ") +
+            " ON CONFLICT (newsky_id) DO UPDATE SET " +
+            "pilot_newsky_id=COALESCE(EXCLUDED.pilot_newsky_id,newsky_airline_flights.pilot_newsky_id), " +
+            "dep_icao=COALESCE(EXCLUDED.dep_icao,newsky_airline_flights.dep_icao), " +
+            "arr_icao=COALESCE(EXCLUDED.arr_icao,newsky_airline_flights.arr_icao), " +
+            "aircraft=COALESCE(EXCLUDED.aircraft,newsky_airline_flights.aircraft), " +
+            "aircraft_registration=COALESCE(EXCLUDED.aircraft_registration,newsky_airline_flights.aircraft_registration), " +
+            "aircraft_type=COALESCE(EXCLUDED.aircraft_type,newsky_airline_flights.aircraft_type), " +
+            "duration=COALESCE(EXCLUDED.duration,newsky_airline_flights.duration), " +
+            "distance=COALESCE(EXCLUDED.distance,newsky_airline_flights.distance), " +
+            "dep_time=COALESCE(EXCLUDED.dep_time,newsky_airline_flights.dep_time), " +
+            "synced_at=CURRENT_TIMESTAMP " +
+            "WHERE newsky_airline_flights.pilot_newsky_id IS DISTINCT FROM COALESCE(EXCLUDED.pilot_newsky_id,newsky_airline_flights.pilot_newsky_id) " +
+            "OR newsky_airline_flights.dep_icao IS DISTINCT FROM COALESCE(EXCLUDED.dep_icao,newsky_airline_flights.dep_icao) " +
+            "OR newsky_airline_flights.arr_icao IS DISTINCT FROM COALESCE(EXCLUDED.arr_icao,newsky_airline_flights.arr_icao) " +
+            "OR newsky_airline_flights.aircraft IS DISTINCT FROM COALESCE(EXCLUDED.aircraft,newsky_airline_flights.aircraft) " +
+            "OR newsky_airline_flights.aircraft_registration IS DISTINCT FROM COALESCE(EXCLUDED.aircraft_registration,newsky_airline_flights.aircraft_registration) " +
+            "OR newsky_airline_flights.aircraft_type IS DISTINCT FROM COALESCE(EXCLUDED.aircraft_type,newsky_airline_flights.aircraft_type) " +
+            "OR newsky_airline_flights.duration IS DISTINCT FROM COALESCE(EXCLUDED.duration,newsky_airline_flights.duration) " +
+            "OR newsky_airline_flights.distance IS DISTINCT FROM COALESCE(EXCLUDED.distance,newsky_airline_flights.distance) " +
+            "OR newsky_airline_flights.dep_time IS DISTINCT FROM COALESCE(EXCLUDED.dep_time,newsky_airline_flights.dep_time) " +
+            "RETURNING (xmax = 0) AS inserted"
+        );
+        for (const row of saved.rows) {
+            if (row.inserted) imported++;
+            else updated++;
+        }
+    };
+
+    for (const raw of allFlights || []) {
+        const newskyId = getNewSkyFlightId(raw);
+        if (!newskyId) {
+            skipped++;
+            continue;
+        }
+        const departure = String(getDeparture(raw) || "").trim().toUpperCase();
+        const arrival = String(getArrival(raw) || "").trim().toUpperCase();
+        const aircraftName = String(getAircraft(raw) || "").trim();
+        const durationValue = Number(getDurationMinutes(raw));
+        const distanceValue = Number(getDistance(raw));
+        const depTime = getFlightDate(raw);
+        pending.push({
+            newskyId: String(newskyId).slice(0, 160),
+            pilotNewskyId: getPilotId(raw) || null,
+            depIcao: /^[A-Z0-9]{4}$/.test(departure) ? departure : null,
+            arrIcao: /^[A-Z0-9]{4}$/.test(arrival) ? arrival : null,
+            aircraft: aircraftName && aircraftName.toLowerCase() !== "unknown aircraft" ? aircraftName.slice(0, 120) : null,
+            aircraftRegistration: getAircraftRegistration(raw),
+            aircraftType: getAircraftType(raw),
+            duration: Number.isFinite(durationValue) && durationValue > 0 ? durationValue : null,
+            distance: Number.isFinite(distanceValue) && distanceValue > 0 ? distanceValue : null,
+            depTime: depTime ? String(depTime).slice(0, 80) : null
+        });
+        if (pending.length >= NEWSKY_AIRLINE_FLIGHT_BATCH_SIZE) await flushBatch();
+    }
+    await flushBatch();
+    return { imported, updated, skipped };
+}
+
+// ============================================================
 // IMPORT ALL FLIGHTS
 // ============================================================
 
@@ -4267,96 +4357,84 @@ let automaticFlightSyncInProgress = false;
 let automaticFlightSyncTimer = null;
 
 async function runAutomaticFlightSync(mode = "recent") {
-    if (automaticFlightSyncInProgress) {
-        return { skipped: true, reason: "A flight sync is already running." };
-    }
-    if (!process.env.NEWSKY_API_KEY) {
-        return { skipped: true, reason: "NEWSKY_API_KEY is not configured." };
-    }
+    if (automaticFlightSyncInProgress) return { skipped: true, reason: "A flight sync is already running." };
+    if (!process.env.NEWSKY_API_KEY) return { skipped: true, reason: "NEWSKY_API_KEY is not configured." };
 
     automaticFlightSyncInProgress = true;
-    const fullHistory = mode === "full";
+    let fullHistory = mode === "full";
     let received = 0;
     let result = { imported: 0, updated: 0, skipped: 0, unmatched: 0, matchedPilots: 0 };
+    let airlineResult = { imported: 0, updated: 0, skipped: 0 };
     let linkedPilots = 0;
     let lockAcquired = false;
 
     try {
-        // Acquire a database-wide lease so the Render fallback and GitHub Actions
-        // scheduler can never import the same NewSky window concurrently. A stale
-        // lease is recoverable after 45 minutes if a process died mid-sync.
         const lock = await query(
             "INSERT INTO flight_sync_state (sync_key, status, last_started_at, last_error) " +
             "VALUES ('global', 'running', CURRENT_TIMESTAMP, NULL) " +
-            "ON CONFLICT (sync_key) DO UPDATE SET status = 'running', " +
-            "last_started_at = CURRENT_TIMESTAMP, last_error = NULL " +
-            "WHERE flight_sync_state.status <> 'running' " +
-            "OR flight_sync_state.last_started_at IS NULL " +
-            "OR flight_sync_state.last_started_at < CURRENT_TIMESTAMP - INTERVAL '45 minutes' " +
-            "RETURNING sync_key"
+            "ON CONFLICT (sync_key) DO UPDATE SET status = 'running', last_started_at = CURRENT_TIMESTAMP, last_error = NULL " +
+            "WHERE flight_sync_state.status <> 'running' OR flight_sync_state.last_started_at IS NULL " +
+            "OR flight_sync_state.last_started_at < CURRENT_TIMESTAMP - INTERVAL '45 minutes' RETURNING sync_key"
         );
-        if (!lock.rows.length) {
-            return { skipped: true, reason: "A NewSky sync is already running." };
-        }
+        if (!lock.rows.length) return { skipped: true, reason: "A NewSky sync is already running." };
         lockAcquired = true;
 
-        const linked = await query(
-            "SELECT COUNT(*)::INTEGER AS count FROM users " +
-            "WHERE newsky_pilot_id IS NOT NULL AND TRIM(newsky_pilot_id) <> ''"
-        );
+        const [linked, historyState] = await Promise.all([
+            query("SELECT COUNT(*)::INTEGER AS count FROM users WHERE newsky_pilot_id IS NOT NULL AND TRIM(newsky_pilot_id) <> ''"),
+            query("SELECT airline_flights_full_synced_at FROM flight_sync_state WHERE sync_key='global' LIMIT 1")
+        ]);
         linkedPilots = Number(linked.rows[0] && linked.rows[0].count || 0);
 
-        if (!linkedPilots) {
-            await query(
-                "UPDATE flight_sync_state SET status = 'idle', last_completed_at = CURRENT_TIMESTAMP, " +
-                "linked_pilots = 0, flights_received = 0, flights_imported = 0, flights_updated = 0, " +
-                "last_error = 'No pilots have linked a NewSky Pilot ID yet.' WHERE sync_key = 'global'"
-            );
-            return { skipped: true, reason: "No linked NewSky pilots." };
-        }
+        // A previous personal-flight backfill does not include flights from
+        // unlinked pilots. Backfill the standalone airline history once.
+        if (!historyState.rows[0] || !historyState.rows[0].airline_flights_full_synced_at) fullHistory = true;
 
-        console.log(
-            fullHistory
-                ? "Starting first full background NewSky sync."
-                : "Starting incremental background NewSky sync."
-        );
+        console.log(fullHistory ? "Starting full NewSky airline-history sync." : "Starting incremental NewSky airline-history sync.");
+        if (!linkedPilots) console.warn("[NewSky] No Echo website accounts are linked. The airline-wide flight import will continue.");
 
-        const externalFlights = fullHistory
-            ? await getAllNewSkyFlights()
-            : await getRecentNewSkyFlights(7);
-
+        const externalFlights = fullHistory ? await getAllNewSkyFlights() : await getRecentNewSkyFlights(7);
         received = externalFlights.length;
+
+        // Persist every NewSky airline flight, whether or not its pilot linked an Echo account.
+        airlineResult = await saveNewSkyAirlineFlights(externalFlights);
+        // Keep personal pilot flight histories, statistics and ranks account-scoped.
         result = await importAllFlights(externalFlights);
 
-        if (fullHistory || result.imported > 0) {
+        if (linkedPilots > 0 && (fullHistory || result.imported > 0)) {
             console.log("Synchronizing Discord roles after flight sync.");
             await syncAllDiscordRanks();
         }
 
         await query(
-            "UPDATE flight_sync_state SET status = 'completed', " +
-            "last_completed_at = CURRENT_TIMESTAMP, " +
+            "UPDATE flight_sync_state SET status = 'completed', last_completed_at = CURRENT_TIMESTAMP, " +
             "last_full_sync_at = CASE WHEN $1::BOOLEAN THEN CURRENT_TIMESTAMP ELSE last_full_sync_at END, " +
+            "airline_flights_full_synced_at = CASE WHEN $1::BOOLEAN THEN CURRENT_TIMESTAMP ELSE airline_flights_full_synced_at END, " +
             "distance_parser_version = CASE WHEN $1::BOOLEAN THEN 2 ELSE distance_parser_version END, " +
-            "last_error = NULL, linked_pilots = $2, flights_received = $3, " +
-            "flights_imported = $4, flights_updated = $5 WHERE sync_key = 'global'",
-            [fullHistory, linkedPilots, received, result.imported, result.updated]
+            "last_error = NULL, linked_pilots = $2, flights_received = $3, flights_imported = $4, flights_updated = $5, " +
+            "airline_flights_received = $3, airline_flights_imported = $6, airline_flights_updated = $7 WHERE sync_key = 'global'",
+            [fullHistory, linkedPilots, received, result.imported, result.updated, airlineResult.imported, airlineResult.updated]
         );
 
         console.log(
-            "Background NewSky sync complete. Mode: " + mode +
-            "; received: " + received +
-            "; imported: " + result.imported +
-            "; updated: " + result.updated
+            "NewSky sync complete. Mode: " + (fullHistory ? "full" : "recent") +
+            "; airline rows received: " + received +
+            "; airline rows inserted: " + airlineResult.imported +
+            "; airline rows updated: " + airlineResult.updated +
+            "; linked-account flights imported: " + result.imported +
+            "; linked-account flights updated: " + result.updated
         );
 
         return {
-            mode,
+            mode: fullHistory ? "full" : "recent",
             linkedPilots,
             flightsReceived: received,
             flightsImported: result.imported,
             flightsUpdated: result.updated,
             flightsSkipped: result.skipped,
+            airlineFlightsReceived: received,
+            airlineFlightsImported: airlineResult.imported,
+            airlineFlightsUpdated: airlineResult.updated,
+            airlineFlightsSkipped: airlineResult.skipped,
             flightsWithoutMatchingPilot: result.unmatched,
             pilotsWithFlights: result.matchedPilots
         };
@@ -4365,10 +4443,10 @@ async function runAutomaticFlightSync(mode = "recent") {
         if (lockAcquired) {
             try {
                 await query(
-                    "UPDATE flight_sync_state SET status = 'error', last_completed_at = CURRENT_TIMESTAMP, " +
-                    "last_error = $1, linked_pilots = $2, flights_received = $3, " +
-                    "flights_imported = $4, flights_updated = $5 WHERE sync_key = 'global'",
-                    [String(error && error.message || "Unknown sync error").slice(0, 1000), linkedPilots, received, result.imported, result.updated]
+                    "UPDATE flight_sync_state SET status = 'error', last_completed_at = CURRENT_TIMESTAMP, last_error = $1, " +
+                    "linked_pilots = $2, flights_received = $3, flights_imported = $4, flights_updated = $5, " +
+                    "airline_flights_received = $3, airline_flights_imported = $6, airline_flights_updated = $7 WHERE sync_key = 'global'",
+                    [String(error && error.message || "Unknown sync error").slice(0, 1000), linkedPilots, received, result.imported, result.updated, airlineResult.imported, airlineResult.updated]
                 );
             } catch (stateError) {
                 console.error("Unable to store background sync error:", stateError.message);
