@@ -353,7 +353,7 @@ function renderRoute(route, candidateCount, options = {}) {
     node("span", "rc-eyebrow", "ECHO AIR GROUP · SIMBRIEF DISPATCH"),
     node("strong", "", "Prepare your OFP")
   );
-  const dispatchDescription = node("p", "", "Choose the aircraft for this journey. Each route leg opens separately in SimBrief Dispatch with its origin and destination prefilled.");
+  const dispatchDescription = node("p", "", "Choose the aircraft for this journey. Each route leg opens separately in SimBrief Dispatch with its origin and destination prefilled. Sign in to SimBrief there, review the details and generate your OFP.");
   dispatchCopy.appendChild(dispatchDescription);
 
   const dispatchFields = node("div", "rc-simbrief-fields");
@@ -379,13 +379,16 @@ function renderRoute(route, candidateCount, options = {}) {
     new Option("Airbus A350-900 · A359", "A359"),
     new Option("Other aircraft (enter ICAO code)", "CUSTOM")
   );
+  const customTypeLabel = node("label", "", "Custom ICAO aircraft code");
+  customTypeLabel.htmlFor = "rcSimbriefCustomType";
+  customTypeLabel.hidden = true;
   const customType = node("input", "");
   customType.id = "rcSimbriefCustomType";
   customType.type = "text";
   customType.maxLength = 4;
   customType.minLength = 2;
   customType.pattern = "[A-Za-z0-9]{2,4}";
-  customType.placeholder = "ICAO code";
+  customType.placeholder = "e.g. A339";
   customType.autocomplete = "off";
   customType.hidden = true;
   const flightNumberLabel = node("label", "", "Flight number (optional)");
@@ -400,9 +403,10 @@ function renderRoute(route, candidateCount, options = {}) {
   flightNumber.autocomplete = "off";
 
   aircraftLabel.appendChild(aircraftSelect);
-  dispatchFields.append(aircraftLabel, customType, flightNumberLabel, flightNumber);
+  dispatchFields.append(aircraftLabel, flightNumberLabel, customTypeLabel, customType, flightNumber);
   aircraftSelect.addEventListener("change", () => {
     customType.hidden = aircraftSelect.value !== "CUSTOM";
+    customTypeLabel.hidden = customType.hidden;
     if (customType.hidden) customType.value = "";
   });
   dispatchPanel.append(dispatchCopy, dispatchFields);
