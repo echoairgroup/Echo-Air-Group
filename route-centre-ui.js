@@ -652,6 +652,7 @@ async function generate(event, initial = false) {
       region: Number($("rcRegion").value) === 0 ? "europe" : "all",
       maxDurationMinutes: Math.round(Number($("rcDuration").value) * 60),
       legs: Number($("rcLegs").value),
+      onlyWithAircraft: $("rcOnlyWithAircraft").checked,
       excludeRoutes: exclusions
     };
     const data = await api("/operations/route-centre/generate", {
@@ -669,7 +670,9 @@ async function generate(event, initial = false) {
     generatedRouteCodes = [code].concat(generatedRouteCodes.filter(item => item !== code)).slice(0, 12);
     renderRoute(data.route, data.candidateCount);
     feedback("Generated from " + number(data.routePairCount) +
-      " historical airport pairs. Flight times and distances are historical averages, not an OFP.");
+      " historical airport pairs." +
+      (requestBody.onlyWithAircraft ? " The departure airport has a recently verified available aircraft." : "") +
+      " Flight times and distances are historical averages, not an OFP.");
   } catch (error) {
     emptyResult("The route generator could not complete.", error.message, "ERROR");
     feedback(error.message, true);

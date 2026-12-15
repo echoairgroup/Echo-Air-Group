@@ -163,3 +163,29 @@ test("historical route generation tolerates missing distance without inventing i
  assert.equal(found[0].distanceAvailable,false);
  assert.equal(found[0].totalDistanceNm,0);
 });
+
+test("optional aircraft-origin filter keeps only airports with eligible start aircraft",()=>{
+ const rows=[
+  flownRoute("EHAM","EDDL",45,150,8),
+  flownRoute("EDDL","LIRF",110,630,6),
+  flownRoute("LIRF","EHAM",125,700,5),
+  flownRoute("KJFK","EGLL",420,3000,2)
+ ];
+ const filtered=buildHistoricalRouteCandidates(rows,{region:"all",legs:1,maxDurationMinutes:720,startAirports:["EHAM","LIRF"]});
+ assert.ok(filtered.length>0);
+ assert.ok(filtered.every(route=>["EHAM","LIRF"].includes(route.legs[0].departure)));
+ assert.ok(!filtered.some(route=>route.legs[0].departure==="EDDL"||route.legs[0].departure==="KJFK"));
+});
+
+test("optional aircraft-origin filter returns no candidates when no airport has an available aircraft",()=>{
+ const rows=[flownRoute("EHAM","EDDL",45,150,8),flownRoute("EDDL","LIRF",110,630,6)];
+ const found=buildHistoricalRouteCandidates(rows,{region:"all",legs:1,maxDurationMinutes:180,startAirports:[]});
+ assert.deepEqual(found,[]);
+});
+
+test("optional aircraft-origin filter normalizes valid ICAO airport codes and ignores malformed codes",()=>{
+ const rows=[flownRoute("EHAM","EDDL",45,150,8),flownRoute("KJFK","EGLL",420,3000,2)];
+ const found=buildHistoricalRouteCandidates(rows,{region:"all",legs:1,maxDurationMinutes:720,startAirports:[" eham ","BAD!"]});
+ assert.deepEqual(found.map(route=>route.routeCode),["EHAM-EDDL"]);
+});
+
