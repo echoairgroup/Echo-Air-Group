@@ -291,9 +291,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "l.arr_icao AS last_recorded_arrival_airport,l.dep_time AS last_recorded_departure,l.aircraft AS last_recorded_aircraft,l.duration AS last_recorded_duration " +
                 "FROM (SELECT UPPER(BTRIM(aircraft_registration)) AS registration,MAX(NULLIF(BTRIM(aircraft),'')) AS name," +
                 "MAX(NULLIF(BTRIM(aircraft_type),'')) AS historical_type,COUNT(*)::INTEGER AS total_flights " +
-                "FROM flights WHERE aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration)<>'' " +
+                "FROM newsky_airline_flights WHERE aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration)<>'' " +
                 "GROUP BY UPPER(BTRIM(aircraft_registration))) h " +
-                "LEFT JOIN LATERAL (SELECT dep_icao,arr_icao,dep_time,aircraft,duration FROM flights f " +
+                "LEFT JOIN LATERAL (SELECT dep_icao,arr_icao,dep_time,aircraft,duration FROM newsky_airline_flights f " +
                 "WHERE UPPER(BTRIM(f.aircraft_registration))=h.registration " +
                 "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' AND pg_input_is_valid(f.dep_time,'timestamptz') " +
                 "ORDER BY f.dep_time::timestamptz DESC,f.synced_at DESC LIMIT 1) l ON TRUE " +
@@ -323,7 +323,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     async function airports() {
         // A station must be a possible departure point, not merely an airport
         // that appears as an arrival somewhere in historical flight records.
-        const r=await query("SELECT DISTINCT UPPER(BTRIM(dep_icao)) AS airport FROM flights "+
+        const r=await query("SELECT DISTINCT UPPER(BTRIM(dep_icao)) AS airport FROM newsky_airline_flights "+
             "WHERE BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}$' AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}$' "+
             "AND UPPER(BTRIM(dep_icao))<>UPPER(BTRIM(arr_icao)) AND duration BETWEEN 10 AND 900 ORDER BY airport");
         return r.rows.map(x=>x.airport);
@@ -337,7 +337,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     app.get("/api/operations/route-centre",async(req,res)=>{
         try {
             const [summary,sync]=await Promise.all([
-                query("WITH valid AS (SELECT UPPER(BTRIM(dep_icao)) dep,UPPER(BTRIM(arr_icao)) arr FROM flights "+
+                query("WITH valid AS (SELECT UPPER(BTRIM(dep_icao)) dep,UPPER(BTRIM(arr_icao)) arr FROM newsky_airline_flights "+
                     "WHERE dep_icao ~ '^[A-Za-z0-9]{4}$' AND arr_icao ~ '^[A-Za-z0-9]{4}$' AND dep_icao<>arr_icao AND duration>0), "+
                     "airports AS (SELECT dep airport FROM valid UNION SELECT arr airport FROM valid), "+
                     "pairs AS (SELECT dep,arr FROM valid GROUP BY dep,arr) "+
@@ -374,13 +374,13 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
         if(!reg)return res.status(400).json({error:"Enter a valid aircraft registration."});
         if(!["available","maintenance","unavailable","unverified"].includes(status))return res.status(400).json({error:"Choose an available, maintenance, unavailable or unverified status."});
         try {
-            const known=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 LIMIT 1",[reg]);
+            const known=await query("SELECT 1 FROM newsky_airline_flights WHERE UPPER(BTRIM(aircraft_registration))=$1 LIMIT 1",[reg]);
             if(!known.rows.length)return res.status(404).json({error:"This registration has not been observed in imported NewSky flight history."});
             const active=await query("SELECT id FROM operations_route_assignments WHERE registration=$1 AND status='active' LIMIT 1",[reg]);
             if(active.rows.length)return res.status(409).json({error:"This aircraft is reserved in an active Route Centre assignment. The pilot must release or reconcile it first."});
             if(status==="available") {
                 if(!selectedType||!airport)return res.status(400).json({error:"An available aircraft needs a published Echo Air Group aircraft type and a verified airport."});
-                const exists=await query("SELECT 1 FROM flights WHERE UPPER(BTRIM(dep_icao))=$1 "+
+                const exists=await query("SELECT 1 FROM newsky_airline_flights WHERE UPPER(BTRIM(dep_icao))=$1 "+
                     "AND BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}$' AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}$' "+
                     "AND UPPER(BTRIM(arr_icao))<>$1 AND duration BETWEEN 10 AND 900 LIMIT 1",[airport]);
                 if(!exists.rows.length)return res.status(400).json({error:"Choose a departure airport with at least one valid completed Echo Air Group route in imported NewSky history."});
@@ -416,7 +416,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "SELECT UPPER(BTRIM(dep_icao)) AS departure,UPPER(BTRIM(arr_icao)) AS arrival,"+
                 "ROUND(AVG(duration)::numeric)::INTEGER AS duration_minutes,"+
                 "ROUND(AVG(NULLIF(distance,0))::numeric)::INTEGER AS distance_nm,COUNT(*)::INTEGER AS flown_count "+
-                "FROM flights WHERE LENGTH(BTRIM(dep_icao))=4 AND BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}' "+
+                "FROM newsky_airline_flights WHERE LENGTH(BTRIM(dep_icao))=4 AND BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}' "+
                 "AND LENGTH(BTRIM(arr_icao))=4 AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}' "+
                 "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900 GROUP BY 1,2 ORDER BY departure,arrival"
             );
@@ -449,7 +449,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     "UPPER(BTRIM(f.arr_icao)) AS arrival_airport,"+
                     "(f.dep_time::timestamptz+f.duration*INTERVAL '1 minute') AS arrival_at,"+
                     "f.dep_time::timestamptz AS departure_at,f.synced_at "+
-                    "FROM flights f "+
+                    "FROM newsky_airline_flights f "+
                     "WHERE f.aircraft_registration IS NOT NULL AND BTRIM(f.aircraft_registration)<>'' "+
                     "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' AND pg_input_is_valid(f.dep_time,'timestamptz') "+
                     "AND f.duration BETWEEN 10 AND 1800 "+
@@ -457,7 +457,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     "ORDER BY UPPER(BTRIM(f.aircraft_registration)),(f.dep_time::timestamptz+f.duration*INTERVAL '1 minute') DESC,f.synced_at DESC"+
                     ") latest "+
                     "LEFT JOIN LATERAL ("+
-                    "SELECT NULLIF(BTRIM(ft.aircraft_type),'') AS aircraft_type FROM flights ft "+
+                    "SELECT NULLIF(BTRIM(ft.aircraft_type),'') AS aircraft_type FROM newsky_airline_flights ft "+
                     "WHERE UPPER(BTRIM(ft.aircraft_registration))=latest.registration "+
                     "AND ft.aircraft_type IS NOT NULL AND BTRIM(ft.aircraft_type)<>'' "+
                     "AND ft.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' AND pg_input_is_valid(ft.dep_time,'timestamptz') "+
@@ -637,10 +637,12 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "JOIN operations_flight_plans p ON p.id=l.plan_id WHERE l.assignment_id=$1 ORDER BY l.leg_order",[id]);
             const matched=[];
             for(const leg of legs.rows) {
-                const foundFlight=await client.query("SELECT id,dep_icao,arr_icao,synced_at FROM flights WHERE UPPER(BTRIM(aircraft_registration))=$1 "+
-                    "AND UPPER(BTRIM(dep_icao))=$2 AND UPPER(BTRIM(arr_icao))=$3 AND dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' "+
-                    "AND user_id=$5 AND dep_time::timestamptz BETWEEN $4::timestamptz-INTERVAL '4 hours' AND $4::timestamptz+INTERVAL '12 hours' "+
-                    "ORDER BY ABS(EXTRACT(EPOCH FROM(dep_time::timestamptz-$4::timestamptz))) LIMIT 1",
+                const foundFlight=await client.query("SELECT f.newsky_id AS id,f.dep_icao,f.arr_icao,f.synced_at FROM newsky_airline_flights f "+
+                    "JOIN users u ON UPPER(BTRIM(u.newsky_pilot_id))=UPPER(BTRIM(f.pilot_newsky_id)) "+
+                    "WHERE UPPER(BTRIM(f.aircraft_registration))=$1 AND UPPER(BTRIM(f.dep_icao))=$2 AND UPPER(BTRIM(f.arr_icao))=$3 "+
+                    "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' AND u.id=$5 "+
+                    "AND f.dep_time::timestamptz BETWEEN $4::timestamptz-INTERVAL '4 hours' AND $4::timestamptz+INTERVAL '12 hours' "+
+                    "ORDER BY ABS(EXTRACT(EPOCH FROM(f.dep_time::timestamptz-$4::timestamptz))) LIMIT 1",
                     [assignment.registration,leg.departure_icao,leg.arrival_icao,leg.scheduled_departure,assignment.pilot_user_id]);
                 matched.push({found:Boolean(foundFlight.rows[0]),flight:foundFlight.rows[0]||null});
                 if(!foundFlight.rows[0])break;
