@@ -480,7 +480,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             });
         } catch(error) {
             console.error("Route Centre historical route generator failed:",error.message);
-            return res.status(500).json({error:"Unable to generate a route from imported Echo Air Group flight history."});
+            return res.status(error.statusCode||500).json({
+                error:error.statusCode?error.message:"Unable to generate a route from imported Echo Air Group flight history."
+            });
         }
     });
 
