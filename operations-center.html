@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="site-shell.css">
-    <link rel="stylesheet" href="operations-center.css">
+    <link rel="stylesheet" href="operations-center.css?v=20261215-aircraft-stations">
     
     
     
@@ -163,9 +163,61 @@
                 </form>
                 <div class="ops-staff-list-wrap"><h3>Manage published plans</h3><div id="staffPlanList"><div class="ops-loading">Loading staff schedule…</div></div></div>
             </div>
+
+            <section class="ops-aircraft-stations" aria-labelledby="aircraftStationsTitle">
+                <div class="ops-card-heading">
+                    <div><span class="ops-kicker">AIRCRAFT AVAILABILITY</span><h2 id="aircraftStationsTitle">Aircraft stations</h2><p>Confirm the airport and exact aircraft that are currently available to pilots using the Route Centre filter.</p></div>
+                    <button id="refreshAircraftStations" class="ops-small-button" type="button">Refresh aircraft</button>
+                </div>
+                <div class="ops-staff-layout">
+                    <form id="aircraftStationForm" class="ops-form">
+                        <h3>Verify an aircraft station</h3>
+                        <div class="ops-form-grid">
+                            <label>Aircraft registration<select name="registration" required><option value="">Loading observed aircraft…</option></select></label>
+                            <label>Aircraft type
+                                <select name="aircraftType">
+                                    <option value="">Choose aircraft type</option>
+                                    <option value="A21N">Airbus A321neo · A21N</option>
+                                    <option value="A320">Airbus A320 · A320</option>
+                                    <option value="A319">Airbus A319 · A319</option>
+                                    <option value="B737">Boeing 737-700 · B737</option>
+                                    <option value="B738">Boeing 737-800 · B738</option>
+                                    <option value="B38M">Boeing 737 MAX 8 · B38M</option>
+                                    <option value="B788">Boeing 787-8 · B788</option>
+                                    <option value="A20N">Airbus A320neo · A20N</option>
+                                    <option value="B77W">Boeing 777-300ER · B77W</option>
+                                    <option value="A388">Airbus A380-800 · A388</option>
+                                    <option value="B772">Boeing 777-200 · B772</option>
+                                    <option value="B77L">Boeing 777-200LR · B77L</option>
+                                    <option value="A359">Airbus A350-900 · A359</option>
+                                </select>
+                            </label>
+                            <label>Current airport
+                                <select name="currentIcao"><option value="">Choose airport</option></select>
+                            </label>
+                            <label>Availability
+                                <select name="status" required>
+                                    <option value="unverified">Not verified</option>
+                                    <option value="available">Available at this airport</option>
+                                    <option value="maintenance">Maintenance</option>
+                                    <option value="unavailable">Unavailable</option>
+                                </select>
+                            </label>
+                            <label class="full">Operations note<textarea name="notes" maxlength="500" rows="3" placeholder="Optional note for Operations staff."></textarea></label>
+                        </div>
+                        <p class="ops-form-note">Only mark an aircraft available after confirming its actual current airport. This manual station check expires after 24 hours. NewSky's live map is not connected as a structured parked-aircraft feed.</p>
+                        <div class="ops-form-actions"><button id="saveAircraftStationButton" class="ops-button primary" type="submit">Save aircraft station</button></div>
+                        <p id="aircraftStationStatus" class="ops-form-status" role="status" aria-live="polite"></p>
+                    </form>
+                    <div class="ops-staff-list-wrap">
+                        <h3>Observed aircraft stations</h3>
+                        <div id="aircraftStationList" aria-live="polite"><div class="ops-loading">Loading aircraft stations…</div></div>
+                    </div>
+                </div>
+            </section>
         </section>
 
-        <div class="ops-disclaimer"><strong>Data integrity:</strong> planned departures, manual planning statuses and NewSky-imported completed flights are separate records. Echo Air Group does not currently display live aircraft coordinates because the configured integration does not provide a live telemetry feed.</div>
+        <div class="ops-disclaimer"><strong>Data integrity:</strong> planned departures, manual Operations station checks and NewSky-imported completed flights are separate records. Route Centre only uses a station check for 24 hours; this does not represent live NewSky telemetry or precise aircraft coordinates.</div>
     </section>
 </main>
 
@@ -259,6 +311,6 @@
 
 </footer>
 <script src="site-shell.js?v=20261210-route-centre"></script>
-<script src="operations-center.js?v=20261212-operations-manager-auth"></script>
+<script src="operations-center.js?v=20261215-aircraft-stations"></script>
 </body>
 </html>
