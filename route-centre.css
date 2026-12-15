@@ -316,3 +316,18 @@
 .rc-aircraft-type-field select{display:block;width:100%;min-width:0;padding:12px 13px;border:1px solid #dce5d5;border-radius:9px;background:#fff;color:#243020;font:inherit;font-size:12px;outline:none}
 .rc-aircraft-type-field select:focus{border-color:#9acb42;box-shadow:0 0 0 3px rgba(143,202,34,.16)}
 .rc-aircraft-type-field .rc-field-note{margin:0}
+
+
+/* Optional station-verified aircraft filter and exact aircraft result */
+.rc-aircraft-availability-toggle{display:flex;align-items:flex-start;gap:12px;margin:17px 0 15px;padding:14px 15px;border:1px solid #dce7d2;border-radius:10px;background:#f7faf3;cursor:pointer}
+.rc-aircraft-availability-toggle input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:#83b52a}
+.rc-aircraft-availability-toggle>span{display:grid;gap:5px}
+.rc-aircraft-availability-toggle strong{color:#26351f;font-size:10px;font-weight:950;line-height:1.45}
+.rc-aircraft-availability-toggle small{color:#788574;font-size:9px;line-height:1.65}
+.rc-matched-aircraft{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:17px 0 19px;padding:17px 18px;border:1px solid #dbe8cf;border-left:4px solid #91bd37;border-radius:11px;background:#f7faf2}
+.rc-matched-aircraft-copy{display:grid;gap:5px;min-width:0}
+.rc-matched-aircraft-copy .rc-eyebrow{font-size:8px}
+.rc-matched-aircraft-copy strong{color:#1d2b18;font-size:21px;font-weight:950;letter-spacing:-.04em}
+.rc-matched-aircraft-copy>span:last-child{color:#607050;font-size:11px;font-weight:800}
+.rc-matched-aircraft-note{margin:0;color:#7a8772;font-size:9px;line-height:1.6;text-align:right}
+@media(max-width:620px){.rc-matched-aircraft{align-items:flex-start;flex-direction:column;gap:8px}.rc-matched-aircraft-note{text-align:left}}
