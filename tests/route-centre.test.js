@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
+const {buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
 const now=Date.parse("2026-12-10T08:00:00Z");
 const from="2026-12-10T00:00:00Z",to="2026-12-11T00:00:00Z";
 function plane(overrides={}){return{registration:"9H-EAI",aircraft_type:"Airbus A320",current_icao:"LIRF",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified",...overrides};}
@@ -225,4 +225,47 @@ test("available aircraft positions require a fresh operations verification and a
  assert.equal(found[0].currentAirport,"EHAM");
  assert.equal(buildVerifiedAircraftPositions(positions,{aircraftType:"B738"},now).length,0);
  assert.equal(buildVerifiedAircraftPositions([positions[0]],{aircraftType:"E190"},now).length,0);
+});
+
+
+function automaticPosition(overrides={}) {
+ return {
+  registration:"9H-EAI",
+  aircraft_type:"A320",
+  arrival_airport:"LIRF",
+  arrival_at:new Date(now-2*60*60*1000),
+  ...overrides
+ };
+}
+test("automatically matches aircraft from recent completed NewSky arrivals",()=>{
+ const found=buildAutomaticAircraftPositions([
+  automaticPosition(),
+  automaticPosition({registration:"9H-EAJ",arrival_airport:"EHAM",arrival_at:new Date(now-71*60*60*1000)}),
+  automaticPosition({registration:"9H-EAK",aircraft_type:"E190"}),
+  automaticPosition({registration:"invalid registration"}),
+  automaticPosition({registration:"9H-EAL",arrival_at:new Date(now+60000)}),
+  automaticPosition({registration:"9H-EAM",arrival_at:new Date(now-73*60*60*1000)})
+ ],{},now);
+ assert.deepEqual(found.map(item=>item.registration),["9H-EAI","9H-EAJ"]);
+ assert.equal(found[0].aircraftType,"Airbus A320");
+ assert.equal(found[0].aircraftTypeCode,"A320");
+ assert.equal(found[0].currentAirport,"LIRF");
+ assert.equal(found[0].locationSource,"newsky_completed_flight");
+ assert.equal(found[0].lastFlightArrivalAt,new Date(now-2*60*60*1000).toISOString());
+});
+test("automatic NewSky positions expire after 72 hours and reject malformed airports",()=>{
+ const found=buildAutomaticAircraftPositions([
+  automaticPosition({registration:"9H-OLD",arrival_at:new Date(now-72*60*60*1000-1)}),
+  automaticPosition({registration:"9H-BAD",arrival_airport:"BAD!"}),
+  automaticPosition({registration:"9H-FUT",arrival_at:new Date(now+1)})
+ ],{},now);
+ assert.deepEqual(found,[]);
+});
+test("automatic NewSky aircraft matching respects the selected published aircraft type",()=>{
+ const rows=[
+  automaticPosition({registration:"9H-A320",aircraft_type:"A320"}),
+  automaticPosition({registration:"9H-A319",aircraft_type:"A319"})
+ ];
+ assert.deepEqual(buildAutomaticAircraftPositions(rows,{aircraftType:"A319"},now).map(item=>item.registration),["9H-A319"]);
+ assert.deepEqual(buildAutomaticAircraftPositions(rows,{aircraftType:"E190"},now),[]);
 });

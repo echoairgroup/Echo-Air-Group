@@ -4,6 +4,8 @@ const crypto = require("node:crypto");
 const MIN_TURNAROUND_MINUTES = 45;
 const MAX_TURNAROUND_MINUTES = 360;
 const MAX_POSITION_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_AUTOMATIC_POSITION_AGE_MS = 72 * 60 * 60 * 1000;
+const MAX_AUTOMATIC_SYNC_AGE_MS = 45 * 60 * 1000;
 
 // Keep this list aligned with the published aircraft in fleet.html.
 const EAG_FLEET_AIRCRAFT = Object.freeze([
@@ -88,6 +90,28 @@ function buildVerifiedAircraftPositions(rows, options={}, now=Date.now()) {
             currentAirport:airport,
             verifiedAt:new Date(raw.verified_at||raw.verifiedAt).toISOString(),
             locationSource:clean(raw.location_source||raw.locationSource||"operations_verified",80)
+        };
+    }).filter(Boolean);
+}
+function buildAutomaticAircraftPositions(rows, options={}, now=Date.now()) {
+    const requestedType=options.aircraftType?getFleetAircraftType(options.aircraftType):null;
+    if(options.aircraftType&&!requestedType) return [];
+    return (rows||[]).map(raw=>{
+        const reg=registration(raw.registration);
+        const airport=icao(raw.arrival_airport||raw.arrivalAirport);
+        const type=getFleetAircraftType(raw.aircraft_type||raw.aircraftType);
+        const arrivalAt=new Date(raw.arrival_at||raw.arrivalAt||0).getTime();
+        if(!reg||!airport||!type||!Number.isFinite(arrivalAt)||arrivalAt<=0||arrivalAt>now||
+            now-arrivalAt>MAX_AUTOMATIC_POSITION_AGE_MS) return null;
+        if(requestedType&&type.icaoType!==requestedType.icaoType) return null;
+        return {
+            registration:reg,
+            aircraftType:type.name,
+            aircraftTypeCode:type.icaoType,
+            currentAirport:airport,
+            lastFlightArrivalAt:new Date(arrivalAt).toISOString(),
+            positionAgeMinutes:Math.floor((now-arrivalAt)/60000),
+            locationSource:"newsky_completed_flight"
         };
     }).filter(Boolean);
 }
@@ -397,42 +421,82 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900 GROUP BY 1,2 ORDER BY departure,arrival"
             );
 
-            let verifiedAircraft=[];
+            let automaticAircraft=[];
             if(onlyWithAvailableAircraft) {
-                const stateRows=await query(
-                    "SELECT s.registration,s.aircraft_type,s.current_icao,s.status,s.verified_at,s.location_source "+
-                    "FROM operations_aircraft_state s WHERE s.status='available' AND EXISTS ("+
-                    "SELECT 1 FROM flights f WHERE UPPER(BTRIM(f.aircraft_registration))=UPPER(BTRIM(s.registration))) "+
-                    "ORDER BY s.registration"
+                const syncResult=await query(
+                    "SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1"
                 );
-                verifiedAircraft=buildVerifiedAircraftPositions(stateRows.rows,{
+                const syncState=syncResult.rows[0]||null;
+                const syncAt=syncState&&syncState.last_completed_at?new Date(syncState.last_completed_at).getTime():NaN;
+                const syncAge=Date.now()-syncAt;
+                const syncFresh=Number.isFinite(syncAt)&&syncAge>=0&&syncAge<=MAX_AUTOMATIC_SYNC_AGE_MS&&
+                    !syncState.last_error&&["completed","running"].includes(syncState.status);
+                if(!syncFresh) {
+                    return res.json({
+                        route:null,candidateCount:0,routePairCount:rows.rows.length,needsAutomaticSync:true,
+                        newSkyLiveMapUrl:"https://newsky.app/map/ecv",
+                        lastNewSkySyncAt:syncState&&syncState.last_completed_at||null,
+                        message:"The automatic NewSky flight sync is not up to date. Route Centre has stopped using old aircraft locations until a successful sync completes. Check the NewSky sync status and try again."
+                    });
+                }
+
+                const positionRows=await query(
+                    "SELECT latest.registration,COALESCE(NULLIF(BTRIM(latest.aircraft_type),''),type_history.aircraft_type) AS aircraft_type,"+
+                    "latest.arrival_airport,latest.arrival_at "+
+                    "FROM ("+
+                    "SELECT DISTINCT ON (UPPER(BTRIM(f.aircraft_registration))) "+
+                    "UPPER(BTRIM(f.aircraft_registration)) AS registration,f.aircraft_type,"+
+                    "UPPER(BTRIM(f.arr_icao)) AS arrival_airport,"+
+                    "(f.dep_time::timestamptz+f.duration*INTERVAL '1 minute') AS arrival_at,"+
+                    "f.dep_time::timestamptz AS departure_at,f.synced_at "+
+                    "FROM flights f "+
+                    "WHERE f.aircraft_registration IS NOT NULL AND BTRIM(f.aircraft_registration)<>'' "+
+                    "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' AND pg_input_is_valid(f.dep_time,'timestamptz') "+
+                    "AND f.duration BETWEEN 10 AND 1800 "+
+                    "AND BTRIM(f.arr_icao) ~ '^[A-Za-z0-9]{4}$' "+
+                    "ORDER BY UPPER(BTRIM(f.aircraft_registration)),(f.dep_time::timestamptz+f.duration*INTERVAL '1 minute') DESC,f.synced_at DESC"+
+                    ") latest "+
+                    "LEFT JOIN LATERAL ("+
+                    "SELECT NULLIF(BTRIM(ft.aircraft_type),'') AS aircraft_type FROM flights ft "+
+                    "WHERE UPPER(BTRIM(ft.aircraft_registration))=latest.registration "+
+                    "AND ft.aircraft_type IS NOT NULL AND BTRIM(ft.aircraft_type)<>'' "+
+                    "AND ft.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' AND pg_input_is_valid(ft.dep_time,'timestamptz') "+
+                    "ORDER BY ft.dep_time::timestamptz DESC,ft.synced_at DESC LIMIT 1"+
+                    ") type_history ON TRUE "+
+                    "WHERE latest.arrival_at>=CURRENT_TIMESTAMP-INTERVAL '72 hours' "+
+                    "AND latest.arrival_at<=CURRENT_TIMESTAMP "+
+                    "AND NOT EXISTS (SELECT 1 FROM operations_aircraft_state s "+
+                    "WHERE UPPER(BTRIM(s.registration))=latest.registration AND s.status IN ('maintenance','unavailable','reserved')) "+
+                    "AND NOT EXISTS (SELECT 1 FROM operations_route_assignments a "+
+                    "WHERE UPPER(BTRIM(a.registration))=latest.registration AND a.status='active') "+
+                    "ORDER BY latest.registration"
+                );
+                automaticAircraft=buildAutomaticAircraftPositions(positionRows.rows,{
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:""
                 });
-                if(!verifiedAircraft.length) {
-                    res.set("Cache-Control","no-store");
+                if(!automaticAircraft.length) {
                     return res.json({
-                        route:null,candidateCount:0,routePairCount:rows.rows.length,needsStationVerification:true,
-                        stationSetupUrl:"operations-center.html#aircraftStationsTitle",
+                        route:null,candidateCount:0,routePairCount:rows.rows.length,needsRecentAircraft:true,
+                        newSkyLiveMapUrl:"https://newsky.app/map/ecv",
                         aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
                         message:selectedAircraft
-                            ?"No "+selectedAircraft.name+" currently has an available operations-verified station checked within the last 24 hours. Ask Operations staff to update its station in the Operations Center."
-                            :"No aircraft currently has an available operations-verified station checked within the last 24 hours. Ask Operations staff to update an aircraft in the Operations Center."
+                            ?"No "+selectedAircraft.name+" has a valid completed NewSky arrival in the last 72 hours. Aircraft marked as maintenance, unavailable or already assigned are excluded."
+                            :"No published Echo Air Group aircraft has a valid completed NewSky arrival in the last 72 hours. Aircraft marked as maintenance, unavailable or already assigned are excluded."
                     });
                 }
             }
 
             const candidates=buildHistoricalRouteCandidates(rows.rows,{
                 region,legs,maxDurationMinutes,
-                ...(onlyWithAvailableAircraft?{startAirports:[...new Set(verifiedAircraft.map(aircraft=>aircraft.currentAirport))]}:{})
+                ...(onlyWithAvailableAircraft?{startAirports:[...new Set(automaticAircraft.map(aircraft=>aircraft.currentAirport))]}:{})
             });
             if(!candidates.length) {
                 res.set("Cache-Control","no-store");
                 return res.json({
-                    route:null,candidateCount:0,routePairCount:rows.rows.length,needsStationReview:onlyWithAvailableAircraft,
-                    stationSetupUrl:"operations-center.html#aircraftStationsTitle",
+                    route:null,candidateCount:0,routePairCount:rows.rows.length,
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
                     message:onlyWithAvailableAircraft
-                        ?"An aircraft station is verified, but no completed Echo Air Group route starts at its current airport and matches these filters. Ask Operations to verify another aircraft station or adjust the route filters."
+                        ?"A recently recorded aircraft arrival was found, but no completed Echo Air Group route starts at those last-known airports and matches these filters. Try a wider area, a longer duration or fewer legs."
                         :"No continuous route in completed NewSky flight history matches those filters. Try a wider area, a longer maximum duration or fewer legs."
                 });
             }
@@ -445,9 +509,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const available=alternatives.length?alternatives:candidates;
             const route=available[crypto.randomInt(available.length)];
             if(onlyWithAvailableAircraft) {
-                const aircraftAtOrigin=verifiedAircraft.filter(aircraft=>aircraft.currentAirport===route.legs[0].departure);
+                const aircraftAtOrigin=automaticAircraft.filter(aircraft=>aircraft.currentAirport===route.legs[0].departure);
                 if(!aircraftAtOrigin.length) {
-                    return res.status(409).json({error:"The verified aircraft station changed while the route was being generated. Refresh the station data and try again."});
+                    return res.status(409).json({error:"The NewSky aircraft-location data changed while the route was being generated. Refresh the data and try again."});
                 }
                 route.assignedAircraft=aircraftAtOrigin[crypto.randomInt(aircraftAtOrigin.length)];
             }
@@ -456,7 +520,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 route,candidateCount:available.length,routePairCount:rows.rows.length,
                 aircraftType:route.assignedAircraft?route.assignedAircraft.aircraftTypeCode:(selectedAircraft?selectedAircraft.icaoType:null),
                 message:onlyWithAvailableAircraft
-                    ?"Route generated from completed NewSky flight history. The exact aircraft shown is operations-verified at the route's first departure airport; this station check is not live NewSky telemetry."
+                    ?"Route generated automatically from completed NewSky flight history. The exact aircraft is matched to its last recorded arrival airport within 72 hours; this is a last-known position, not live parked-aircraft telemetry."
                     :"Route generated from completed NewSky flight history. The selected fleet type is kept as your SimBrief dispatch aircraft; historical airport pairs are not restricted to old flights of that aircraft type."
             });
         } catch(error) {
@@ -601,4 +665,4 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 }
 
-module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,getFleetAircraftType};
+module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,getFleetAircraftType};

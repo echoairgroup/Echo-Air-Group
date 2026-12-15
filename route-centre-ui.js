@@ -186,12 +186,17 @@ function routeBriefText(route) {
   }
   lines.push("Historical flight records across route: " + number(route.historicalFlightCount));
   if (route.assignedAircraft) {
-    const verifiedAt = new Date(route.assignedAircraft.verifiedAt);
+    const aircraft = route.assignedAircraft;
+    const lastSeenAt = new Date(aircraft.lastFlightArrivalAt || aircraft.verifiedAt || 0);
+    const automatic = Boolean(aircraft.lastFlightArrivalAt);
     lines.push(
-      "Aircraft at departure: " + route.assignedAircraft.registration + " · " + route.assignedAircraft.aircraftType,
-      "Current station: " + route.assignedAircraft.currentAirport,
-      "Station verified: " + (Number.isNaN(verifiedAt.getTime()) ? "time unavailable" : verifiedAt.toLocaleString("en-GB")),
-      "Position source: Operations staff verification (not live NewSky telemetry)"
+      "Aircraft at departure: " + aircraft.registration + " · " + aircraft.aircraftType,
+      "Last known station: " + aircraft.currentAirport,
+      (automatic ? "Estimated arrival based on NewSky flight data: " : "Previously checked station: ") +
+        (Number.isNaN(lastSeenAt.getTime()) ? "time unavailable" : lastSeenAt.toLocaleString("en-GB")),
+      automatic
+        ? "Position source: Automatically inferred from completed NewSky flight history; not live parked-aircraft telemetry."
+        : "Position source: Previously Operations-verified station; not live NewSky telemetry."
     );
   }
   lines.push("");
@@ -208,7 +213,7 @@ function routeBriefText(route) {
     "DATA BASIS",
     "Built from airport pairs present in completed Echo Air Group NewSky flight history.",
     "Times and distances are historical averages, not live estimates or an operational flight plan.",
-    "This route brief does not include turnaround time, aircraft assignment, fuel planning or dispatch release."
+    "This route suggestion excludes turnaround time and is not a formal aircraft or pilot assignment, fuel plan or dispatch release."
   );
   return lines.join("\n");
 }
@@ -376,7 +381,7 @@ function renderRoute(route, candidateCount, options = {}) {
   );
   const title = node("div", "rc-assignment-title", routeCode(route).replace(/-/g, "  →  "));
   const subtitle = node("div", "rc-assignment-subtitle", route.assignedAircraft
-    ? "Historical Echo Air Group route network · exact departure aircraft verified by Operations"
+    ? "Historical Echo Air Group route network · aircraft matched automatically from NewSky history"
     : "Historical Echo Air Group route network · completed NewSky flight records");
 
   let aircraftPanel = null;
@@ -385,17 +390,21 @@ function renderRoute(route, candidateCount, options = {}) {
     aircraftPanel = node("section", "rc-matched-aircraft");
     const aircraftCopy = node("div", "rc-matched-aircraft-copy");
     aircraftCopy.append(
-      node("span", "rc-eyebrow", "AIRCRAFT AT DEPARTURE · " + aircraft.currentAirport),
+      node("span", "rc-eyebrow", "LAST KNOWN STATION · " + aircraft.currentAirport),
       node("strong", "", aircraft.registration),
       node("span", "", aircraft.aircraftType)
     );
-    const verifiedAt = new Date(aircraft.verifiedAt);
-    const verifiedText = Number.isNaN(verifiedAt.getTime())
-      ? "Verification time unavailable"
-      : "Station checked " + verifiedAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    const lastSeenAt = new Date(aircraft.lastFlightArrivalAt || aircraft.verifiedAt || 0);
+    const automatic = Boolean(aircraft.lastFlightArrivalAt);
+    const lastSeenText = Number.isNaN(lastSeenAt.getTime())
+      ? "Timestamp unavailable"
+      : (automatic ? "Estimated NewSky arrival " : "Previously checked ") +
+        lastSeenAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
     aircraftPanel.append(
       aircraftCopy,
-      node("p", "rc-matched-aircraft-note", verifiedText + " · Operations-verified, not live NewSky telemetry.")
+      node("p", "rc-matched-aircraft-note", lastSeenText + (automatic
+        ? " · Automatically inferred from completed NewSky flight history; not live parked-aircraft telemetry."
+        : " · Previously Operations-verified; not live NewSky telemetry."))
     );
   }
 
@@ -742,13 +751,13 @@ async function generate(event, initial = false) {
     });
 
     if (!data.route) {
-      const stationAction = data.needsStationVerification || data.needsStationReview
+      const aircraftAction = data.needsAutomaticSync || data.needsRecentAircraft
         ? {
-            href: data.stationSetupUrl || "operations-center.html#aircraftStationsTitle",
-            label: data.needsStationVerification ? "Review aircraft stations in Operations Center" : "Review another aircraft station"
+            href: data.newSkyLiveMapUrl || "https://newsky.app/map/ecv",
+            label: "Open NewSky Live Map"
           }
         : null;
-      emptyResult("No matching route found.", data.message || "Try adjusting the route filters.", "NO MATCH", stationAction);
+      emptyResult("No matching route found.", data.message || "Try adjusting the route filters.", "NO MATCH", aircraftAction);
       feedback(data.message || "No matching historical route found.");
       return;
     }
@@ -759,7 +768,7 @@ async function generate(event, initial = false) {
     feedback("Generated from " + number(data.routePairCount) +
       " historical airport pairs." +
       (data.route.assignedAircraft
-        ? " Starting aircraft: " + data.route.assignedAircraft.registration + " · " + data.route.assignedAircraft.aircraftType + " at " + data.route.assignedAircraft.currentAirport + "."
+        ? " Starting aircraft: " + data.route.assignedAircraft.registration + " · " + data.route.assignedAircraft.aircraftType + " at its last known station " + data.route.assignedAircraft.currentAirport + "."
         : (requestBody.aircraftType ? " SimBrief aircraft preference: " + requestBody.aircraftType + "." : "")) +
       " Flight times and distances are historical averages, not an OFP.");
   } catch (error) {
