@@ -630,7 +630,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
 
 module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,getFleetAircraftType};
  "+
-                    "ORDER BY UPPER(BTRIM(f.aircraft_registration)),f.dep_time::timestamptz DESC,f.synced_at DESC"+
+                    "ORDER BY UPPER(BTRIM(f.aircraft_registration)),(f.dep_time::timestamptz+f.duration*INTERVAL '1 minute') DESC,f.synced_at DESC"+
                     ") latest "+
                     "LEFT JOIN LATERAL ("+
                     "SELECT NULLIF(BTRIM(ft.aircraft_type),'') AS aircraft_type FROM flights ft "+
