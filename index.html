@@ -2970,35 +2970,32 @@ footer p {
      OPERATIONS
      ============================================================ -->
 
-<section class="operations-section home-live-operations reveal" id="operations">
+  <section class="route-history-section" id="recent-flights">
     <div class="container">
-        <div class="map-header">
-            <div>
-                <span class="eyebrow">Echo Air Group · Operations</span>
-                <h2>Live <span>Operations.</span></h2>
-                <p>Explore the routes our pilots have completed over the last 30 days.</p>
-            </div>
-            <a class="newsky-button" href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky live map ↗</a>
+      <div class="route-section-heading route-history-heading">
+        <div>
+          <span class="route-eyebrow">Recent operations</span>
+          <h2>Flights from the <span>last 30 days.</span></h2>
+          <p>See where Echo pilots have departed from and landed. The map and flight list update as NewSky imports new completed flights.</p>
         </div>
-        <div class="home-operations-map-card">
-            <div class="home-operations-map-heading">
-                <div>
-                    <strong>Recent flight activity</strong>
-                    <span>Completed Echo Air Group flights · Last 30 days</span>
-                </div>
-                <span class="home-map-status" id="eagHomeMapStatus" role="status" aria-live="polite">Shared Routes map · Last 30 days</span>
-            </div>
-            <div id="eagHomeRecentRoutesMap" class="home-recent-routes-map" role="region" aria-label="Map of Echo Air Group routes completed in the last 30 days">
-                <iframe src="flight-map.html?v=20261215-1" title="Interactive Echo Air Group completed flight map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-            </div>
-            <p class="home-map-note">This interactive map uses real airport coordinates and OpenStreetMap tiles. Routes show completed NewSky flight history, not live aircraft positions. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Map data © OpenStreetMap contributors</a>. For current traffic, open the <a href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">NewSky live map</a>.</p>
+        <a class="route-live-map-link" href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">View live traffic on NewSky ↗</a>
+      </div>
+      <div id="eagRecentSummary" class="route-recent-summary"><span class="route-summary-chip">Loading recent flight activity…</span></div>
+      <div class="route-map-card">
+        <div class="route-map-card-heading">
+          <div><strong>Echo Air Group flight map</strong><span>Recorded departure → arrival pairs · last 30 days</span></div>
+          <span class="route-map-legend"><i></i> Flown route</span>
         </div>
-        <div class="home-section-actions">
-            <a class="btn btn-outline-dark" href="routes.html#recent-flights">Explore full flight history</a>
-            <a class="btn btn-outline-dark" href="operations-center.html">Open Operations Center</a>
-        </div>
+        <div id="eagFlownRoutesMap" class="eag-routes-map" role="img" aria-label="Map showing airports and routes of Echo Air Group flights completed in the last 30 days"><div class="route-map-loading">Loading route map…</div></div>
+        <p class="route-map-note">This is a map of completed flight history, not a live aircraft-position tracker. Airport coordinates are matched using public airport reference data.</p>
+      </div>
+      <div class="route-flights-heading">
+        <div><h3>Recent completed flights</h3><p>Every row represents a flight imported from a linked Echo pilot account.</p></div>
+        <span id="eagFlightCount" class="route-flight-count">— flights</span>
+      </div>
+      <div id="eagRouteFlights" class="route-flight-table-wrap"><div class="route-empty-state">Loading recent flights…</div></div>
     </div>
-</section>
+  </section>
 
 <!-- ============================================================
      ROUTES CTA
