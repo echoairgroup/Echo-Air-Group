@@ -957,14 +957,15 @@ function registerPlatformRoutes(app, dependencies) {
         try {
             const result = await query(
                 "SELECT aircraft, aircraft_registration, aircraft_type, dep_icao, dep_time " +
-                "FROM newsky_airline_flights WHERE aircraft IS NOT NULL AND BTRIM(aircraft) <> '' ORDER BY dep_time DESC"
+                "FROM newsky_airline_flights WHERE (aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration) <> '') " +
+                "OR (aircraft IS NOT NULL AND BTRIM(aircraft) <> '') ORDER BY dep_time DESC"
             );
             const groups = new Map();
             const now = Date.now();
             const thirtyDaysAgo = now - 30 * 24 * 60 * 60 * 1000;
             const oneEightyDaysAgo = now - 180 * 24 * 60 * 60 * 1000;
             for (const row of result.rows) {
-                const name = String(row.aircraft || "").trim();
+                const name = String(row.aircraft || row.aircraft_registration || "Unknown aircraft").trim();
                 const registration = row.aircraft_registration || extractRegistration(name);
                 const key = registration || name.toLowerCase();
                 let item = groups.get(key);
@@ -1123,11 +1124,12 @@ function registerPlatformRoutes(app, dependencies) {
         try {
             const rows = await query(
                 "SELECT aircraft, aircraft_registration, aircraft_type, dep_icao, dep_time " +
-                "FROM newsky_airline_flights WHERE aircraft IS NOT NULL AND BTRIM(aircraft) <> '' ORDER BY dep_time DESC"
+                "FROM newsky_airline_flights WHERE (aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration) <> '') " +
+                "OR (aircraft IS NOT NULL AND BTRIM(aircraft) <> '') ORDER BY dep_time DESC"
             );
             const counts = new Map();
             for (const row of rows.rows) {
-                const name = String(row.aircraft || "").trim();
+                const name = String(row.aircraft || row.aircraft_registration || "Unknown aircraft").trim();
                 const registration = row.aircraft_registration || extractRegistration(name);
                 const key = registration || name.toLowerCase();
                 let item = counts.get(key);
