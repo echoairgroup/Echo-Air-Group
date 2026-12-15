@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="site-shell.css">
-  <link rel="stylesheet" href="route-centre.css?v=20261215-aircraft-station-flow">
+  <link rel="stylesheet" href="route-centre.css?v=20261215-automatic-newsky-positions">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
 </head>
@@ -167,8 +167,8 @@
           <label class="rc-aircraft-availability-toggle" for="rcOnlyWithAvailableAircraft">
             <input id="rcOnlyWithAvailableAircraft" name="onlyWithAvailableAircraft" type="checkbox" value="true">
             <span>
-              <strong>Only generate from airports with an available aircraft</strong>
-              <small>When enabled, the route must start where an Echo Air Group aircraft has an Operations-verified station from the last 24 hours. The result will show its exact registration and model.</small>
+              <strong>Only generate from airports with a recently recorded aircraft</strong>
+              <small>When enabled, Route Centre automatically uses each aircraft's latest completed NewSky flight to infer its last known arrival airport (up to 72 hours old). The result shows the exact registration and model.</small>
             </span>
           </label>
 
@@ -176,7 +176,7 @@
             <div>
               <span class="rc-eyebrow">NEW SKY · LIVE MAP</span>
               <strong>View current Echo Air Group traffic in NewSky.</strong>
-              <p>The option above uses the separate Operations station checks, not guessed locations from flight history. It is not automatic NewSky parked-aircraft tracking; an Operations staff member must confirm each station.</p>
+              <p>Aircraft locations are inferred automatically from the latest completed NewSky flight records. This is a last-known arrival airport, not a live confirmation that an aircraft is still parked there or operational.</p>
             </div>
             <a href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky Live Map ↗</a>
           </div>
@@ -310,6 +310,6 @@
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js?v=20261215-route-centre-content-fix"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="route-centre-ui.js?v=20261215-aircraft-station-flow"></script>
+<script src="route-centre-ui.js?v=20261215-automatic-newsky-positions"></script>
 </body>
 </html>
