@@ -926,11 +926,16 @@ function getAircraft(flight) {
         typeof aircraft === "object"
     ) {
 
+        const airframe = aircraft.airframe && typeof aircraft.airframe === "object" ? aircraft.airframe : {};
         return (
             aircraft.name ||
             aircraft.model ||
+            airframe.name ||
+            airframe.model ||
             aircraft.icao ||
             aircraft.type ||
+            airframe.icao ||
+            airframe.type ||
             "Unknown aircraft"
         );
     }
@@ -956,8 +961,12 @@ function getAircraftType(flight) {
     const aircraftObject = flight && flight.aircraft && typeof flight.aircraft === "object"
         ? flight.aircraft
         : null;
+    const airframeObject = aircraftObject && aircraftObject.airframe && typeof aircraftObject.airframe === "object"
+        ? aircraftObject.airframe
+        : null;
     const direct = firstValue(flight, ["aircraftType", "aircraft_type", "aircraftModel", "aircraft_model", "icaoType", "icao_type", "equipmentType"]) ||
-        firstValue(aircraftObject, ["model", "type", "icaoType", "icao_type", "icao"]);
+        firstValue(aircraftObject, ["model", "type", "icaoType", "icao_type", "icao"]) ||
+        firstValue(airframeObject, ["icao", "icaoType", "icao_type", "type", "model", "name"]);
     if (direct !== null && direct !== undefined && String(direct).trim()) {
         return String(direct).trim().slice(0, 120);
     }
