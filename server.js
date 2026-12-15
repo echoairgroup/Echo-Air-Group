@@ -4230,7 +4230,8 @@ async function saveNewSkyAirlineFlights(allFlights) {
             "OR newsky_airline_flights.duration IS DISTINCT FROM COALESCE(EXCLUDED.duration,newsky_airline_flights.duration) " +
             "OR newsky_airline_flights.distance IS DISTINCT FROM COALESCE(EXCLUDED.distance,newsky_airline_flights.distance) " +
             "OR newsky_airline_flights.dep_time IS DISTINCT FROM COALESCE(EXCLUDED.dep_time,newsky_airline_flights.dep_time) " +
-            "RETURNING (xmax = 0) AS inserted"
+            "RETURNING (xmax = 0) AS inserted",
+            values
         );
         for (const row of saved.rows) {
             if (row.inserted) imported++;
