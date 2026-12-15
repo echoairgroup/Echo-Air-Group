@@ -403,7 +403,9 @@ function renderRoute(route, candidateCount, options = {}) {
   flightNumber.autocomplete = "off";
 
   aircraftLabel.appendChild(aircraftSelect);
-  dispatchFields.append(aircraftLabel, flightNumberLabel, customTypeLabel, customType, flightNumber);
+  customTypeLabel.appendChild(customType);
+  flightNumberLabel.appendChild(flightNumber);
+  dispatchFields.append(aircraftLabel, customTypeLabel, flightNumberLabel);
   aircraftSelect.addEventListener("change", () => {
     customType.hidden = aircraftSelect.value !== "CUSTOM";
     customTypeLabel.hidden = customType.hidden;
