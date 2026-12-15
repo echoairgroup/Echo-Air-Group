@@ -212,4 +212,5 @@ test("filters NewSky active flights by aircraft type aliases",()=>{
  const result=normalizeNewSkyLiveFlights(payload,"Airbus A320");
  assert.deepEqual(result.originAirports,["EDDF"]);
  assert.equal(normalizeAircraftTypeCode("Boeing 737-800"),"B738");
+ assert.equal(normalizeAircraftTypeCode("Boeing 737 MAX 8"),"B38M");
 });
