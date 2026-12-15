@@ -331,3 +331,7 @@
 .rc-matched-aircraft-copy>span:last-child{color:#607050;font-size:11px;font-weight:800}
 .rc-matched-aircraft-note{margin:0;color:#7a8772;font-size:9px;line-height:1.6;text-align:right}
 @media(max-width:620px){.rc-matched-aircraft{align-items:flex-start;flex-direction:column;gap:8px}.rc-matched-aircraft-note{text-align:left}}
+
+.rc-empty-help-link{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;padding:11px 15px;border:1px solid #dce8cf;border-radius:9px;background:#f6faef;color:#46651d;font-size:10px;font-weight:900;text-decoration:none;transition:background .16s ease,border-color .16s ease}
+.rc-empty-help-link:hover{background:#edf5e2;border-color:#b9d59a}
+.rc-empty-help-link:focus-visible{outline:3px solid rgba(145,189,55,.35);outline-offset:3px}
