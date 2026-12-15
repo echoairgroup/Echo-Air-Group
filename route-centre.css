@@ -300,14 +300,14 @@
 }
 
 
-/* Optional route-origin filter powered by NewSky's active-flight feed. */
-.rc-aircraft-filter{margin-top:17px;padding:13px;border:1px solid #e0e8d8;border-radius:10px;background:#f8fbf4}
-.rc-aircraft-filter-label{display:flex!important;align-items:flex-start;gap:10px;margin:0!important;cursor:pointer}
-.rc-aircraft-filter-label input[type="checkbox"]{flex:0 0 17px;width:17px;min-width:17px;min-height:17px;height:17px;margin:2px 0 0;padding:0;border:0;border-radius:4px;background:transparent;accent-color:#83b427;box-shadow:none;cursor:pointer}
-.rc-aircraft-filter-label span{display:grid;gap:5px;min-width:0}
-.rc-aircraft-filter-label strong{color:#273520;font-size:10px;font-weight:950;line-height:1.45}
-.rc-aircraft-filter-label small{color:#798574;font-size:9px;font-weight:500;line-height:1.55}
-.rc-aircraft-filter-label:focus-within{outline:2px solid rgba(143,202,34,.5);outline-offset:4px;border-radius:4px}
+/* NewSky live-map link; the website does not infer parked positions from flight history. */
+.rc-newsky-live-note{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:16px;padding:15px 16px;border:1px solid #dfe8d8;border-radius:11px;background:#f7faf4}
+.rc-newsky-live-note>div{display:grid;gap:6px;min-width:0}
+.rc-newsky-live-note strong{color:#273520;font-size:11px;font-weight:950}
+.rc-newsky-live-note p{margin:0;color:#798574;font-size:9px;line-height:1.6}
+.rc-newsky-live-note>a{flex:0 0 auto;padding:10px 12px;border-radius:7px;background:#84b52c;color:#fff;text-decoration:none;font-size:9px;font-weight:950;white-space:nowrap}
+.rc-newsky-live-note>a:hover{background:#709c22}
+@media(max-width:620px){.rc-newsky-live-note{align-items:flex-start;flex-direction:column}.rc-newsky-live-note>a{width:100%;text-align:center}}
 
 
 /* Aircraft preference controls */
