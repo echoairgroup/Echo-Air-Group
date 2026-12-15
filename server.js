@@ -4470,7 +4470,7 @@ async function startAutomaticFlightSync() {
         if (automaticFlightSyncInProgress) return;
         try {
             const state = await query(
-                "SELECT last_completed_at, last_full_sync_at, distance_parser_version " +
+                "SELECT last_completed_at, last_full_sync_at, distance_parser_version, airline_flights_full_synced_at " +
                 "FROM flight_sync_state WHERE sync_key = 'global'"
             );
             const row = state.rows[0] || {};
@@ -4486,8 +4486,9 @@ async function startAutomaticFlightSync() {
 
             const currentDataVersion = Boolean(row.last_full_sync_at) &&
                 Number(row.distance_parser_version || 0) >= 2;
+            const hasAirlineHistoryBackfill = Boolean(row.airline_flights_full_synced_at);
             console.warn("[NewSky] Successful sync is stale; starting automatic fallback.");
-            await runAutomaticFlightSync(currentDataVersion ? "recent" : "full");
+            await runAutomaticFlightSync(currentDataVersion && hasAirlineHistoryBackfill ? "recent" : "full");
         } catch (error) {
             console.error("Scheduled flight sync did not finish:", error.message);
         }
@@ -4504,7 +4505,8 @@ app.get("/api/sync/status", async (req, res) => {
     try {
         const result = await query(
             "SELECT status, last_started_at, last_completed_at, last_full_sync_at, " +
-            "last_error, linked_pilots, flights_received, flights_imported, flights_updated " +
+            "last_error, linked_pilots, flights_received, flights_imported, flights_updated, " +
+            "airline_flights_full_synced_at, airline_flights_received, airline_flights_imported, airline_flights_updated " +
             "FROM flight_sync_state WHERE sync_key = 'global'"
         );
         const state = result.rows[0] || null;
@@ -4526,7 +4528,11 @@ app.get("/api/sync/status", async (req, res) => {
                     linkedPilots: Number(state.linked_pilots || 0),
                     flightsReceived: Number(state.flights_received || 0),
                     flightsImported: Number(state.flights_imported || 0),
-                    flightsUpdated: Number(state.flights_updated || 0)
+                    flightsUpdated: Number(state.flights_updated || 0),
+                    airlineHistoryFullSyncAt: state.airline_flights_full_synced_at || null,
+                    airlineFlightsReceived: Number(state.airline_flights_received || 0),
+                    airlineFlightsImported: Number(state.airline_flights_imported || 0),
+                    airlineFlightsUpdated: Number(state.airline_flights_updated || 0)
                 }
                 : null
         });
@@ -4593,12 +4599,13 @@ app.post("/api/sync/scheduled", async (req, res) => {
 
     try {
         const syncState = await query(
-            "SELECT last_full_sync_at, distance_parser_version FROM flight_sync_state WHERE sync_key = 'global'"
+            "SELECT last_full_sync_at, distance_parser_version, airline_flights_full_synced_at FROM flight_sync_state WHERE sync_key = 'global'"
         );
         const syncRow = syncState.rows[0] || {};
         const currentDataVersion = Boolean(syncRow.last_full_sync_at) &&
             Number(syncRow.distance_parser_version || 0) >= 2;
-        const result = await runAutomaticFlightSync(currentDataVersion ? "recent" : "full");
+        const hasAirlineHistoryBackfill = Boolean(syncRow.airline_flights_full_synced_at);
+        const result = await runAutomaticFlightSync(currentDataVersion && hasAirlineHistoryBackfill ? "recent" : "full");
 
         if (result.skipped) {
             return res.status(202).json({
@@ -4617,7 +4624,10 @@ app.post("/api/sync/scheduled", async (req, res) => {
             flightsReceived: result.flightsReceived,
             flightsImported: result.flightsImported,
             flightsUpdated: result.flightsUpdated,
-            flightsSkipped: result.flightsSkipped
+            flightsSkipped: result.flightsSkipped,
+            airlineFlightsReceived: result.airlineFlightsReceived,
+            airlineFlightsImported: result.airlineFlightsImported,
+            airlineFlightsUpdated: result.airlineFlightsUpdated
         });
     } catch (error) {
         console.error("Scheduled NewSky sync failed:", error && error.message ? error.message : error);
