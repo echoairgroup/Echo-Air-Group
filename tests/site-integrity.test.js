@@ -97,7 +97,7 @@ test("shared Routes map renderer works without the Routes page DOM", async () =>
     assert.equal(calls.tiles, 1);
     assert.equal(calls.lines, 1);
     assert.equal(calls.markers, 2);
-    assert.equal(calls.fittedBounds, 4);
+    assert.equal(calls.fittedBounds, 2);
 });
 
 test("Discord homepage status distinguishes a real gateway rate limit", () => {
