@@ -33,11 +33,11 @@ test("homepage recent flight activity uses a real OpenStreetMap map", () => {
 
     assert.match(html, /id="eagHomeRecentRoutesMap"/);
     assert.match(html, /OpenStreetMap tiles/);
-    assert.match(mapScript, /L\\.map\\(target/);
-    assert.match(mapScript, /tile\\.openstreetmap\\.org/);
-    assert.match(mapScript, /\\/platform\\/airport-coordinates\\?codes=/);
-    assert.match(mapScript, /\\/platform\\/routes\\?days=30/);
-    assert.match(mapStyles, /\\.leaflet-container/);
+    assert.ok(mapScript.includes("L.map(target"));
+    assert.ok(mapScript.includes("tile.openstreetmap.org"));
+    assert.ok(mapScript.includes("/platform/airport-coordinates?codes="));
+    assert.ok(mapScript.includes("/platform/routes?days=30"));
+    assert.ok(mapStyles.includes(".leaflet-container"));
     assert.doesNotMatch(mapScript, /WORLD_LAND|MAP_SVG_NS|projectMapPoint/);
 });
 
@@ -49,8 +49,8 @@ test("Discord homepage status distinguishes a real gateway rate limit", () => {
     assert.match(server, /discordRateLimitUntil/);
     assert.match(server, /markDiscordGatewayRateLimited/);
     assert.match(platform, /label: "Rate limited"/);
-    assert.match(platform, /runtime\\.discordStatusDetail/);
-    assert.match(widget, /item\\.detail/);
+    assert.ok(platform.includes("runtime.discordStatusDetail"));
+    assert.ok(widget.includes("item.detail"));
 });
 
 test("team page lists the current published Echo Air Group team", () => {
