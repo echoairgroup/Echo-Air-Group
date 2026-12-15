@@ -258,3 +258,5 @@
  .rc-route-map .leaflet-control-attribution{font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){.rc-map-route-line{animation:none}}
+
+.rc-simbrief-fields label[hidden]{display:none}
