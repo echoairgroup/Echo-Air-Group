@@ -1719,7 +1719,6 @@ let discordReady = false;
 let discordStartPromise = null;
 let discordReconnectTimer = null;
 let discordReconnectAttempt = 0;
-let discordPublicGatewayProbeStarted = false;
 let discordRateLimitUntil = 0;
 let discordStatusDetail = "Waiting for Discord gateway connection.";
 
@@ -1966,60 +1965,6 @@ async function startDiscordBot() {
         console.log(
             `[Discord] Starting gateway connection (token configured; server ID configured: ${Boolean(DISCORD_GUILD_ID)}).`
         );
-
-        // One public, unauthenticated probe distinguishes basic Render-to-Discord
-        // reachability from bot-token or /gateway/bot rate-limit problems.
-        if (!discordPublicGatewayProbeStarted) {
-            discordPublicGatewayProbeStarted = true;
-            const probeController = new AbortController();
-            const probeTimeout = setTimeout(() => probeController.abort(), 10_000);
-
-            void fetch("https://discord.com/api/v10/gateway", {
-                signal: probeController.signal
-            }).then(async response => {
-                const payload = await response.json().catch(() => ({}));
-                const retryAfterHeader = response.headers.get("retry-after");
-                const retryAfterSeconds = Number(payload.retry_after ?? retryAfterHeader ?? 0);
-                const rateLimitScope = response.headers.get("x-ratelimit-scope") || "unknown";
-                const globalRateLimit =
-                    response.headers.get("x-ratelimit-global") === "true" ||
-                    payload.global === true;
-
-                console.log(
-                    `[Discord] Public gateway reachability: HTTP ${response.status}; gatewayUrlPresent=${Boolean(payload.url)}; retryAfterSeconds=${retryAfterSeconds || "none"}; scope=${rateLimitScope}; global=${globalRateLimit}.`
-                );
-
-                // An unauthenticated /gateway 429 is IP-scoped. Honour its
-                // Retry-After (Discord specifies seconds) so the login promise
-                // is not destroyed while Discord is still blocking this route.
-                if (
-                    response.status === 429 &&
-                    Number.isFinite(retryAfterSeconds) &&
-                    retryAfterSeconds > 0 &&
-                    readyTimeout
-                ) {
-                    clearTimeout(readyTimeout);
-                    const cooldownWaitMs = Math.min(
-                        2_147_000_000,
-                        Math.max(180_000, retryAfterSeconds * 1000 + 30_000)
-                    );
-                    markDiscordGatewayRateLimited(cooldownWaitMs);
-                    readyTimeout = setTimeout(onReadyTimeout, cooldownWaitMs);
-
-                    if (typeof readyTimeout.unref === "function") {
-                        readyTimeout.unref();
-                    }
-
-                    console.warn(
-                        `[Discord] Keeping the gateway login alive through the IP rate-limit cooldown (${Math.ceil(cooldownWaitMs / 1000)} seconds).`
-                    );
-                }
-            }).catch(error => {
-                console.error("[Discord] Public gateway reachability failed:", error.message);
-            }).finally(() => {
-                clearTimeout(probeTimeout);
-            });
-        }
 
         // Let discord.js manage Discord's own API rate limits. An extra
         // /users/@me probe can consume the same REST budget and does not prove
