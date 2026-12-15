@@ -48,7 +48,8 @@ The root username allowlist is the bootstrap mechanism. Do not remove the final 
 - **Live system status:** backend process, Neon database, Discord bot and NewSky synchronization status.
 - **Fleet intelligence:** aircraft seen in imported NewSky flight records. Registration and activity are automatically derived. Home base is inferred from the most frequent departure airport in the last 180 days.
 - **Pilot activity:** shows each pilot's imported flight count, most recent flight and whether they flew during the last 30 days.
-- **Routes flown:** historical map and flight list for imported flights in the last 30 days.
+- **Routes flown:** historical map and flight list for imported flights in the last 30 days. The homepage and Routes page use real airport coordinates from the API and OpenStreetMap tiles; the maps show completed flight history, not live aircraft positions. OpenStreetMap attribution is displayed on the map.
+- **Discord status:** the homepage reflects the live Discord Gateway connection. If Discord rate-limits the Render server, the status reports the cooldown and keeps automatic reconnection enabled; it is not shown as connected until the Gateway READY event is received.
 - **Audit log:** records successful administrator changes, actor, action and timestamp. It avoids storing passwords or applicant form contents.
 - **Notifications:** lets administrators create and manage operational notices.
 - **Pilot profiles:** pilots can edit their public display name, profile photo and short bio. Flight totals, rank and achievements are calculated from imported NewSky records and cannot be edited manually.
