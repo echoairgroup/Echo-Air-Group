@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin.html
+Disallow: /manager.html
+Disallow: /Server.html
+
+Sitemap: https://echoairgroup.github.io/Echo-Air-Group/sitemap.xml
