@@ -19,12 +19,6 @@ const node = (tag, className, value) => {
   return element;
 };
 
-const svgNode = (tag, attributes) => {
-  const element = document.createElementNS(SVG_NS, tag);
-  Object.entries(attributes || {}).forEach(([name, value]) => element.setAttribute(name, String(value)));
-  return element;
-};
-
 const number = value => Number(value || 0).toLocaleString("en-GB");
 const duration = minutes => {
   const value = Math.max(0, Math.round(Number(minutes) || 0));
