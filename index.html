@@ -81,6 +81,7 @@
         href="style.css"
     >
     <link rel="stylesheet" href="platform-widgets.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 
 <style>
@@ -2986,10 +2987,10 @@ footer p {
                     <strong>Recent flight activity</strong>
                     <span>Completed Echo Air Group flights · Last 30 days</span>
                 </div>
-                <span class="home-map-status" id="eagHomeMapStatus" role="status" aria-live="polite">Shared Routes map · Last 30 days</span>
+                <span class="home-map-status" id="eagHomeMapStatus" role="status" aria-live="polite">Loading flight history…</span>
             </div>
             <div id="eagHomeRecentRoutesMap" class="home-recent-routes-map" role="region" aria-label="Map of Echo Air Group routes completed in the last 30 days">
-                <iframe src="flight-map.html?v=20261215-1" title="Interactive Echo Air Group completed flight map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                <div class="home-map-message">Loading recent flight routes…</div>
             </div>
             <p class="home-map-note">This interactive map uses real airport coordinates and OpenStreetMap tiles. Routes show completed NewSky flight history, not live aircraft positions. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Map data © OpenStreetMap contributors</a>. For current traffic, open the <a href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">NewSky live map</a>.</p>
         </div>
@@ -4142,7 +4143,8 @@ console.log(
     <script defer src="https://webcontrol-api.onrender.com/tracker.js" data-site-id="12700946-2cf0-4a24-9d0f-f0fa1e719d7f" data-site-key="fTb4Bh6XGwu__sPhSwlJ36WIt1MuQTBe" data-consent-managed="external"></script>
     <script src="cookie-consent.js"></script>
     <script src="site-shell.js?v=20261104-webcontrol"></script>
-<script src="homepage-data.js?v=20261215-2"></script>
+<script src="flown-routes.js?v=20261215-4"></script>
+<script src="homepage-data.js?v=20261215-3"></script>
 
 </body>
 </html>
