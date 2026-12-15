@@ -7,6 +7,7 @@
     const adminToken = () => sessionStorage.getItem("eag_admin_token") || localToken();
     let editingPlanId = null;
     let aircraftDirectory = [];
+    let routeStartAirports = new Set();
 
     function node(tag, className, text) {
         const element = document.createElement(tag);
@@ -214,17 +215,49 @@
                 ? (aircraft.positionFresh ? "Available · verified" : "Available · check expired")
                 : String(aircraft.positionStatus || "unverified").replace(/_/g, " ");
             const verified = aircraft.positionVerifiedAt ? "Last checked: " + dateTime(aircraft.positionVerifiedAt) : "No station check recorded";
+            const hasLoggedRoute = Boolean(aircraft.lastRecordedDepartureAirport && aircraft.lastRecordedArrivalAirport);
+            const loggedRoute = hasLoggedRoute
+                ? "Last NewSky route: " + aircraft.lastRecordedDepartureAirport + " → " + aircraft.lastRecordedArrivalAirport
+                : "No completed NewSky route found";
+            const loggedAt = aircraft.lastRecordedDeparture
+                ? "Flight departed: " + dateTime(aircraft.lastRecordedDeparture) +
+                    (Number(aircraft.lastRecordedDurationMinutes) > 0 ? " · " + duration(aircraft.lastRecordedDurationMinutes) : "")
+                : "Flight date unavailable";
             details.append(
                 node("strong", "", aircraft.registration + " · " + type),
                 node("small", "", position + " · " + status),
-                node("small", "", verified)
+                node("small", "", verified),
+                node("small", "", loggedRoute),
+                node("small", "", loggedAt)
             );
+
+            const actions = node("div", "ops-aircraft-state-actions");
+            const review = node("button", "", "Review last arrival");
+            review.type = "button";
+            const lastArrival = String(aircraft.lastRecordedArrivalAirport || "").toUpperCase();
+            review.disabled = aircraft.positionStatus === "reserved" || !lastArrival || !routeStartAirports.has(lastArrival);
+            if (!lastArrival) review.title = "No completed NewSky arrival is recorded for this aircraft.";
+            else if (!routeStartAirports.has(lastArrival)) review.title = "No valid historical departure route starts at this airport.";
+            else if (review.disabled) review.title = "This aircraft is reserved in an active assignment.";
+            review.addEventListener("click", () => {
+                fillAircraftStationForm({
+                    ...aircraft,
+                    currentAirport: lastArrival,
+                    positionStatus: "unverified"
+                }, true);
+                setStatus($("#aircraftStationStatus"),
+                    "Suggested only: NewSky last recorded " + aircraft.registration + " arriving at " + lastArrival +
+                    (aircraft.lastRecordedDeparture ? " on a flight departed " + dateTime(aircraft.lastRecordedDeparture) : "") +
+                    ". Confirm its actual current station before selecting Available.");
+            });
+
             const edit = node("button", "", "Edit station");
             edit.type = "button";
             edit.disabled = aircraft.positionStatus === "reserved";
             if (edit.disabled) edit.title = "This aircraft is reserved in an active assignment.";
             edit.addEventListener("click", () => fillAircraftStationForm(aircraft, true));
-            row.append(details, edit);
+            actions.append(review, edit);
+            row.append(details, actions);
             root.appendChild(row);
         });
     }
@@ -256,6 +289,7 @@
         try {
             const data = await request("/platform/route-centre/fleet", {}, "admin");
             aircraftDirectory = Array.isArray(data.fleet) ? data.fleet : [];
+            routeStartAirports = new Set(Array.isArray(data.airports) ? data.airports : []);
             const selectedPlan = selectedRegistration || planSelect.value;
             planSelect.replaceChildren(node("option", "", "Not bound — excluded from generated assignments"));
             aircraftDirectory.forEach((aircraft) => {
