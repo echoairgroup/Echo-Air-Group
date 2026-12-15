@@ -324,6 +324,17 @@ async function initializePlatformSchema(query) {
     const statements = [
         "ALTER TABLE flights ADD COLUMN IF NOT EXISTS aircraft_registration TEXT",
         "ALTER TABLE flights ADD COLUMN IF NOT EXISTS aircraft_type TEXT",
+        "CREATE TABLE IF NOT EXISTS newsky_airline_flights (" +
+            "newsky_id TEXT PRIMARY KEY, pilot_newsky_id TEXT, dep_icao TEXT, arr_icao TEXT, aircraft TEXT, " +
+            "aircraft_registration TEXT, aircraft_type TEXT, duration DOUBLE PRECISION, distance DOUBLE PRECISION, " +
+            "dep_time TEXT, synced_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+        "CREATE INDEX IF NOT EXISTS newsky_airline_flights_registration_idx ON newsky_airline_flights (aircraft_registration, dep_time DESC)",
+        "CREATE INDEX IF NOT EXISTS newsky_airline_flights_route_idx ON newsky_airline_flights (dep_icao, arr_icao)",
+        "CREATE INDEX IF NOT EXISTS newsky_airline_flights_pilot_idx ON newsky_airline_flights (pilot_newsky_id, dep_time DESC)",
+        "ALTER TABLE flight_sync_state ADD COLUMN IF NOT EXISTS airline_flights_full_synced_at TIMESTAMPTZ",
+        "ALTER TABLE flight_sync_state ADD COLUMN IF NOT EXISTS airline_flights_received INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE flight_sync_state ADD COLUMN IF NOT EXISTS airline_flights_imported INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE flight_sync_state ADD COLUMN IF NOT EXISTS airline_flights_updated INTEGER NOT NULL DEFAULT 0",
         "CREATE INDEX IF NOT EXISTS flights_dep_time_platform_idx ON flights (dep_time)",
         "CREATE TABLE IF NOT EXISTS platform_admin_roles (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK (role IN ('admin','operations_manager','academy_manager','analyst','viewer','academy_instructor','academy_examiner')), granted_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
         "ALTER TABLE platform_admin_roles DROP CONSTRAINT IF EXISTS platform_admin_roles_role_check",
@@ -363,6 +374,19 @@ async function initializePlatformSchema(query) {
         "CASE WHEN BTRIM(COALESCE(aircraft,'')) ~* '^(?:[A-Z0-9]{1,2}-[A-Z0-9]{3,5}|N[1-9][0-9]{0,4}[A-Z]{0,2})' " +
         "THEN UPPER(SUBSTRING(BTRIM(aircraft) FROM '^(?:[A-Z0-9]{1,2}-[A-Z0-9]{3,5}|N[1-9][0-9]{0,4}[A-Z]{0,2})')) ELSE NULL END) " +
         "WHERE aircraft_registration IS NULL AND aircraft IS NOT NULL"
+    );
+
+    // Seed existing linked-pilot history while the automatic all-airline
+    // history backfill is running. This intentionally does not set the
+    // all-airline full-sync marker.
+    await query(
+        "INSERT INTO newsky_airline_flights " +
+        "(newsky_id,pilot_newsky_id,dep_icao,arr_icao,aircraft,aircraft_registration,aircraft_type,duration,distance,dep_time,synced_at) " +
+        "SELECT f.newsky_id,u.newsky_pilot_id,f.dep_icao,f.arr_icao,f.aircraft,f.aircraft_registration,f.aircraft_type," +
+        "f.duration,f.distance,f.dep_time,COALESCE(f.synced_at,CURRENT_TIMESTAMP) " +
+        "FROM flights f LEFT JOIN users u ON u.id=f.user_id " +
+        "WHERE f.newsky_id IS NOT NULL AND BTRIM(f.newsky_id)<>'' " +
+        "ON CONFLICT (newsky_id) DO NOTHING"
     );
 
     for (const course of SEED_COURSES) {
@@ -815,9 +839,9 @@ function registerPlatformRoutes(app, dependencies) {
         try {
             const days = clamp(req.query.days || 30, 1, 31);
             const result = await query(
-                "SELECT f.id, f.dep_icao, f.arr_icao, f.aircraft, f.aircraft_registration, f.aircraft_type, " +
+                "SELECT f.newsky_id AS id, f.dep_icao, f.arr_icao, f.aircraft, f.aircraft_registration, f.aircraft_type, " +
                 "f.duration, f.distance, f.dep_time, u.id AS pilot_id, u.username, u.display_name " +
-                "FROM flights f LEFT JOIN users u ON u.id = f.user_id " +
+                "FROM newsky_airline_flights f LEFT JOIN users u ON UPPER(BTRIM(u.newsky_pilot_id)) = UPPER(BTRIM(f.pilot_newsky_id)) " +
                 "WHERE CASE WHEN f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN f.dep_time::timestamptz >= NOW() - ($1::text || ' days')::interval ELSE FALSE END " +
                 "AND f.dep_icao IS NOT NULL AND f.arr_icao IS NOT NULL " +
                 "ORDER BY f.dep_time DESC",
@@ -850,11 +874,11 @@ function registerPlatformRoutes(app, dependencies) {
                 "SELECT UPPER(BTRIM(f.dep_icao)) AS departure, UPPER(BTRIM(f.arr_icao)) AS arrival, " +
                 "COUNT(*)::INTEGER AS total_flights, " +
                 "COUNT(*) FILTER (WHERE CASE WHEN f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN f.dep_time::timestamptz >= NOW() - INTERVAL '30 days' ELSE FALSE END)::INTEGER AS flights_30d, " +
-                "COUNT(DISTINCT f.user_id)::INTEGER AS pilot_count, " +
+                "COUNT(DISTINCT f.pilot_newsky_id)::INTEGER AS pilot_count, " +
                 "MAX(CASE WHEN f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' THEN f.dep_time::timestamptz ELSE NULL END) AS last_flown_at, " +
                 "COALESCE(o.archived, FALSE) AS archived, COALESCE(o.reason, '') AS archive_reason, " +
                 "o.changed_at AS status_changed_at, changed_by.username AS status_changed_by " +
-                "FROM flights f " +
+                "FROM newsky_airline_flights f " +
                 "LEFT JOIN platform_route_overrides o ON o.departure_icao = UPPER(BTRIM(f.dep_icao)) AND o.arrival_icao = UPPER(BTRIM(f.arr_icao)) " +
                 "LEFT JOIN users changed_by ON changed_by.id = o.changed_by " +
                 "WHERE f.dep_icao IS NOT NULL AND BTRIM(f.dep_icao) <> '' " +
@@ -901,7 +925,7 @@ function registerPlatformRoutes(app, dependencies) {
         const reason = String(req.body && req.body.reason || "").trim().slice(0, 300);
         try {
             const exists = await query(
-                "SELECT 1 FROM flights WHERE UPPER(BTRIM(dep_icao)) = $1 AND UPPER(BTRIM(arr_icao)) = $2 LIMIT 1",
+                "SELECT 1 FROM newsky_airline_flights WHERE UPPER(BTRIM(dep_icao)) = $1 AND UPPER(BTRIM(arr_icao)) = $2 LIMIT 1",
                 [departure, arrival]
             );
             if (!exists.rows.length) return res.status(404).json({ error: "This route is not present in imported flight history." });
@@ -933,7 +957,7 @@ function registerPlatformRoutes(app, dependencies) {
         try {
             const result = await query(
                 "SELECT aircraft, aircraft_registration, aircraft_type, dep_icao, dep_time " +
-                "FROM flights WHERE aircraft IS NOT NULL AND BTRIM(aircraft) <> '' ORDER BY dep_time DESC"
+                "FROM newsky_airline_flights WHERE aircraft IS NOT NULL AND BTRIM(aircraft) <> '' ORDER BY dep_time DESC"
             );
             const groups = new Map();
             const now = Date.now();
@@ -999,7 +1023,7 @@ function registerPlatformRoutes(app, dependencies) {
                     noFlights30d: aircraft.filter(item => item.flights30d === 0).length,
                     registrationsKnown: aircraft.filter(item => item.registration).length
                 },
-                source: "Unique aircraft observed in imported NewSky flights. NewSky's public fleet scope is currently not used."
+                source: "All aircraft observed in the NewSky airline flight feed, including flights by pilots without linked Echo website accounts. The public NewSky fleet scope is not currently used."
             });
         } catch (error) {
             console.error("Platform fleet error:", error.message);
@@ -1099,7 +1123,7 @@ function registerPlatformRoutes(app, dependencies) {
         try {
             const rows = await query(
                 "SELECT aircraft, aircraft_registration, aircraft_type, dep_icao, dep_time " +
-                "FROM flights WHERE aircraft IS NOT NULL AND BTRIM(aircraft) <> '' ORDER BY dep_time DESC"
+                "FROM newsky_airline_flights WHERE aircraft IS NOT NULL AND BTRIM(aircraft) <> '' ORDER BY dep_time DESC"
             );
             const counts = new Map();
             for (const row of rows.rows) {
