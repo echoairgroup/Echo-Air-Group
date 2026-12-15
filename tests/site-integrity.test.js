@@ -1,0 +1,88 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(ROOT, file), "utf8");
+
+test("homepage no longer exposes internal image setup instructions or stale launch news", () => {
+    const html = read("index.html");
+    for (const phrase of [
+        "Replace these background URLs",
+        "Replace these images with screenshots",
+        "Add your own flight screenshot here",
+        "A few visual examples for your network",
+        "August 8, 2026",
+        "July 2026",
+        "CUSTOM IMAGE"
+    ]) {
+        assert.equal(html.toLowerCase().includes(phrase.toLowerCase()), false, phrase);
+    }
+    assert.match(html, /Explore the <span>Platform\.<\/span>/);
+    assert.match(html, /og:title/);
+    assert.match(html, /application\/ld\+json/);
+});
+
+test("team page lists the current published Echo Air Group team", () => {
+    const html = read("team.html");
+    for (const name of ["Christian Ohms", "Eliaz Törnqvist", "Slaagi", "Tom"]) {
+        assert.ok(html.includes(name), "Missing team profile: " + name);
+    }
+    for (const draftName of ["Alex Morgan", "Jordan Blake", "Sofia Bennett", "Daniel Reed"]) {
+        assert.equal(html.includes(draftName), false, "Draft profile remains: " + draftName);
+    }
+});
+
+test("boarding pass does not show sample booking information before a booking is confirmed", () => {
+    const html = read("booking.html");
+    for (const sample of ["EAG123ABC", "ECV000", "11 Aug 2026", "12A", "30 minutes before departure"]) {
+        assert.equal(html.includes(sample), false, "Sample boarding-pass value remains: " + sample);
+    }
+    assert.match(html, /id="passBooking">—<\/strong>/);
+});
+
+test("robots.txt points crawlers to the public sitemap and excludes admin pages", () => {
+    const robots = read("robots.txt");
+    assert.match(robots, /Sitemap: https:\/\/echoairgroup\.github\.io\/Echo-Air-Group\/sitemap\.xml/);
+    assert.match(robots, /Disallow: \/admin\.html/);
+    assert.match(robots, /Disallow: \/manager\.html/);
+});
+
+test("XML sitemap includes the canonical homepage and core public sections", () => {
+    const sitemap = read("sitemap.xml");
+    assert.match(sitemap, /<urlset[^>]+xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/);
+    for (const page of ["/Echo-Air-Group/", "routes.html", "route-centre.html", "fleet.html", "join.html", "liveries.html"]) {
+        assert.ok(sitemap.includes(page), "Sitemap is missing " + page);
+    }
+});
+
+test("relative local HTML, stylesheet, script and image references resolve", () => {
+    const htmlFiles = fs.readdirSync(ROOT).filter(file => file.endsWith(".html"));
+    const missing = [];
+
+    for (const file of htmlFiles) {
+        const html = read(file);
+        const attributes = /\b(href|src)=["']([^"']+)["']/gi;
+        let match;
+        while ((match = attributes.exec(html))) {
+            const url = match[2].trim();
+            if (!url || url.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) continue;
+            const pathname = url.split(/[?#]/, 1)[0];
+            if (!pathname) continue;
+            let decoded;
+            try { decoded = decodeURIComponent(pathname); }
+            catch { missing.push(file + " -> " + url + " (invalid URL encoding)"); continue; }
+            const target = path.resolve(ROOT, decoded === "/" ? "index.html" : decoded);
+            if (!target.startsWith(ROOT + path.sep) && target !== path.join(ROOT, "index.html")) {
+                missing.push(file + " -> " + url + " (outside site root)");
+            } else if (!fs.existsSync(target)) {
+                missing.push(file + " -> " + url);
+            }
+        }
+    }
+
+    assert.deepEqual(missing, [], "Broken local references:\n" + missing.join("\n"));
+});
