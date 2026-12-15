@@ -26,6 +26,33 @@ test("homepage no longer exposes internal image setup instructions or stale laun
     assert.match(html, /application\/ld\+json/);
 });
 
+test("homepage recent flight activity uses a real OpenStreetMap map", () => {
+    const html = read("index.html");
+    const mapScript = read("homepage-data.js");
+    const mapStyles = read("homepage-map.css");
+
+    assert.match(html, /id="eagHomeRecentRoutesMap"/);
+    assert.match(html, /OpenStreetMap tiles/);
+    assert.match(mapScript, /L\\.map\\(target/);
+    assert.match(mapScript, /tile\\.openstreetmap\\.org/);
+    assert.match(mapScript, /\\/platform\\/airport-coordinates\\?codes=/);
+    assert.match(mapScript, /\\/platform\\/routes\\?days=30/);
+    assert.match(mapStyles, /\\.leaflet-container/);
+    assert.doesNotMatch(mapScript, /WORLD_LAND|MAP_SVG_NS|projectMapPoint/);
+});
+
+test("Discord homepage status distinguishes a real gateway rate limit", () => {
+    const server = read("server.js");
+    const platform = read("platform-extension.js");
+    const widget = read("platform-live-status.js");
+
+    assert.match(server, /discordRateLimitUntil/);
+    assert.match(server, /markDiscordGatewayRateLimited/);
+    assert.match(platform, /label: "Rate limited"/);
+    assert.match(platform, /runtime\\.discordStatusDetail/);
+    assert.match(widget, /item\\.detail/);
+});
+
 test("team page lists the current published Echo Air Group team", () => {
     const html = read("team.html");
     for (const name of ["Christian Ohms", "Eliaz Törnqvist", "Slaagi", "Tom"]) {
