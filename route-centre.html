@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="site-shell.css">
-  <link rel="stylesheet" href="route-centre.css?v=20261215-newsky-live-aircraft">
+  <link rel="stylesheet" href="route-centre.css?v=20261215-fleet-selector-fix">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
 </head>
@@ -161,17 +161,16 @@
             <select id="rcAircraftType" name="aircraftType">
               <option value="">Any aircraft type</option>
             </select>
-            <p class="rc-field-note">Choices come from aircraft types in completed NewSky flights. A recognised ICAO type also pre-fills SimBrief.</p>
+            <p class="rc-field-note">Based on the 13 aircraft listed in the Echo Air Group Fleet. Your selection is carried into SimBrief. Historical routes are built from all completed EAG flights, not just flights previously flown in that aircraft type.</p>
           </div>
 
-          <div class="rc-aircraft-filter">
-            <label class="rc-aircraft-filter-label" for="rcOnlyWithAircraft">
-              <input id="rcOnlyWithAircraft" name="onlyWithAircraft" type="checkbox" value="true">
-              <span>
-                <strong>Only use airports linked to an active NewSky aircraft</strong>
-                <small>Uses the destination of an active flight as the aircraft's next departure airport after it lands. Airborne aircraft are not treated as parked.</small>
-              </span>
-            </label>
+          <div class="rc-newsky-live-note">
+            <div>
+              <span class="rc-eyebrow">LIVE AIRCRAFT POSITIONS</span>
+              <strong>View current Echo Air Group traffic in NewSky.</strong>
+              <p>NewSky's flight-history API does not provide verified parked-aircraft positions. Route Centre will not guess an aircraft's current airport from an old flight or an airborne destination.</p>
+            </div>
+            <a href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky Live Map ↗</a>
           </div>
 
           <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate another route</span><b>↗</b></button>
@@ -303,6 +302,6 @@
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js?v=20261215-route-centre-content-fix"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="route-centre-ui.js?v=20261215-newsky-live-aircraft"></script>
+<script src="route-centre-ui.js?v=20261215-fleet-selector-fix"></script>
 </body>
 </html>
