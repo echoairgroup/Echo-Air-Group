@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const ROOT = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(ROOT, file), "utf8");
@@ -45,6 +46,60 @@ test("homepage directly uses the shared Routes flight-map renderer", () => {
     assert.ok(mapStyles.includes(".home-map-message.home-map-error"));
     assert.equal(homepageData.includes("renderOperationsMap"), false);
 });
+test("shared Routes map renderer works without the Routes page DOM", async () => {
+    const source = read("flown-routes.js");
+    const calls = { maps: 0, tiles: 0, lines: 0, markers: 0, fittedBounds: 0 };
+    const layer = () => ({
+        addTo() { return this; },
+        bindPopup() { return this; },
+        bindTooltip() { return this; }
+    });
+    const map = {
+        remove() {},
+        fitBounds(bounds) { calls.fittedBounds = bounds.length; },
+        setView() {},
+        invalidateSize() {}
+    };
+    const window = {
+        ECHO_API_URL: "https://example.invalid/api",
+        L: {
+            map() { calls.maps += 1; return map; },
+            tileLayer() { calls.tiles += 1; return layer(); },
+            polyline() { calls.lines += 1; return layer(); },
+            circleMarker() { calls.markers += 1; return layer(); }
+        }
+    };
+    const document = {
+        getElementById() { return null; },
+        querySelector() { return null; }
+    };
+    const airportCsv = [
+        '"Airport","City","Country","AAA","EHAM",52.3086,4.7639',
+        '"Airport","City","Country","BBB","EGLL",51.4700,-0.4543'
+    ].join("\\n");
+    const context = {
+        window,
+        document,
+        fetch: async () => ({ ok: true, text: async () => airportCsv }),
+        setTimeout(callback) { callback(); }
+    };
+
+    vm.runInNewContext(source, context);
+    assert.equal(typeof window.EAGFlownRouteMap?.render, "function");
+
+    const target = { cleared: false, replaceChildren() { this.cleared = true; } };
+    await window.EAGFlownRouteMap.render(target, [
+        { departure: "EHAM", arrival: "EGLL" }
+    ]);
+
+    assert.equal(target.cleared, true);
+    assert.equal(calls.maps, 1);
+    assert.equal(calls.tiles, 1);
+    assert.equal(calls.lines, 1);
+    assert.equal(calls.markers, 2);
+    assert.equal(calls.fittedBounds, 4);
+});
+
 test("Discord homepage status distinguishes a real gateway rate limit", () => {
     const server = read("server.js");
     const platform = read("platform-extension.js");
