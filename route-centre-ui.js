@@ -97,11 +97,11 @@ function renderAircraftTypes(types) {
   if (!select) return;
   const previous = select.value;
   select.replaceChildren(new Option("Any aircraft type", ""));
-  const values = Array.from(new Set((Array.isArray(types) ? types : [])
-    .map(value => String(value || "").trim())
-    .filter(value => value && value.length <= 120)));
-  values.forEach(value => select.add(new Option(value, value)));
-  select.value = values.includes(previous) ? previous : "";
+  const values = Array.isArray(types) ? types.filter(item =>
+    item && typeof item.name === "string" && /^[A-Z0-9]{4}$/.test(String(item.icaoType || ""))
+  ) : [];
+  values.forEach(item => select.add(new Option(item.name + " · " + item.icaoType, item.icaoType)));
+  select.value = values.some(item => item.icaoType === previous) ? previous : "";
 }
 
 function renderSource(data) {
@@ -384,19 +384,18 @@ function renderRoute(route, candidateCount, options = {}) {
   aircraftSelect.id = "rcSimbriefAircraft";
   aircraftSelect.append(
     new Option("Select an aircraft", ""),
-    new Option("Airbus A319 · A319", "A319"),
-    new Option("Airbus A320 · A320", "A320"),
-    new Option("Airbus A320neo · A20N", "A20N"),
-    new Option("Airbus A321 · A321", "A321"),
     new Option("Airbus A321neo · A21N", "A21N"),
+    new Option("Airbus A320 · A320", "A320"),
+    new Option("Airbus A319 · A319", "A319"),
     new Option("Boeing 737-700 · B737", "B737"),
     new Option("Boeing 737-800 · B738", "B738"),
     new Option("Boeing 737 MAX 8 · B38M", "B38M"),
     new Option("Boeing 787-8 · B788", "B788"),
-    new Option("Boeing 787-9 · B789", "B789"),
-    new Option("Boeing 777-200 · B772", "B772"),
+    new Option("Airbus A320neo · A20N", "A20N"),
     new Option("Boeing 777-300ER · B77W", "B77W"),
-    new Option("Airbus A330-900 · A339", "A339"),
+    new Option("Airbus A380-800 · A388", "A388"),
+    new Option("Boeing 777-200 · B772", "B772"),
+    new Option("Boeing 777-200LR · B77L", "B77L"),
     new Option("Airbus A350-900 · A359", "A359"),
     new Option("Other aircraft (enter ICAO code)", "CUSTOM")
   );
@@ -691,7 +690,6 @@ async function generate(event, initial = false) {
       maxDurationMinutes: Math.round(Number($("rcDuration").value) * 60),
       legs: Number($("rcLegs").value),
       aircraftType: $("rcAircraftType").value || "",
-      onlyWithAircraft: $("rcOnlyWithAircraft").checked,
       excludeRoutes: exclusions
     };
     const data = await api("/operations/route-centre/generate", {
@@ -710,8 +708,7 @@ async function generate(event, initial = false) {
     renderRoute(data.route, data.candidateCount);
     feedback("Generated from " + number(data.routePairCount) +
       " historical airport pairs." +
-      (requestBody.aircraftType ? " Aircraft preference: " + requestBody.aircraftType + "." : "") +
-      (requestBody.onlyWithAircraft ? " First departure is the destination of an active NewSky flight and is usable after that aircraft lands." : "") +
+      (requestBody.aircraftType ? " SimBrief aircraft: " + requestBody.aircraftType + "." : "") +
       " Flight times and distances are historical averages, not an OFP.");
   } catch (error) {
     emptyResult("The route generator could not complete.", error.message, "ERROR");
