@@ -217,3 +217,7 @@
  .rc-map-route-line{animation:none}
  .rc-action-button{transition:none}
 }
+.rc-readiness-tools{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;flex-shrink:0}
+.rc-readiness-card[data-state="stale"]{border-left-color:#d6a64b}
+.rc-readiness-card[data-state="stale"] .rc-readiness-badge{border-color:#e8d9b8;background:#fbf3e5;color:#8b6722}
+@media(max-width:600px){.rc-readiness-tools{justify-content:flex-start}.rc-refresh-button{min-height:32px}}
