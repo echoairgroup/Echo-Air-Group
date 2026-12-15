@@ -168,7 +168,7 @@
       return response.text();
     }).then(csv => {
       const airports = new Map();
-      csv.split(/\\r?\\n/).forEach(line => {
+      csv.split(/\r?\n/).forEach(line => {
         if (!line.trim()) return;
         const fields = parseAirportCsvRow(line);
         const icao = String(fields[5] || "").trim().toUpperCase();
