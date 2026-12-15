@@ -191,26 +191,21 @@ test("optional aircraft-origin filter normalizes valid ICAO airport codes and ig
 
 
 
-test("normalizes NewSky active flights to their next departure airports",()=>{
- const {normalizeNewSkyLiveFlights}=require("../route-centre");
- const result=normalizeNewSkyLiveFlights({results:[
-  {airline:{icao:"ECV"},dep:{icao:"EHAM"},arr:{icao:"EDDF"},aircraft:{registration:"9H-EAI",airframe:{icao:"A320"}}},
-  {airline:{icao:"ECV"},dep:{icao:"EDDF"},arr:{icao:"LEBL"},aircraft:{registration:"9H-EAG",airframe:{icao:"B738"}}},
-  {airline:{icao:"OTHER"},dep:{icao:"EHAM"},arr:{icao:"EGLL"},aircraft:{airframe:{icao:"A320"}}},
-  {airline:{icao:"ECV"},dep:{icao:"EHAM"},arr:{icao:"BAD"},aircraft:{airframe:{icao:"A320"}}}
- ]});
- assert.equal(result.flights.length,2);
- assert.deepEqual(result.originAirports,["EDDF","LEBL"]);
- assert.equal(result.flights[0].registration,"9H-EAI");
+
+
+test("Route Centre aircraft choices match the published Echo Air Group fleet",()=>{
+ const {EAG_FLEET_AIRCRAFT}=require("../route-centre");
+ assert.deepEqual(EAG_FLEET_AIRCRAFT.map(item=>item.icaoType),[
+  "A21N","A320","A319","B737","B738","B38M","B788","A20N","B77W","A388","B772","B77L","A359"
+ ]);
+ assert.equal(EAG_FLEET_AIRCRAFT.length,13);
+ assert.equal(EAG_FLEET_AIRCRAFT.some(item=>item.icaoType==="E190"||item.icaoType==="B757"),false);
 });
-test("filters NewSky active flights by aircraft type aliases",()=>{
- const {normalizeNewSkyLiveFlights,normalizeAircraftTypeCode}=require("../route-centre");
- const payload={results:[
-  {airline:{icao:"ECV"},dep:{icao:"EHAM"},arr:{icao:"EDDF"},aircraft:{airframe:{icao:"A320"}}},
-  {airline:{icao:"ECV"},dep:{icao:"EDDF"},arr:{icao:"LEBL"},aircraft:{airframe:{icao:"B738"}}}
- ]};
- const result=normalizeNewSkyLiveFlights(payload,"Airbus A320");
- assert.deepEqual(result.originAirports,["EDDF"]);
- assert.equal(normalizeAircraftTypeCode("Boeing 737-800"),"B738");
- assert.equal(normalizeAircraftTypeCode("Boeing 737 MAX 8"),"B38M");
+test("Route Centre accepts only aircraft published in the Echo Air Group fleet",()=>{
+ const {getFleetAircraftType}=require("../route-centre");
+ assert.equal(getFleetAircraftType("A320").name,"Airbus A320");
+ assert.equal(getFleetAircraftType("B77L").name,"Boeing 777-200LR");
+ assert.equal(getFleetAircraftType("E190"),null);
+ assert.equal(getFleetAircraftType("B757"),null);
+ assert.equal(getFleetAircraftType("A320X"),null);
 });
