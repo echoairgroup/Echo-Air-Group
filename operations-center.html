@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="site-shell.css">
-    <link rel="stylesheet" href="operations-center.css?v=20261215-aircraft-stations">
+    <link rel="stylesheet" href="operations-center.css?v=20261215-route-station-fix">
     
     
     
@@ -205,7 +205,7 @@
                             </label>
                             <label class="full">Operations note<textarea name="notes" maxlength="500" rows="3" placeholder="Optional note for Operations staff."></textarea></label>
                         </div>
-                        <p class="ops-form-note">Only mark an aircraft available after confirming its actual current airport. This manual station check expires after 24 hours. NewSky's live map is not connected as a structured parked-aircraft feed.</p>
+                        <p class="ops-form-note">The last completed NewSky arrival is shown as a suggestion only; it is not proof of the aircraft's current location. Check the aircraft's actual station before choosing Available. Each Operations verification expires after 24 hours. <a href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open the NewSky map</a>.</p>
                         <div class="ops-form-actions"><button id="saveAircraftStationButton" class="ops-button primary" type="submit">Save aircraft station</button></div>
                         <p id="aircraftStationStatus" class="ops-form-status" role="status" aria-live="polite"></p>
                     </form>
@@ -311,6 +311,6 @@
 
 </footer>
 <script src="site-shell.js?v=20261210-route-centre"></script>
-<script src="operations-center.js?v=20261215-aircraft-stations"></script>
+<script src="operations-center.js?v=20261215-route-station-fix"></script>
 </body>
 </html>
