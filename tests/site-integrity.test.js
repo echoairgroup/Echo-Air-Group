@@ -135,7 +135,7 @@ test("NewSky fleet and Route Centre use the complete airline feed, not only link
     assert.match(platform, /FROM newsky_airline_flights WHERE \(aircraft_registration IS NOT NULL/);
     assert.match(platform, /FROM newsky_airline_flights f LEFT JOIN users/);
     assert.match(platform, /FROM newsky_airline_flights f/);
-    assert.doesNotMatch(routeCentre, /\\bFROM flights\\b/);
+    assert.doesNotMatch(routeCentre, /\bFROM flights\b/);
     assert.match(routeCentre, /FROM newsky_airline_flights/);
 });
 
