@@ -74,8 +74,8 @@ test("shared Routes map renderer works without the Routes page DOM", async () =>
         querySelector() { return null; }
     };
     const airportCsv = [
-        '"Airport","City","Country","AAA","EHAM",52.3086,4.7639',
-        '"Airport","City","Country","BBB","EGLL",51.4700,-0.4543'
+        '"1","Amsterdam Airport Schiphol","Amsterdam","Netherlands","AMS","EHAM",52.3086,4.7639',
+        '"2","Heathrow Airport","London","United Kingdom","LHR","EGLL",51.4700,-0.4543'
     ].join("\n");
     const context = {
         window,
