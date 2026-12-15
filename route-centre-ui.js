@@ -4,21 +4,7 @@
 const API = (window.ECHO_API_URL || "https://echo-air-group-api.onrender.com/api").replace(/\/$/, "");
 const STORAGE_KEY = "echo-air-group.route-centre.saved.v1";
 const $ = id => document.getElementById(id);
-const SVG_NS = "http://www.w3.org/2000/svg";
-const MAP_WIDTH = 1200;
-const MAP_HEIGHT = 560;
-const MAP_PADDING = 26;
-const WORLD_LAND = [
-  [[-168,72],[-150,70],[-137,61],[-130,53],[-124,48],[-124,40],[-117,32],[-108,24],[-98,18],[-91,19],[-84,9],[-79,9],[-77,18],[-82,25],[-75,32],[-67,44],[-60,51],[-56,59],[-70,68],[-91,73],[-112,76],[-140,74]],
-  [[-53,82],[-39,82],[-22,75],[-30,61],[-46,58],[-59,68]],
-  [[-81,12],[-70,9],[-61,2],[-51,-3],[-45,-13],[-50,-23],[-57,-34],[-66,-55],[-73,-48],[-77,-28],[-80,-8]],
-  [[-11,71],[8,72],[25,68],[40,61],[55,58],[71,60],[88,67],[112,63],[133,58],[151,60],[169,55],[178,49],[166,42],[151,40],[139,34],[130,27],[121,20],[111,8],[102,2],[92,8],[83,18],[74,22],[64,25],[55,31],[45,37],[35,37],[25,43],[15,46],[7,51],[-3,54],[-10,61]],
-  [[-17,36],[0,37],[19,33],[33,27],[43,12],[49,-10],[41,-24],[31,-34],[18,-35],[8,-29],[-1,-16],[-8,-1],[-15,13]],
-  [[43,12],[52,17],[58,23],[52,29],[46,26]],
-  [[112,-11],[129,-11],[145,-17],[154,-27],[146,-38],[131,-43],[116,-35],[112,-22]],
-  [[-8,59],[-3,58],[0,51],[-5,50]],
-  [[130,33],[137,36],[143,43],[146,40],[140,34]]
-];
+
 
 let currentRoute = null;
 let currentCandidateCount = 0;
@@ -273,11 +259,64 @@ function renderTimeline(target, route) {
       node("span", "", Number(leg.distanceNm) > 0 ? number(leg.distanceNm) + " nm" : "Distance unavailable"),
       node("span", "", number(leg.flownCount) + " completed records")
     );
-    item.append(header, pair, meta);
+    const dispatch = node("button", "rc-small-action rc-simbrief-leg-button", "Create OFP in SimBrief");
+    dispatch.type = "button";
+    dispatch.addEventListener("click", () => openSimBrief(leg, index));
+    item.append(header, pair, meta, dispatch);
     target.appendChild(item);
   });
 }
 
+function selectedSimBriefAircraft() {
+  const selected = $("rcSimbriefAircraft").value;
+  const raw = selected === "CUSTOM" ? $("rcSimbriefCustomType").value : selected;
+  const aircraftType = String(raw || "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{2,4}$/.test(aircraftType)) {
+    $("rcSimbriefAircraft").focus();
+    feedback("Select an aircraft or enter a valid 2–4 character ICAO aircraft type.", true);
+    return null;
+  }
+  return aircraftType;
+}
+
+function openSimBrief(leg, index) {
+  const aircraftType = selectedSimBriefAircraft();
+  if (!aircraftType) return;
+
+  const flightNumber = String($("rcSimbriefFlightNumber").value || "").trim();
+  if (flightNumber && !/^[0-9]{1,4}$/.test(flightNumber)) {
+    $("rcSimbriefFlightNumber").focus();
+    feedback("Flight number must contain 1–4 digits, or be left empty.", true);
+    return;
+  }
+
+  const params = new URLSearchParams({
+    airline: "ECV",
+    type: aircraftType,
+    orig: leg.departure,
+    dest: leg.arrival,
+    navlog: "1",
+    stepclimbs: "1",
+    notams: "1",
+    maps: "detail",
+    planformat: "LIDO",
+    units: "KGS"
+  });
+  if (flightNumber) params.set("fltnum", flightNumber);
+
+  const destination = "https://dispatch.simbrief.com/options/custom?" + params.toString();
+  const link = node("a", "rc-simbrief-hidden-link");
+  link.href = destination;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.setAttribute("aria-label", "Open SimBrief Dispatch for " + leg.departure + " to " + leg.arrival);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  feedback("Opening SimBrief Dispatch for leg " + (index + 1) + ": " +
+    leg.departure + " → " + leg.arrival + ". Review the aircraft and flight details there before generating the OFP.");
+}
 function renderRoute(route, candidateCount, options = {}) {
   if (!validRoute(route)) {
     emptyResult("The route data was incomplete.", "The route generator returned an unexpected route. Please generate another suggestion.", "DATA ERROR");
@@ -307,6 +346,66 @@ function renderRoute(route, candidateCount, options = {}) {
   addMetric(stats, route.distanceAvailable && Number(route.totalDistanceNm) > 0 ? number(route.totalDistanceNm) + " nm" : "—", "Total distance", "Only shown when every leg has data");
   addMetric(stats, String(route.legs.length), "Route legs", "Continuous airport sequence");
   addMetric(stats, number(route.historicalFlightCount), "Historical records", "Across all route legs");
+
+  const dispatchPanel = node("section", "rc-simbrief-panel");
+  const dispatchCopy = node("div", "rc-simbrief-copy");
+  dispatchCopy.append(
+    node("span", "rc-eyebrow", "ECHO AIR GROUP · SIMBRIEF DISPATCH"),
+    node("strong", "", "Prepare your OFP")
+  );
+  const dispatchDescription = node("p", "", "Choose the aircraft for this journey. Each route leg opens separately in SimBrief Dispatch with its origin and destination prefilled.");
+  dispatchCopy.appendChild(dispatchDescription);
+
+  const dispatchFields = node("div", "rc-simbrief-fields");
+  const aircraftLabel = node("label", "", "Aircraft type");
+  aircraftLabel.htmlFor = "rcSimbriefAircraft";
+  const aircraftSelect = node("select", "");
+  aircraftSelect.id = "rcSimbriefAircraft";
+  aircraftSelect.append(
+    new Option("Select an aircraft", ""),
+    new Option("Airbus A319 · A319", "A319"),
+    new Option("Airbus A320 · A320", "A320"),
+    new Option("Airbus A320neo · A20N", "A20N"),
+    new Option("Airbus A321 · A321", "A321"),
+    new Option("Airbus A321neo · A21N", "A21N"),
+    new Option("Boeing 737-700 · B737", "B737"),
+    new Option("Boeing 737-800 · B738", "B738"),
+    new Option("Boeing 737 MAX 8 · B38M", "B38M"),
+    new Option("Boeing 787-8 · B788", "B788"),
+    new Option("Boeing 787-9 · B789", "B789"),
+    new Option("Boeing 777-200 · B772", "B772"),
+    new Option("Boeing 777-300ER · B77W", "B77W"),
+    new Option("Airbus A330-900 · A339", "A339"),
+    new Option("Airbus A350-900 · A359", "A359"),
+    new Option("Other aircraft (enter ICAO code)", "CUSTOM")
+  );
+  const customType = node("input", "");
+  customType.id = "rcSimbriefCustomType";
+  customType.type = "text";
+  customType.maxLength = 4;
+  customType.minLength = 2;
+  customType.pattern = "[A-Za-z0-9]{2,4}";
+  customType.placeholder = "ICAO code";
+  customType.autocomplete = "off";
+  customType.hidden = true;
+  const flightNumberLabel = node("label", "", "Flight number (optional)");
+  flightNumberLabel.htmlFor = "rcSimbriefFlightNumber";
+  const flightNumber = node("input", "");
+  flightNumber.id = "rcSimbriefFlightNumber";
+  flightNumber.type = "text";
+  flightNumber.inputMode = "numeric";
+  flightNumber.maxLength = 4;
+  flightNumber.pattern = "[0-9]{1,4}";
+  flightNumber.placeholder = "e.g. 123";
+  flightNumber.autocomplete = "off";
+
+  aircraftLabel.appendChild(aircraftSelect);
+  dispatchFields.append(aircraftLabel, customType, flightNumberLabel, flightNumber);
+  aircraftSelect.addEventListener("change", () => {
+    customType.hidden = aircraftSelect.value !== "CUSTOM";
+    if (customType.hidden) customType.value = "";
+  });
+  dispatchPanel.append(dispatchCopy, dispatchFields);
 
   const visual = node("div", "rc-route-visual-grid");
   const mapCard = node("section", "rc-map-card");
@@ -373,48 +472,24 @@ function renderRoute(route, candidateCount, options = {}) {
 
   actions.append(saveButton, copyButton, downloadButton);
   const note = node("p", "rc-route-disclaimer", "Route suggestions only. Historical airborne averages are not an OFP, dispatch release, live weather assessment or aircraft reservation.");
-  brief.append(assignmentTop, title, subtitle, stats, visual, actions, note);
+  brief.append(assignmentTop, title, subtitle, stats, dispatchPanel, visual, actions, note);
   root.appendChild(brief);
 
   const token = ++mapRequestToken;
   loadRouteMap(route, token);
 }
 
-function projectMapPoint(point) {
-  const longitude = Math.max(-180, Math.min(180, Number(point.longitude)));
-  const latitude = Math.max(-85, Math.min(85, Number(point.latitude)));
-  return {
-    x: MAP_PADDING + ((longitude + 180) / 360) * (MAP_WIDTH - MAP_PADDING * 2),
-    y: MAP_PADDING + ((90 - latitude) / 180) * (MAP_HEIGHT - MAP_PADDING * 2)
-  };
-}
-
-function routeViewBox(points) {
-  if (!points.length) return "0 0 " + MAP_WIDTH + " " + MAP_HEIGHT;
-  const xs = points.map(point => point.x);
-  const ys = points.map(point => point.y);
-  const minX = Math.min.apply(null, xs);
-  const maxX = Math.max.apply(null, xs);
-  const minY = Math.min.apply(null, ys);
-  const maxY = Math.max.apply(null, ys);
-  const spanX = Math.max(190, maxX - minX);
-  const spanY = Math.max(110, maxY - minY);
-  const aspect = MAP_WIDTH / MAP_HEIGHT;
-  let width = Math.max(spanX * 1.65, spanY * 1.65 * aspect);
-  let height = width / aspect;
-  width = Math.min(MAP_WIDTH, width);
-  height = Math.min(MAP_HEIGHT, height);
-  let x = (minX + maxX) / 2 - width / 2;
-  let y = (minY + maxY) / 2 - height / 2;
-  x = Math.max(0, Math.min(MAP_WIDTH - width, x));
-  y = Math.max(0, Math.min(MAP_HEIGHT - height, y));
-  return [x, y, width, height].map(value => value.toFixed(1)).join(" ");
-}
-
 async function loadRouteMap(route, token) {
-  const map = $("rcRouteMap");
+  const mapElement = $("rcRouteMap");
   const status = $("rcMapStatus");
-  if (!map || !status) return;
+  if (!mapElement || !status) return;
+
+  if (!window.L || typeof window.L.map !== "function") {
+    mapElement.replaceChildren(node("div", "rc-map-message", "The interactive map library could not be loaded. Please refresh the page."));
+    status.textContent = "Leaflet is unavailable. The route itself is still available below.";
+    return;
+  }
+
   const codes = Array.from(new Set([route.legs[0].departure].concat(route.legs.map(leg => leg.arrival))));
   try {
     const payload = await api("/platform/airport-coordinates?codes=" + encodeURIComponent(codes.join(",")));
@@ -423,116 +498,89 @@ async function loadRouteMap(route, token) {
     const availableCodes = codes.filter(code => airports[code] &&
       Number.isFinite(Number(airports[code].latitude)) &&
       Number.isFinite(Number(airports[code].longitude)));
-    const points = {};
-    availableCodes.forEach(code => { points[code] = projectMapPoint(airports[code]); });
 
     if (availableCodes.length < 2) {
-      map.replaceChildren(node("div", "rc-map-message", "Airport coordinates are not available for this route yet."));
-      status.textContent = "The route itself is valid, but the airport reference service could not locate at least two stops.";
+      mapElement.replaceChildren(node("div", "rc-map-message", "Airport coordinates are not available for at least two stops on this route."));
+      status.textContent = "The route is valid, but the airport reference service returned too few coordinate matches.";
       return;
     }
 
-    const svg = svgNode("svg", {
-      viewBox: routeViewBox(availableCodes.map(code => points[code])),
-      role: "img",
-      "aria-label": "Geographic route map for " + routeCode(route).replace(/-/g, " to "),
-      preserveAspectRatio: "xMidYMid meet",
-      focusable: "false"
+    mapElement.replaceChildren();
+    mapElement.setAttribute("role", "region");
+    mapElement.setAttribute("aria-label", "Interactive OpenStreetMap view of route " + routeCode(route));
+    const map = window.L.map(mapElement, {
+      scrollWheelZoom: false,
+      zoomControl: true,
+      preferCanvas: true
     });
-    const title = svgNode("title", {});
-    title.textContent = "Echo Air Group route " + routeCode(route);
-    svg.appendChild(title);
-    svg.appendChild(svgNode("rect", {
-      x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT, rx: 18,
-      fill: "#101a15"
-    }));
-
-    const grid = svgNode("g", { fill: "none", stroke: "#28392c", "stroke-width": 1, opacity: 0.8 });
-    for (let longitude = -150; longitude <= 150; longitude += 30) {
-      const point = projectMapPoint({ longitude, latitude: 0 });
-      grid.appendChild(svgNode("path", { d: "M " + point.x + " " + MAP_PADDING + " V " + (MAP_HEIGHT - MAP_PADDING) }));
-    }
-    for (let latitude = -60; latitude <= 60; latitude += 30) {
-      const point = projectMapPoint({ longitude: 0, latitude: latitude });
-      grid.appendChild(svgNode("path", { d: "M " + MAP_PADDING + " " + point.y + " H " + (MAP_WIDTH - MAP_PADDING) }));
-    }
-    svg.appendChild(grid);
-
-    const land = svgNode("g", {
-      fill: "#26382b", stroke: "#405542", "stroke-width": 1.3,
-      "stroke-linejoin": "round", opacity: 0.96
+    const tileLayer = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      minZoom: 2,
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
     });
-    WORLD_LAND.forEach(polygon => {
-      const path = polygon.map((point, index) => {
-        const projected = projectMapPoint({ longitude: point[0], latitude: point[1] });
-        return (index ? "L " : "M ") + projected.x.toFixed(1) + " " + projected.y.toFixed(1);
-      }).join(" ") + " Z";
-      land.appendChild(svgNode("path", { d: path }));
+    tileLayer.on("tileerror", () => {
+      if (token === mapRequestToken) {
+        status.textContent = "Some map tiles could not be loaded. Check your connection; airport and route data remain available.";
+      }
     });
-    svg.appendChild(land);
+    tileLayer.addTo(map);
+    window.L.control.scale({ imperial: true, metric: true, position: "bottomleft" }).addTo(map);
 
-    const routeLayer = svgNode("g", { fill: "none", stroke: "#ace336", "stroke-linecap": "round" });
+    const points = {};
+    availableCodes.forEach(code => {
+      points[code] = [Number(airports[code].latitude), Number(airports[code].longitude)];
+    });
+
     route.legs.forEach((leg, index) => {
       const from = points[leg.departure];
       const to = points[leg.arrival];
       if (!from || !to) return;
-      const deltaX = to.x - from.x;
-      const distance = Math.sqrt(deltaX * deltaX + (to.y - from.y) * (to.y - from.y));
-      const controlX = (from.x + to.x) / 2;
-      const controlY = (from.y + to.y) / 2 - Math.min(88, Math.max(18, distance * 0.13));
-      const path = svgNode("path", {
-        d: "M " + from.x.toFixed(1) + " " + from.y.toFixed(1) +
-          " Q " + controlX.toFixed(1) + " " + controlY.toFixed(1) +
-          " " + to.x.toFixed(1) + " " + to.y.toFixed(1),
-        stroke: "#ace336",
-        "stroke-width": 4,
+      const line = window.L.polyline([from, to], {
+        color: "#78a923",
+        weight: 4,
         opacity: 0.9,
-        "stroke-dasharray": "9 7",
-        class: "rc-map-route-line"
-      });
-      const tooltip = svgNode("title", {});
-      tooltip.textContent = "Leg " + (index + 1) + ": " + leg.departure + " to " + leg.arrival;
-      path.appendChild(tooltip);
-      routeLayer.appendChild(path);
+        lineCap: "round",
+        lineJoin: "round"
+      }).addTo(map);
+      line.bindTooltip("LEG " + String(index + 1).padStart(2, "0") + " · " +
+        leg.departure + " → " + leg.arrival);
     });
-    svg.appendChild(routeLayer);
 
-    const markerLayer = svgNode("g", {});
-    const routeStops = [route.legs[0].departure].concat(route.legs.map(leg => leg.arrival));
-    const uniqueStops = Array.from(new Set(routeStops));
+    const stopCodes = [route.legs[0].departure].concat(route.legs.map(leg => leg.arrival));
+    const uniqueStops = Array.from(new Set(stopCodes));
     uniqueStops.forEach((code, index) => {
       const point = points[code];
       if (!point) return;
-      const isOrigin = index === 0;
-      const isDestination = index === uniqueStops.length - 1;
-      markerLayer.appendChild(svgNode("circle", {
-        cx: point.x, cy: point.y, r: 12,
-        fill: isOrigin ? "#ace336" : (isDestination ? "#f5f7f2" : "#c4ef62"),
-        stroke: "#101a15", "stroke-width": 4
-      }));
-      markerLayer.appendChild(svgNode("circle", {
-        cx: point.x, cy: point.y, r: 4, fill: "#101a15"
-      }));
-      const label = svgNode("text", {
-        x: point.x, y: point.y - 20,
-        fill: "#f5f7f2", "font-size": 17,
-        "font-weight": 900, "text-anchor": "middle",
-        "paint-order": "stroke", stroke: "#101a15", "stroke-width": 4,
-        "stroke-linejoin": "round"
-      });
-      label.textContent = code;
-      markerLayer.appendChild(label);
+      const kind = index === 0 ? "origin" : (index === uniqueStops.length - 1 ? "destination" : "stop");
+      const marker = window.L.marker(point, {
+        icon: window.L.divIcon({
+          className: "rc-leaflet-marker-shell",
+          html: '<span class="rc-leaflet-marker rc-leaflet-marker-' + kind + '">' + (index + 1) + '</span>',
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        }),
+        title: code,
+        alt: "Airport " + code
+      }).addTo(map);
+      marker.bindPopup("<strong>" + code + "</strong><br>" +
+        (kind === "origin" ? "Route origin" : (kind === "destination" ? "Final destination" : "Route stop")));
+      marker.bindTooltip(code, { direction: "top", offset: [0, -12], opacity: 0.95 });
     });
-    svg.appendChild(markerLayer);
-    map.replaceChildren(svg);
+
+    const bounds = window.L.latLngBounds(availableCodes.map(code => points[code]));
+    map.fitBounds(bounds, { padding: [34, 34], maxZoom: 7 });
+    window.requestAnimationFrame(() => map.invalidateSize());
+    window.setTimeout(() => {
+      if (token === mapRequestToken) map.invalidateSize();
+    }, 120);
 
     const missing = codes.filter(code => !points[code]);
-    status.textContent = "Real ICAO airport coordinates · " + availableCodes.length + " of " + codes.length +
+    status.textContent = "Interactive street and geographic map · " + availableCodes.length + " of " + codes.length +
       " airports mapped" + (missing.length ? " · unavailable: " + missing.join(", ") : "") +
-      (payload.source ? " · source: " + payload.source : "");
+      " · © OpenStreetMap contributors";
   } catch (error) {
     if (token !== mapRequestToken) return;
-    map.replaceChildren(node("div", "rc-map-message", "The route is ready, but the airport map is temporarily unavailable."));
+    mapElement.replaceChildren(node("div", "rc-map-message", "The route is ready, but airport coordinates could not be retrieved."));
     status.textContent = error.message || "Airport coordinates could not be retrieved.";
   }
 }
