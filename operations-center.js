@@ -249,14 +249,14 @@
 
             const actions = node("div", "ops-aircraft-state-actions");
             const lastArrival = String(aircraft.lastRecordedArrivalAirport || "").toUpperCase();
-            const canUseSuggestion = Boolean(lastArrival) &&
+            const canReviewSuggestion = Boolean(lastArrival) &&
                 routeStartAirports.has(lastArrival) &&
                 Boolean(aircraft.aircraftTypeCode) &&
                 aircraft.positionStatus !== "reserved";
 
-            const review = node("button", "", "Use arrival suggestion");
+            const review = node("button", "", "Prefill last arrival");
             review.type = "button";
-            review.disabled = !canUseSuggestion;
+            review.disabled = !canReviewSuggestion;
             if (!lastArrival) review.title = "No completed NewSky arrival is recorded for this aircraft.";
             else if (!routeStartAirports.has(lastArrival)) review.title = "No valid historical departure route starts at this airport.";
             else if (!aircraft.aircraftTypeCode) review.title = "The aircraft type must be confirmed before it can be marked available.";
@@ -268,61 +268,10 @@
                     positionStatus: "unverified"
                 }, true);
                 setStatus($("#aircraftStationStatus"),
-                    "Historical suggestion only: NewSky last recorded " + aircraft.registration + " arriving at " + lastArrival +
+                    "Prefilled only: NewSky last recorded " + aircraft.registration + " arriving at " + lastArrival +
                     (aircraft.lastRecordedDeparture ? " on a flight departed " + dateTime(aircraft.lastRecordedDeparture) : "") +
-                    ". Check its actual current station independently before selecting Available.");
-            });
-
-            const confirmStation = node("button", "ops-aircraft-confirm-button", "Verify as available");
-            confirmStation.type = "button";
-            confirmStation.disabled = !canUseSuggestion;
-            if (!canUseSuggestion) {
-                confirmStation.title = review.title || "A valid historical arrival and fleet type are required.";
-            }
-            confirmStation.addEventListener("click", async () => {
-                const arrivalDate = aircraft.lastRecordedDeparture
-                    ? dateTime(aircraft.lastRecordedDeparture)
-                    : "date unavailable";
-                const prompt = "Operations station confirmation\n\n" +
-                    "Aircraft: " + aircraft.registration + " · " + (aircraft.aircraftType || aircraft.aircraftTypeCode) + "\n" +
-                    "Suggested airport from last completed flight: " + lastArrival + "\n" +
-                    "That flight departed: " + arrivalDate + "\n\n" +
-                    "IMPORTANT: the previous arrival is only historical information and may be several days old. " +
-                    "It does not prove the aircraft is still at " + lastArrival + ".\n\n" +
-                    "Have you independently checked the aircraft's actual current airport and confirmed it is available for a new flight? " +
-                    "Only confirm if both are true. This records your Operations check for 24 hours.";
-                if (!window.confirm(prompt)) return;
-
-                confirmStation.disabled = true;
-                confirmStation.textContent = "Saving…";
-                setStatus($("#aircraftStationStatus"), "Saving the Operations-verified station for " + aircraft.registration + "…");
-                try {
-                    const note = "Operations manually confirmed current station after an independent check. " +
-                        "Previous NewSky completed-flight arrival suggestion: " + lastArrival +
-                        (aircraft.lastRecordedDeparture ? " (flight departed " + aircraft.lastRecordedDeparture + ")" : "") +
-                        ". Historical arrival was not treated as proof of current location.";
-                    const saved = await request(
-                        "/platform/route-centre/fleet/" + encodeURIComponent(aircraft.registration),
-                        {
-                            method: "PUT",
-                            body: JSON.stringify({
-                                aircraftType: aircraft.aircraftTypeCode,
-                                currentIcao: lastArrival,
-                                status: "available",
-                                notes: note
-                            })
-                        },
-                        "admin"
-                    );
-                    setStatus($("#aircraftStationStatus"),
-                        (saved.message || "Aircraft station verified and saved.") +
-                        " Return to Route Centre and select Generate another route.");
-                    await loadAircraftDirectory(aircraft.registration);
-                } catch (error) {
-                    setStatus($("#aircraftStationStatus"), error.message, true);
-                    confirmStation.disabled = false;
-                    confirmStation.textContent = "Verify as available";
-                }
+                    ". This historic arrival has NOT been saved as the current station. Check the actual airport, change the airport field if needed, select Available, then save.");
+                $("#aircraftStationForm").elements.currentIcao.focus();
             });
 
             const edit = node("button", "", "Edit station");
@@ -330,7 +279,7 @@
             edit.disabled = aircraft.positionStatus === "reserved";
             if (edit.disabled) edit.title = "This aircraft is reserved in an active assignment.";
             edit.addEventListener("click", () => fillAircraftStationForm(aircraft, true));
-            actions.append(review, confirmStation, edit);
+            actions.append(review, edit);
             row.append(details, actions);
             root.appendChild(row);
         });
