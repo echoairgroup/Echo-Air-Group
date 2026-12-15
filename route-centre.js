@@ -4,6 +4,10 @@ const crypto = require("node:crypto");
 const MIN_TURNAROUND_MINUTES = 45;
 const MAX_TURNAROUND_MINUTES = 360;
 const MAX_POSITION_AGE_MS = 24 * 60 * 60 * 1000;
+const NEWSKY_ONGOING_URL = "https://newsky.app/api/airline-api/flights/ongoing";
+const NEWSKY_ONGOING_CACHE_MS = 60 * 1000;
+let newSkyOngoingCache = { expiresAt: 0, flights: [] };
+let newSkyOngoingRequest = null;
 
 async function initializeRouteCentreSchema(query) {
     const statements = [
@@ -43,6 +47,93 @@ function registration(value) {
 function icao(value) {
     const v=clean(value,4).toUpperCase();
     return /^[A-Z0-9]{4}$/.test(v) ? v : null;
+}
+
+function normalizeAircraftTypeCode(value) {
+    const compact=clean(value,120).toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const aliases=[
+        [/A320NEO|A20N/,"A20N"], [/A321NEO|A21N/,"A21N"],
+        [/A320/,"A320"], [/A321/,"A321"], [/A319/,"A319"],
+        [/737MAX8|B38M/,"B38M"], [/737800|B738/,"B738"], [/737700|B737/,"B737"],
+        [/777300ER|B77W/,"B77W"], [/777200|B772/,"B772"],
+        [/7879|B789/,"B789"], [/7878|B788/,"B788"],
+        [/A330900|A339/,"A339"], [/A350900|A359/,"A359"]
+    ];
+    for(const [pattern,code] of aliases) if(pattern.test(compact)) return code;
+    return /^[A-Z0-9]{2,4}$/.test(compact) ? compact : "";
+}
+
+function normalizeNewSkyLiveFlights(input, aircraftTypeFilter="") {
+    const rows=Array.isArray(input)?input:(input&&Array.isArray(input.results)?input.results:[]);
+    const requiredType=normalizeAircraftTypeCode(aircraftTypeFilter);
+    const requiredRaw=clean(aircraftTypeFilter,120).toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const flights=[];
+    for(const raw of rows) {
+        if(!raw||typeof raw!=="object") continue;
+        const airline=clean(raw.airline&&raw.airline.icao||raw.airlineIcao||raw.airline_icao,8).toUpperCase();
+        if(airline&&airline!=="ECV") continue;
+        const departure=icao(raw.dep&&raw.dep.icao||raw.departureIcao||raw.depIcao||raw.dep_icao);
+        const arrival=icao(raw.arr&&raw.arr.icao||raw.arrivalIcao||raw.arrIcao||raw.arr_icao);
+        const aircraft=raw.aircraft&&typeof raw.aircraft==="object"?raw.aircraft:{};
+        const airframe=aircraft.airframe&&typeof aircraft.airframe==="object"?aircraft.airframe:{};
+        const type=clean(airframe.icao||airframe.type||airframe.icaoType||aircraft.aircraftType||raw.aircraftType||raw.aircraft_type,40).toUpperCase();
+        const typeCode=normalizeAircraftTypeCode(type);
+        const rawCode=type.replace(/[^A-Z0-9]/g,"");
+        if(!departure||!arrival||!type) continue;
+        if(requiredType ? typeCode!==requiredType : (requiredRaw&&rawCode!==requiredRaw)) continue;
+        flights.push({
+            departure,arrival,aircraftType:type,
+            registration:registration(aircraft.registration||aircraft.reg||raw.aircraftRegistration||raw.registration),
+            callsign:clean(raw.callsign||raw.flightNumber||raw.flight_number,24),
+            departureTime:raw.depTimeAct||raw.depTime||null,
+            arrivalTime:raw.arrTimeAct||raw.arrTime||null
+        });
+    }
+    return {
+        flights,
+        // The aircraft is airborne in /ongoing; its destination is its next possible departure airport after landing.
+        originAirports:Array.from(new Set(flights.map(flight=>flight.arrival)))
+    };
+}
+
+async function fetchNewSkyOngoingFlights() {
+    if(!process.env.NEWSKY_API_KEY) {
+        const error=new Error("NEWSKY_API_KEY is not configured on the Echo Air Group backend.");
+        error.statusCode=503;
+        throw error;
+    }
+    if(newSkyOngoingCache.expiresAt>Date.now()) return newSkyOngoingCache.flights;
+    if(newSkyOngoingRequest) return newSkyOngoingRequest;
+    newSkyOngoingRequest=(async()=>{
+        let response;
+        try {
+            response=await fetch(NEWSKY_ONGOING_URL,{
+                method:"GET",
+                headers:{Authorization:"Bearer "+process.env.NEWSKY_API_KEY,Accept:"application/json"},
+                cache:"no-store",
+                signal:AbortSignal.timeout(12000)
+            });
+        } catch(error) {
+            const wrapped=new Error("Could not reach NewSky's live-flight endpoint: "+clean(error.message,180));
+            wrapped.statusCode=503; throw wrapped;
+        }
+        let payload={};
+        try { payload=await response.json(); }
+        catch(_) { const error=new Error("NewSky returned an unreadable live-flight response.");error.statusCode=502;throw error; }
+        if(!response.ok) {
+            const detail=response.status===401||response.status===403
+                ? "Check that the NEWSKY_API_KEY has the NewSky flights scope."
+                : "NewSky returned HTTP "+response.status+".";
+            const error=new Error("NewSky live-flight access failed. "+detail);error.statusCode=503;throw error;
+        }
+        if(!payload||!Array.isArray(payload.results)) {
+            const error=new Error("NewSky's live-flight response did not contain a results list.");error.statusCode=502;throw error;
+        }
+        newSkyOngoingCache={expiresAt:Date.now()+NEWSKY_ONGOING_CACHE_MS,flights:payload.results};
+        return newSkyOngoingCache.flights;
+    })();
+    try { return await newSkyOngoingRequest; }
+    finally { newSkyOngoingRequest=null; }
 }
 function fresh(position, now=Date.now()) {
     const t=new Date(position.verified_at || position.verifiedAt || 0).getTime();
@@ -258,14 +349,16 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
 
     app.get("/api/operations/route-centre",async(req,res)=>{
         try {
-            const [summary,sync]=await Promise.all([
+            const [summary,sync,aircraftTypeRows]=await Promise.all([
                 query("WITH valid AS (SELECT UPPER(BTRIM(dep_icao)) dep,UPPER(BTRIM(arr_icao)) arr FROM flights "+
                     "WHERE dep_icao ~ '^[A-Za-z0-9]{4}$' AND arr_icao ~ '^[A-Za-z0-9]{4}$' AND dep_icao<>arr_icao AND duration>0), "+
                     "airports AS (SELECT dep airport FROM valid UNION SELECT arr airport FROM valid), "+
                     "pairs AS (SELECT dep,arr FROM valid GROUP BY dep,arr) "+
                     "SELECT (SELECT COUNT(*)::INTEGER FROM valid) AS imported_flights,"+
                     "(SELECT COUNT(*)::INTEGER FROM pairs) AS route_pairs,(SELECT COUNT(*)::INTEGER FROM airports) AS airports"),
-                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1")
+                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1"),
+                query("SELECT DISTINCT BTRIM(aircraft_type) AS aircraft_type FROM flights "+
+                    "WHERE aircraft_type IS NOT NULL AND BTRIM(aircraft_type)<>'' ORDER BY 1 LIMIT 100")
             ]);
             const counts=summary.rows[0]||{};
             res.set("Cache-Control","no-store");
@@ -274,7 +367,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 routePairCount:Number(counts.route_pairs||0),
                 airportCount:Number(counts.airports||0),
                 sync:sync.rows[0]||null,
-                newSkySyncConfigured:Boolean(process.env.NEWSKY_API_KEY)
+                aircraftTypes:aircraftTypeRows.rows.map(row=>row.aircraft_type),
+                newSkySyncConfigured:Boolean(process.env.NEWSKY_API_KEY),
+                newSkyLiveConfigured:Boolean(process.env.NEWSKY_API_KEY)
             });
         } catch(error) {
             console.error("Route Centre public data failed:",error.message);
@@ -324,42 +419,47 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 return res.status(400).json({error:"Choose a maximum route duration between 1 and 12 hours."});
 
             const onlyWithAircraft=req.body&&req.body.onlyWithAircraft===true;
+            const aircraftType=clean(req.body&&req.body.aircraftType,120);
+            const aircraftTypeCode=normalizeAircraftTypeCode(aircraftType);
             const rows=await query(
                 "SELECT UPPER(BTRIM(dep_icao)) AS departure,UPPER(BTRIM(arr_icao)) AS arrival,"+
                 "ROUND(AVG(duration)::numeric)::INTEGER AS duration_minutes,"+
                 "ROUND(AVG(NULLIF(distance,0))::numeric)::INTEGER AS distance_nm,COUNT(*)::INTEGER AS flown_count "+
                 "FROM flights WHERE LENGTH(BTRIM(dep_icao))=4 AND BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}' "+
                 "AND LENGTH(BTRIM(arr_icao))=4 AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}' "+
-                "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900 GROUP BY 1,2 ORDER BY departure,arrival"
+                "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900 "+
+                "AND ($1='' OR LOWER(BTRIM(COALESCE(aircraft_type,'')))=LOWER($1) "+
+                "OR ($2<>'' AND (UPPER(BTRIM(COALESCE(aircraft_type,'')))=$2 OR UPPER(COALESCE(aircraft,'')) LIKE '%'||$2||'%'))) "+
+                "GROUP BY 1,2 ORDER BY departure,arrival",
+                [aircraftType,aircraftTypeCode]
             );
             let startAirports=null;
+            let liveAircraftCount=null;
             if(onlyWithAircraft) {
-                const aircraftPositions=await query(
-                    "SELECT UPPER(BTRIM(current_icao)) AS airport FROM operations_aircraft_state "+
-                    "WHERE status='available' AND LENGTH(BTRIM(current_icao))=4 "+
-                    "AND BTRIM(current_icao) ~ '^[A-Za-z0-9]{4}' "+
-                    "AND verified_at IS NOT NULL AND verified_at<=CURRENT_TIMESTAMP "+
-                    "AND verified_at>=CURRENT_TIMESTAMP-($1::BIGINT*INTERVAL '1 millisecond') "+
-                    "GROUP BY UPPER(BTRIM(current_icao))",
-                    [MAX_POSITION_AGE_MS]
-                );
-                startAirports=aircraftPositions.rows.map(row=>row.airport);
+                const liveData=await fetchNewSkyOngoingFlights();
+                const live=normalizeNewSkyLiveFlights(liveData,aircraftType);
+                startAirports=live.originAirports;
+                liveAircraftCount=live.flights.length;
             }
             const candidates=buildHistoricalRouteCandidates(rows.rows,{
                 region,legs,maxDurationMinutes,
                 ...(onlyWithAircraft?{startAirports}:{})
             });
             if(!candidates.length) {
-                const message=onlyWithAircraft
-                    ? (startAirports.length
-                        ? "No historical route starts at an airport with a currently available, recently Operations-verified aircraft. Try disabling this filter or ask Operations to verify an aircraft at another airport."
-                        : "No aircraft currently has an available, recently Operations-verified airport position. Disable this filter or ask Operations to verify an aircraft's location.")
-                    : "No continuous route from the imported Echo Air Group flight history matches those filters. Try a wider area, a longer maximum duration or fewer legs.";
+                let message;
+                if(onlyWithAircraft&&!liveAircraftCount) {
+                    message=aircraftType
+                        ? "NewSky currently reports no active ECV flights using "+aircraftType+". Try another aircraft type or disable the live-aircraft filter."
+                        : "NewSky currently reports no active ECV flights. Try again when an Echo Air Group aircraft is operating, or disable the live-aircraft filter.";
+                } else if(onlyWithAircraft) {
+                    message="NewSky reports "+liveAircraftCount+" matching active aircraft, but none of their destination airports has a historical route matching the selected filters.";
+                } else {
+                    message="No continuous route in completed NewSky flight history matches those filters. Try another aircraft type, a wider area, a longer duration or fewer legs.";
+                }
                 return res.json({
                     route:null,candidateCount:0,routePairCount:rows.rows.length,
-                    onlyWithAircraft,
-                    eligibleOriginAirportCount:startAirports?startAirports.length:null,
-                    message
+                    onlyWithAircraft,aircraftType:aircraftType||null,liveAircraftCount,
+                    eligibleOriginAirportCount:startAirports?startAirports.length:null,message
                 });
             }
 
@@ -373,11 +473,16 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             res.set("Cache-Control","no-store");
             return res.json({
                 route,candidateCount:available.length,routePairCount:rows.rows.length,
-                message:"Route generated from airport pairs previously flown by Echo Air Group pilots. Times and distances are historical averages, not an OFP."
+                aircraftType:aircraftType||null,liveAircraftCount,
+                message:onlyWithAircraft
+                    ? "Route matched to NewSky active aircraft. Its first airport is that aircraft's current flight destination, so start there only after the aircraft has landed."
+                    : "Route generated from completed NewSky flight history. Times and distances are historical averages, not an OFP."
             });
         } catch(error) {
             console.error("Route Centre historical route generator failed:",error.message);
-            return res.status(500).json({error:"Unable to generate a route from imported Echo Air Group flight history."});
+            return res.status(error.statusCode||500).json({
+                error:error.statusCode?error.message:"Unable to generate a route from imported Echo Air Group flight history."
+            });
         }
     });
 
@@ -517,4 +622,4 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 }
 
-module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration};
+module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,normalizeAircraftTypeCode,normalizeNewSkyLiveFlights};

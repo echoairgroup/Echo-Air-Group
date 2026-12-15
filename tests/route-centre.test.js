@@ -189,3 +189,28 @@ test("optional aircraft-origin filter normalizes valid ICAO airport codes and ig
  assert.deepEqual(found.map(route=>route.routeCode),["EHAM-EDDL"]);
 });
 
+
+
+test("normalizes NewSky active flights to their next departure airports",()=>{
+ const {normalizeNewSkyLiveFlights}=require("../route-centre");
+ const result=normalizeNewSkyLiveFlights({results:[
+  {airline:{icao:"ECV"},dep:{icao:"EHAM"},arr:{icao:"EDDF"},aircraft:{registration:"9H-EAI",airframe:{icao:"A320"}}},
+  {airline:{icao:"ECV"},dep:{icao:"EDDF"},arr:{icao:"LEBL"},aircraft:{registration:"9H-EAG",airframe:{icao:"B738"}}},
+  {airline:{icao:"OTHER"},dep:{icao:"EHAM"},arr:{icao:"EGLL"},aircraft:{airframe:{icao:"A320"}}},
+  {airline:{icao:"ECV"},dep:{icao:"EHAM"},arr:{icao:"BAD"},aircraft:{airframe:{icao:"A320"}}}
+ ]});
+ assert.equal(result.flights.length,2);
+ assert.deepEqual(result.originAirports,["EDDF","LEBL"]);
+ assert.equal(result.flights[0].registration,"9H-EAI");
+});
+test("filters NewSky active flights by aircraft type aliases",()=>{
+ const {normalizeNewSkyLiveFlights,normalizeAircraftTypeCode}=require("../route-centre");
+ const payload={results:[
+  {airline:{icao:"ECV"},dep:{icao:"EHAM"},arr:{icao:"EDDF"},aircraft:{airframe:{icao:"A320"}}},
+  {airline:{icao:"ECV"},dep:{icao:"EDDF"},arr:{icao:"LEBL"},aircraft:{airframe:{icao:"B738"}}}
+ ]};
+ const result=normalizeNewSkyLiveFlights(payload,"Airbus A320");
+ assert.deepEqual(result.originAirports,["EDDF"]);
+ assert.equal(normalizeAircraftTypeCode("Boeing 737-800"),"B738");
+ assert.equal(normalizeAircraftTypeCode("Boeing 737 MAX 8"),"B38M");
+});

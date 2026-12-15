@@ -92,7 +92,20 @@ function updateSliderLabels() {
   $("rcLegs").setAttribute("aria-valuetext", legsLabel);
 }
 
+function renderAircraftTypes(types) {
+  const select = $("rcAircraftType");
+  if (!select) return;
+  const previous = select.value;
+  select.replaceChildren(new Option("Any aircraft type", ""));
+  const values = Array.from(new Set((Array.isArray(types) ? types : [])
+    .map(value => String(value || "").trim())
+    .filter(value => value && value.length <= 120)));
+  values.forEach(value => select.add(new Option(value, value)));
+  select.value = values.includes(previous) ? previous : "";
+}
+
 function renderSource(data) {
+  renderAircraftTypes(data.aircraftTypes);
   const routePairCount = Number(data.routePairCount || 0);
   const importedFlights = Number(data.importedFlights || 0);
   const airportCount = Number(data.airportCount || 0);
@@ -261,6 +274,20 @@ function renderTimeline(target, route) {
   });
 }
 
+function simBriefCodeFromPreference(value) {
+  const compact = String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const aliases = [
+    [/A320NEO|A20N/, "A20N"], [/A321NEO|A21N/, "A21N"],
+    [/A320/, "A320"], [/A321/, "A321"], [/A319/, "A319"],
+    [/737MAX8|B38M/, "B38M"], [/737800|B738/, "B738"], [/737700|B737/, "B737"],
+    [/777300ER|B77W/, "B77W"], [/777200|B772/, "B772"],
+    [/7879|B789/, "B789"], [/7878|B788/, "B788"],
+    [/A330900|A339/, "A339"], [/A350900|A359/, "A359"]
+  ];
+  for (const [pattern, code] of aliases) if (pattern.test(compact)) return code;
+  return /^[A-Z0-9]{2,4}$/.test(compact) ? compact : "";
+}
+
 function selectedSimBriefAircraft() {
   const selected = $("rcSimbriefAircraft").value;
   const raw = selected === "CUSTOM" ? $("rcSimbriefCustomType").value : selected;
@@ -405,6 +432,17 @@ function renderRoute(route, candidateCount, options = {}) {
     customTypeLabel.hidden = customType.hidden;
     if (customType.hidden) customType.value = "";
   });
+  const preferredType = simBriefCodeFromPreference($("rcAircraftType") && $("rcAircraftType").value);
+  if (preferredType) {
+    if (Array.from(aircraftSelect.options).some(option => option.value === preferredType)) {
+      aircraftSelect.value = preferredType;
+    } else {
+      aircraftSelect.value = "CUSTOM";
+      customType.value = preferredType;
+      customType.hidden = false;
+      customTypeLabel.hidden = false;
+    }
+  }
   dispatchPanel.append(dispatchCopy, dispatchFields);
 
   const visual = node("div", "rc-route-visual-grid");
@@ -652,6 +690,7 @@ async function generate(event, initial = false) {
       region: Number($("rcRegion").value) === 0 ? "europe" : "all",
       maxDurationMinutes: Math.round(Number($("rcDuration").value) * 60),
       legs: Number($("rcLegs").value),
+      aircraftType: $("rcAircraftType").value || "",
       onlyWithAircraft: $("rcOnlyWithAircraft").checked,
       excludeRoutes: exclusions
     };
@@ -671,7 +710,8 @@ async function generate(event, initial = false) {
     renderRoute(data.route, data.candidateCount);
     feedback("Generated from " + number(data.routePairCount) +
       " historical airport pairs." +
-      (requestBody.onlyWithAircraft ? " The departure airport has a recently verified available aircraft." : "") +
+      (requestBody.aircraftType ? " Aircraft preference: " + requestBody.aircraftType + "." : "") +
+      (requestBody.onlyWithAircraft ? " First departure is the destination of an active NewSky flight and is usable after that aircraft lands." : "") +
       " Flight times and distances are historical averages, not an OFP.");
   } catch (error) {
     emptyResult("The route generator could not complete.", error.message, "ERROR");
