@@ -331,3 +331,12 @@
 .rc-matched-aircraft-copy>span:last-child{color:#607050;font-size:11px;font-weight:800}
 .rc-matched-aircraft-note{margin:0;color:#7a8772;font-size:9px;line-height:1.6;text-align:right}
 @media(max-width:620px){.rc-matched-aircraft{align-items:flex-start;flex-direction:column;gap:8px}.rc-matched-aircraft-note{text-align:left}}
+
+
+/* Clear setup guidance when the optional aircraft filter has no verified stations. */
+.rc-aircraft-availability-status{margin:8px 0 0;padding:10px 12px;border:1px solid #e8dfc7;border-radius:8px;background:#fbf8ef;color:#78663a;font-size:9px;line-height:1.55}
+.rc-aircraft-availability-status[data-state="ready"]{border-color:#dbe8cf;background:#f5f9ef;color:#55752a}
+.rc-aircraft-setup{margin:7px 0 15px;font-size:9px;line-height:1.5}
+.rc-aircraft-setup a,.rc-empty-action{color:#5d861e;font-weight:950;text-decoration:none}
+.rc-aircraft-setup a:hover,.rc-empty-action:hover{text-decoration:underline}
+.rc-empty-action{display:inline-flex;align-self:start;margin-top:8px;padding:10px 12px;border:1px solid #dfe8d4;border-radius:8px;background:#f5f9ef;font-size:10px}
