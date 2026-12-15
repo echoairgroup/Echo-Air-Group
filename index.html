@@ -17,8 +17,31 @@
 
     <meta
         name="description"
-        content="Echo Air Group is a modern virtual airline for flight simulation enthusiasts. Fly with Microsoft Flight Simulator and X-Plane, earn stars, climb the pilot rankings, and join our community."
+        content="Fly with Echo Air Group, a virtual airline for Microsoft Flight Simulator and X-Plane pilots. Explore our fleet, completed routes, pilot community and flight operations."
     >
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Echo Air Group — Virtual Airline">
+    <meta property="og:description" content="Explore the Echo Air Group fleet, completed routes, pilot community and flight operations.">
+    <meta property="og:url" content="https://echoairgroup.github.io/Echo-Air-Group/">
+    <meta property="og:image" content="https://echoairgroup.github.io/Echo-Air-Group/echo-air-group-logo.svg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Echo Air Group — Virtual Airline">
+    <meta name="twitter:description" content="Virtual aviation. Real passion. Explore Echo Air Group.">
+    <meta name="twitter:image" content="https://echoairgroup.github.io/Echo-Air-Group/echo-air-group-logo.svg">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "Echo Air Group",
+      "url": "https://echoairgroup.github.io/Echo-Air-Group/",
+      "logo": "https://echoairgroup.github.io/Echo-Air-Group/echo-air-group-logo.svg",
+      "description": "A virtual airline community for Microsoft Flight Simulator and X-Plane pilots.",
+      "sameAs": [
+        "https://www.tiktok.com/@echoairgroup",
+        "https://discord.gg/e7ePxYA24"
+      ]
+    }
+    </script>
 
     <meta
         name="google-site-verification"
@@ -67,10 +90,9 @@
    This version intentionally keeps everything in one HTML file
    so it is easy to copy, test and customize.
    ------------------------------------------------------------
-   QUICK IMAGE CUSTOMIZATION:
-   1. Search for "CUSTOM IMAGE".
-   2. Replace the URL in that section.
-   3. If you do not have an image yet, the gradient remains.
+   RESPONSIVE HOMEPAGE STYLES
+   Destination and flight imagery uses the configured media URLs; this
+   stylesheet keeps the layout usable when remote media is unavailable.
    ============================================================ */
 
 :root {
@@ -1942,35 +1964,24 @@ footer p {
 }
 
 /* ============================================================
-   IMAGE PLACEHOLDER
+   MEDIA FALLBACK
    ============================================================ */
 
 .image-slot {
     position: relative;
     min-height: 220px;
     overflow: hidden;
-    border: 1px dashed rgba(110,156,30,.45);
+    border: 1px solid rgba(110,156,30,.22);
     border-radius: 18px;
     background:
-        linear-gradient(135deg, rgba(172,227,54,.12), rgba(23,32,15,.05));
-}
-
-.image-slot::before {
-    content: "CUSTOM IMAGE";
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: rgba(110,156,30,.65);
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: .12em;
+        radial-gradient(circle at 75% 20%, rgba(172,227,54,.18), transparent 38%),
+        linear-gradient(135deg, #172016, #0d110c);
 }
 
 .image-slot img {
     position: relative;
     z-index: 2;
+    display: block;
     width: 100%;
     height: 100%;
     min-height: 220px;
@@ -2605,8 +2616,7 @@ footer p {
             <span class="eyebrow">Popular Destinations</span>
             <h2>Where could you <span>go?</span></h2>
             <p>
-                A few visual examples for your network. Replace these
-                background URLs with your own destination photography.
+                Explore destinations across Europe and beyond. Use the flown-route directory to check which airport pairs Echo Air Group pilots have actually completed.
             </p>
         </div>
 
@@ -2654,9 +2664,9 @@ footer p {
                 style="--destination-image:url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80')"
             >
                 <div class="destination-content">
-                    <small>Long Haul</small>
-                    <h3>Explore</h3>
-                    <span>More destinations coming soon</span>
+                    <small>Network</small>
+                    <h3>Worldwide</h3>
+                    <span>Browse completed routes and discover new sectors</span>
                 </div>
             </a>
 
@@ -2891,53 +2901,45 @@ footer p {
     <div class="container">
 
         <div class="section-head">
-            <span class="eyebrow">Echo Air Group News</span>
-            <h2>Latest <span>News.</span></h2>
+            <span class="eyebrow">Inside Echo Air Group</span>
+            <h2>Explore the <span>Platform.</span></h2>
             <p>
-                Stay up to date with announcements, events, fleet updates
-                and everything happening inside Echo Air Group.
+                Discover the tools and communities that support every Echo Air Group pilot, from route discovery to training and flight history.
             </p>
         </div>
 
         <div class="news-grid">
 
             <article class="news-card">
-                <div class="news-image">✈</div>
+                <div class="news-image" aria-hidden="true">✈</div>
                 <div class="news-content">
-                    <div class="news-date">August 8, 2026</div>
-                    <h3>Welcome to Echo Air Group</h3>
+                    <h3>Route Centre</h3>
                     <p>
-                        Echo Air Group is officially taking to the skies.
-                        Explore our fleet, discover our routes and become
-                        part of our growing virtual airline community.
+                        Explore route ideas built from completed Echo Air Group flight history and operational information that has been verified by the team.
                     </p>
-                    <a class="news-link" href="about.html">Read More →</a>
+                    <a class="news-link" href="route-centre.html">Open Route Centre →</a>
                 </div>
             </article>
 
             <article class="news-card">
-                <div class="news-image">🛫</div>
+                <div class="news-image" aria-hidden="true">🧭</div>
                 <div class="news-content">
-                    <div class="news-date">July 2026</div>
-                    <h3>New Routes Coming Soon</h3>
+                    <h3>Pilot Dashboard</h3>
                     <p>
-                        We are continuing to expand our network with new
-                        destinations and exciting opportunities for pilots.
+                        Review your NewSky-linked flight history, pilot progress, achievements and position in the community rankings.
                     </p>
-                    <a class="news-link" href="routes.html">View Routes →</a>
+                    <a class="news-link" href="ranking.html">Open Pilot Dashboard →</a>
                 </div>
             </article>
 
             <article class="news-card">
-                <div class="news-image">🌍</div>
+                <div class="news-image" aria-hidden="true">🎓</div>
                 <div class="news-content">
-                    <div class="news-date">July 2026</div>
-                    <h3>Growing Our Community</h3>
+                    <h3>Aviation Academy</h3>
                     <p>
-                        Join our Discord community to meet other pilots,
-                        take part in events and stay informed.
+                        Build your knowledge with structured lessons, theory assessments and tracked training progress.
                     </p>
-                    <a class="news-link" href="https://discord.gg/e7ePxYA24" target="_blank" rel="noopener">Join Discord →</a>
+                    <a class="news-link" href="academy.html">Explore the Academy →</a>
                 </div>
             </article>
 
@@ -3054,7 +3056,7 @@ footer p {
                 <div class="team-info">
                     <div class="team-role">Owner</div>
                     <h3>Eliaz Törnqvist</h3>
-                    <p>Is the owner of the airline, he manages all the important things.</p>
+                    <p>Oversees the airline’s direction, planning and overall management.</p>
                 </div>
             </article>
 
@@ -3098,8 +3100,7 @@ footer p {
             <span class="eyebrow">Inside The Skies</span>
             <h2>Flight <span>Gallery.</span></h2>
             <p>
-                Replace these images with screenshots from your own
-                Microsoft Flight Simulator or X-Plane flights.
+                A selection of flight-simulation moments from the Echo Air Group community.
             </p>
         </div>
 
@@ -3113,7 +3114,7 @@ footer p {
                 >
                 <div class="gallery-overlay">
                     <strong>Long Haul Operations</strong>
-                    <span>Add your own flight screenshot here</span>
+                    <span>View from a long-haul flight</span>
                 </div>
             </div>
 
