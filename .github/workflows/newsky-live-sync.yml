@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/newsky-live-sync.yml"
+      - "server.js"
+      - "platform-extension.js"
   schedule:
     # One incremental sync every 15 minutes, staggered to reduce queueing and DB load.
     - cron: "7,22,37,52 * * * *"
@@ -21,8 +23,11 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 20
     steps:
+      - name: Allow the production API deployment to finish
+        if: github.event_name == 'push'
+        run: sleep 75
       - name: Wake the API and synchronize recent NewSky flights
         shell: bash
         env:
