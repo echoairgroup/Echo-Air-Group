@@ -48,6 +48,8 @@ test("Discord homepage status distinguishes a real gateway rate limit", () => {
 
     assert.match(server, /discordRateLimitUntil/);
     assert.match(server, /markDiscordGatewayRateLimited/);
+    assert.equal(server.includes("discordPublicGatewayProbeStarted"), false);
+    assert.equal(server.includes("https://discord.com/api/v10/gateway"), false);
     assert.match(platform, /label: "Rate limited"/);
     assert.ok(platform.includes("runtime.discordStatusDetail"));
     assert.ok(widget.includes("item.detail"));
