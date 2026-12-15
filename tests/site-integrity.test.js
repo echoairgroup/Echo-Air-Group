@@ -26,26 +26,24 @@ test("homepage no longer exposes internal image setup instructions or stale laun
     assert.match(html, /application\/ld\+json/);
 });
 
-test("homepage embeds the exact shared Routes flight-map renderer", () => {
+test("homepage directly uses the shared Routes flight-map renderer", () => {
     const html = read("index.html");
     const mapStyles = read("homepage-map.css");
     const homepageData = read("homepage-data.js");
     const routeRenderer = read("flown-routes.js");
-    const mapPage = read("flight-map.html");
-    const mapScript = read("flight-map.js");
 
     assert.match(html, /id="eagHomeRecentRoutesMap"/);
-    assert.match(html, /src="flight-map\.html\?v=20261215-1"/);
-    assert.match(mapPage, /id="eagSharedFlightMap"/);
-    assert.ok(mapPage.indexOf('src="flown-routes.js') < mapPage.indexOf('src="flight-map.js'));
+    assert.doesNotMatch(html, /flight-map\.html|<iframe[^>]+eagHomeRecentRoutesMap/i);
+    assert.ok(html.indexOf('src="flown-routes.js?v=20261215-4"') < html.indexOf('src="homepage-data.js?v=20261215-3"'));
+    assert.ok(html.includes('href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"'));
     assert.ok(routeRenderer.includes("window.EAGFlownRouteMap"));
-    assert.ok(routeRenderer.includes("tile.openstreetmap.org"));
     assert.ok(routeRenderer.includes('window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"'));
-    assert.ok(mapScript.includes('"/platform/routes?days=30"'));
-    assert.ok(mapScript.includes("window.EAGFlownRouteMap.render(target, flights)"));
-    assert.ok(mapStyles.includes(".home-recent-routes-map iframe"));
+    assert.ok(homepageData.includes("window.EAGFlownRouteMap.render"));
+    assert.ok(homepageData.includes("renderHomeFlightMap(recentFlights.value)"));
+    assert.ok(homepageData.includes("The shared Routes map engine did not load."));
+    assert.ok(mapStyles.includes(".home-recent-routes-map .leaflet-container"));
+    assert.ok(mapStyles.includes(".home-map-message.home-map-error"));
     assert.equal(homepageData.includes("renderOperationsMap"), false);
-    assert.equal(homepageData.includes("airport-coordinates?codes"), false);
 });
 test("Discord homepage status distinguishes a real gateway rate limit", () => {
     const server = read("server.js");
