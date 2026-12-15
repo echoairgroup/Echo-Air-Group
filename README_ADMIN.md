@@ -57,7 +57,9 @@ The website now includes two linked modules, available from the shared navigatio
 - **Announcements:** the Community page displays only explicitly published News and Announcement website items. Internal administrator notifications remain private.
 - **Pilot spotlight:** a top-three snapshot is calculated from imported completed flights over the last 30 days. It is not manually editable.
 
-Route Centre can query NewSky's active-flight endpoint when the optional live-aircraft filter is enabled. The endpoint supplies active flight records and airport endpoints, not parked-aircraft status or live aircraft coordinates. Route Centre therefore treats an active flight's destination as the aircraft's next possible departure airport only after that flight has landed; it never marks an airborne aircraft as parked. The NewSky API key stays on the backend, and the live response is cached briefly to reduce API requests.
+Route Centre's aircraft selector is sourced from the 13 aircraft variants published in `fleet.html`; it is not inferred from historical flight rows. The selected ICAO type is used for SimBrief dispatch, while route candidates remain based on all completed Echo Air Group airport pairs.
+
+NewSky's published API scope table lists `flights` for flight-related endpoints and `map` for the live map; its `fleet` scope is currently marked as not used. The existing completed-flight sync has been confirmed against NewSky's `flights/bydate` endpoint, but this does not provide a structured, verified parked-aircraft airport feed. Route Centre therefore links to the official ECV live map and does not guess current aircraft positions or apply an unsupported live-origin filter. The NewSky map can be opened at `https://newsky.app/map/ecv`.
 
 ## Website content management
 
