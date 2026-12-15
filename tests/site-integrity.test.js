@@ -114,6 +114,31 @@ test("Discord homepage status distinguishes a real gateway rate limit", () => {
     assert.ok(widget.includes("item.detail"));
 });
 
+test("NewSky fleet and Route Centre use the complete airline feed, not only linked pilot accounts", () => {
+    const server = read("server.js");
+    const platform = read("platform-extension.js");
+    const routeCentre = read("route-centre.js");
+
+    assert.match(platform, /CREATE TABLE IF NOT EXISTS newsky_airline_flights/);
+    assert.match(platform, /airline_flights_full_synced_at/);
+
+    const syncStart = server.indexOf("async function runAutomaticFlightSync");
+    const syncEnd = server.indexOf("async function startAutomaticFlightSync", syncStart);
+    assert.ok(syncStart >= 0 && syncEnd > syncStart, "Automatic NewSky sync runner must exist");
+    const syncRunner = server.slice(syncStart, syncEnd);
+    const allAirlineSave = syncRunner.indexOf("saveNewSkyAirlineFlights(externalFlights)");
+    const accountSave = syncRunner.indexOf("importAllFlights(externalFlights)");
+    assert.ok(allAirlineSave >= 0, "All airline flights must be saved independently");
+    assert.ok(accountSave > allAirlineSave, "Personal account import must happen after the full airline import");
+    assert.match(server, /async function saveNewSkyAirlineFlights\(allFlights\)/);
+
+    assert.match(platform, /FROM newsky_airline_flights WHERE \(aircraft_registration IS NOT NULL/);
+    assert.match(platform, /FROM newsky_airline_flights f LEFT JOIN users/);
+    assert.match(platform, /FROM newsky_airline_flights f/);
+    assert.doesNotMatch(routeCentre, /\\bFROM flights\\b/);
+    assert.match(routeCentre, /FROM newsky_airline_flights/);
+});
+
 test("team page lists the current published Echo Air Group team", () => {
     const html = read("team.html");
     for (const name of ["Christian Ohms", "Eliaz Törnqvist", "Slaagi", "Tom"]) {
