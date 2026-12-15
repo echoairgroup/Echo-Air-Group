@@ -156,6 +156,16 @@
           </div>
           <p class="rc-field-note">Every leg connects to the next airport. Airborne time is based on historical completed-flight averages; connection time is not included.</p>
 
+          <div class="rc-aircraft-filter">
+            <label class="rc-aircraft-filter-label" for="rcOnlyWithAircraft">
+              <input id="rcOnlyWithAircraft" name="onlyWithAircraft" type="checkbox" value="true">
+              <span>
+                <strong>Only generate routes from airports with an available aircraft</strong>
+                <small>Uses an Operations-verified aircraft position updated within the last 24 hours.</small>
+              </span>
+            </label>
+          </div>
+
           <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate another route</span><b>↗</b></button>
           <p class="rc-form-footnote">A route is generated automatically when this page loads. Recent and saved routes are skipped where alternatives exist.</p>
         </form>
