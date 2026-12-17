@@ -366,7 +366,7 @@ test("all visible homepage images are self-hosted and have local source files", 
     const vendor = read("scripts/vendor-homepage-assets.py");
     const vendorWorkflow = read(".github/workflows/vendor-homepage-assets.yml");
     const ciWorkflow = read(".github/workflows/backend-ci.yml");
-    const imageTags = html.match(/<img[\\s\\S]*?>/g) || [];
+    const imageTags = html.match(/<img[\s\S]*?>/g) || [];
     const expectedPhotoFiles = [
         "hero-aircraft.jpg",
         "story-aircraft.jpg",
@@ -392,12 +392,12 @@ test("all visible homepage images are self-hosted and have local source files", 
 
     assert.equal(imageTags.length, 21, "Homepage should retain all logo, fleet, story, gallery and social images");
     for (const tag of imageTags) {
-        const source = tag.match(/\\bsrc="([^"]+)"/)?.[1];
+        const source = tag.match(/\bsrc="([^"]+)"/)?.[1];
         assert.ok(source, "Every image tag needs a source");
-        assert.equal(/^https?:\\/\\//i.test(source), false, "Image must not be a third-party hotlink: " + source);
+        assert.equal(/^https?:\/\//i.test(source), false, "Image must not be a third-party hotlink: " + source);
         assert.equal(fs.existsSync(path.join(ROOT, source)), true, "Local image file must exist: " + source);
-        assert.equal((tag.match(/\\salt="/g) || []).length, 1, "Image should have exactly one alt attribute");
-        assert.ok((tag.match(/\\sloading=/g) || []).length <= 1, "Image should not repeat loading attributes");
+        assert.equal((tag.match(/\salt="/g) || []).length, 1, "Image should have exactly one alt attribute");
+        assert.ok((tag.match(/\sloading=/g) || []).length <= 1, "Image should not repeat loading attributes");
     }
 
     for (const filename of expectedPhotoFiles) {
@@ -413,10 +413,10 @@ test("all visible homepage images are self-hosted and have local source files", 
         assert.ok(html.includes("url('assets/homepage/destination-" + destination + ".jpg')"));
     }
 
-    assert.doesNotMatch(html, /<img[^>]+src="https?:\\/\\//i);
-    assert.doesNotMatch(html, /url\\(["']?https?:\\/\\//i);
-    assert.match(html, /\\.fcard-plane-img\\s*\\{[\\s\\S]*object-fit:\\s*cover;/);
-    assert.match(html, /\\.story-image > img[\\s\\S]*object-fit:\\s*cover/);
+    assert.doesNotMatch(html, /<img[^>]+src="https?:\/\//i);
+    assert.doesNotMatch(html, /url\(["']?https?:\/\//i);
+    assert.match(html, /\.fcard-plane-img\s*\{[\s\S]*object-fit:\s*cover;/);
+    assert.match(html, /\.story-image > img[\s\S]*object-fit:\s*cover/);
     assert.match(html, /class="gallery-photo-credits"/);
     assert.match(html, /homepage-photo/);
     assert.ok(ciWorkflow.includes("python3 scripts/vendor-homepage-assets.py"));
