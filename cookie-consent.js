@@ -140,7 +140,7 @@
             <div class="eag-cookie-copy">
                 <span class="eag-cookie-eyebrow">Your privacy matters</span>
                 <strong>Cookie preferences</strong>
-                <p>Echo Air Group uses essential browser storage for sign-in and core features. Optional WebControl analytics can measure page visits and technical performance only when you enable analytics. You can accept or reject optional technologies, or review your choices.</p>
+                <p>Echo Air Group uses essential browser storage for sign-in and core features. Basic page-view statistics are collected by GoatCounter without browser cookies or a persistent visitor identifier. Optional WebControl analytics can collect additional visit and technical measurements only when you enable analytics. You can accept or reject optional WebControl analytics, or review your choices.</p>
                 <p class="eag-cookie-links"><a href="privacy.html">Privacy Policy</a><span aria-hidden="true">·</span><a href="cookies.html">Cookie Policy</a></p>
             </div>
             <div class="eag-cookie-actions">
@@ -165,7 +165,7 @@
                     <span class="eag-cookie-always">Always active</span>
                 </div>
                 <label class="eag-cookie-category">
-                    <span><strong>Analytics</strong><p>Allows WebControl to collect page views and limited technical and performance measurements after you consent. Analytics stays off when you reject this category.</p></span>
+                    <span><strong>Analytics</strong><p>Allows WebControl to collect additional page-view, session and technical measurements after you consent. GoatCounter's basic aggregate page counts operate separately and do not use browser cookies or a persistent visitor identifier.</p></span>
                     <input id="eagCookieAnalytics" type="checkbox">
                 </label>
                 <label class="eag-cookie-category">
