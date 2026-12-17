@@ -322,7 +322,7 @@ test("Route Centre uses only completed aircraft arrivals and reports NewSky sync
 });
 
 
-test("homepage fleet photos use fixed file URLs, local fallbacks and visible licence credits", () => {
+test("homepage fleet cards use locally hosted, full-bleed images and retain licence credits", () => {
     const html = read("index.html");
     const fallback = read("aircraft-fallback.svg");
     const fleetStart = html.indexOf('<section class="fleet-section');
@@ -333,13 +333,16 @@ test("homepage fleet photos use fixed file URLs, local fallbacks and visible lic
 
     assert.equal(imageTags.length, 9, "All nine homepage fleet cards should have a photo");
     for (const tag of imageTags) {
-        assert.match(tag, /src="https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//);
+        const source = tag.match(/\bsrc="([^"]+)"/)?.[1];
+        assert.ok(source && source.startsWith("assets/homepage/"), "Fleet images must be served from the repository");
+        assert.equal(fs.existsSync(path.join(ROOT, source)), true, source);
         assert.match(tag, /loading="lazy"/);
         assert.match(tag, /decoding="async"/);
         assert.match(tag, /alt="Representative /);
     }
 
-    assert.doesNotMatch(fleetMarkup, /images\.aircharterservice\.com|aeroaffaires\.fr|boltdns\.net|encrypted-tbn0\.gstatic\.com|Special:FilePath/i);
+    assert.match(html, /\.fcard-plane-img\s*\{[\s\S]*object-fit:\s*cover;/);
+    assert.match(html, /\.fcard-plane-img\s*\{[\s\S]*width:\s*100%;[\s\S]*height:\s*100%;/);
     assert.match(html, /image\.classList\.contains\("fcard-plane-img"\)[\s\S]*image\.dataset\.fallbackApplied !== "true"[\s\S]*image\.src = "aircraft-fallback\.svg"/);
     assert.match(html, /class="fleet-photo-credits"/);
     assert.match(html, /CC BY-SA 3\.0/);
@@ -349,7 +352,6 @@ test("homepage fleet photos use fixed file URLs, local fallbacks and visible lic
     assert.match(fallback, /<svg[\s\S]*Echo Air Group[\s\S]*<\/svg>/);
 });
 
-
 test("homepage fleet photos cannot be overwritten by legacy one-time fleet workflows", () => {
     const workflows = path.join(ROOT, ".github", "workflows");
     assert.equal(fs.existsSync(path.join(workflows, "fleet-run.yml")), false,
@@ -357,3 +359,61 @@ test("homepage fleet photos cannot be overwritten by legacy one-time fleet workf
     assert.equal(fs.existsSync(path.join(workflows, "fleet-fix.yml")), false,
         "The push workflow must not rewrite homepage fleet image URLs");
 });
+
+
+test("all visible homepage images are self-hosted and have local source files", () => {
+    const html = read("index.html");
+    const vendor = read("scripts/vendor-homepage-assets.py");
+    const vendorWorkflow = read(".github/workflows/vendor-homepage-assets.yml");
+    const imageTags = [...html.matchAll(/<img\\b[\\s\\S]*?>/gi)].map(match => match[0]);
+    const expectedPhotoFiles = [
+        "hero-aircraft.jpg",
+        "story-aircraft.jpg",
+        "destination-paris.jpg",
+        "destination-greece.jpg",
+        "destination-london.jpg",
+        "destination-worldwide.jpg",
+        "gallery-long-haul.jpg",
+        "gallery-wing-view.jpg",
+        "gallery-cockpit.jpg",
+        "gallery-airport-night.jpg",
+        "gallery-above-clouds.jpg",
+        "aircraft-a320.jpg",
+        "aircraft-a321neo.jpg",
+        "aircraft-a319.jpg",
+        "aircraft-b737-800.jpg",
+        "aircraft-b737-max8.jpg",
+        "aircraft-b787-8.jpg",
+        "aircraft-b777-300er.jpg",
+        "aircraft-a350-900.jpg",
+        "aircraft-a380-800.jpg"
+    ];
+
+    assert.equal(imageTags.length, 21, "Homepage should retain all logo, fleet, story, gallery and social images");
+    for (const tag of imageTags) {
+        const source = tag.match(/\\bsrc="([^"]+)"/)?.[1];
+        assert.ok(source, "Every image tag needs a source");
+        assert.equal(/^https?:\\/\\//i.test(source), false, "Image must not be a third-party hotlink: " + source);
+        assert.equal(fs.existsSync(path.join(ROOT, source)), true, "Local image file must exist: " + source);
+        assert.equal((tag.match(/\\salt="/g) || []).length, 1, "Image should have exactly one alt attribute");
+        assert.ok((tag.match(/\\sloading=/g) || []).length <= 1, "Image should not repeat loading attributes");
+    }
+
+    for (const filename of expectedPhotoFiles) {
+        assert.match(vendor, new RegExp(filename.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")));
+        assert.equal(fs.existsSync(path.join(ROOT, "assets", "homepage", filename)), true, filename);
+    }
+
+    assert.match(html, /url\\(["']assets\\/homepage\\/hero-aircraft\\.jpg["']\\)/);
+    for (const destination of ["paris", "greece", "london", "worldwide"]) {
+        assert.match(html, new RegExp("assets/homepage/destination-" + destination + "\\\\.jpg"));
+    }
+    assert.doesNotMatch(html, /<img[^>]+src="https?:\\/\\//i);
+    assert.doesNotMatch(html, /url\\(["']?https?:\\/\\//i);
+    assert.match(html, /\\.story-image > img[\\s\\S]*object-fit:\\s*cover/);
+    assert.match(html, /class="gallery-photo-credits"/);
+    assert.match(html, /homepage-photo/);
+    assert.match(vendorWorkflow, /workflow_run:[\\s\\S]*pages build and deployment/);
+    assert.match(vendorWorkflow, /actions\\/deploy-pages@v5/);
+});
+
