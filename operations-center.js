@@ -313,6 +313,20 @@
             const data = await request("/platform/route-centre/fleet", {}, "admin");
             aircraftDirectory = Array.isArray(data.fleet) ? data.fleet : [];
             routeStartAirports = new Set(Array.isArray(data.airports) ? data.airports : []);
+            if (stationForm) {
+                const typeSelect = stationForm.elements.aircraftType;
+                const selectedType = typeSelect.value;
+                const types = Array.isArray(data.aircraftTypes) ? data.aircraftTypes : [];
+                typeSelect.replaceChildren(node("option", "", "Choose aircraft type"));
+                types.forEach((aircraftType) => {
+                    if (!aircraftType || !aircraftType.icaoType || !aircraftType.name) return;
+                    typeSelect.appendChild(new Option(
+                        aircraftType.name + " · " + aircraftType.icaoType,
+                        aircraftType.icaoType
+                    ));
+                });
+                if (selectedType) typeSelect.value = selectedType;
+            }
             const selectedPlan = selectedRegistration || planSelect.value;
             planSelect.replaceChildren(node("option", "", "Not bound — excluded from generated assignments"));
             aircraftDirectory.forEach((aircraft) => {
