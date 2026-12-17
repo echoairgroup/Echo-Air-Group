@@ -297,3 +297,26 @@ test("relative local HTML, stylesheet, script and image references resolve", () 
 
     assert.deepEqual(missing, [], "Broken local references:\n" + missing.join("\n"));
 });
+
+
+test("Route Centre uses only completed aircraft arrivals and reports NewSky sync health", () => {
+    const backend = read("route-centre.js");
+    const ui = read("route-centre-ui.js");
+    const html = read("route-centre.html");
+
+    assert.ok(backend.includes("INTERVAL '1 minute')<=CURRENT_TIMESTAMP"),
+        "Both aircraft positions and route averages must ignore in-progress flights");
+    assert.ok(backend.includes("dep_time::timestamptz+duration*INTERVAL '1 minute')<=CURRENT_TIMESTAMP"),
+        "Route history averages must only include completed flights");
+    assert.ok(backend.includes("pg_input_is_valid(dep_time,'timestamptz')"),
+        "Route aggregation must reject invalid flight timestamps");
+    assert.ok(backend.includes('olderPositionCount:positions.filter(item=>["aging","stale","very-stale"]'),
+        "The older-position total must include the 3–7 day aging category");
+    assert.match(ui, /45 \* 60 \* 1000/);
+    assert.match(ui, /36 \* 60 \* 60 \* 1000/);
+    assert.match(ui, /NewSky sync overdue/);
+    assert.match(ui, /    loadFleetMap\(\);\s*if \(showMessage\)/);
+    assert.ok(ui.includes("let fleetMapRequestToken = 0"));
+    assert.ok(ui.includes("if (token !== fleetMapRequestToken) return;"));
+    assert.match(html, /route-centre-ui\.js\?v=20261217-aircraft-first-rebuild3/);
+});

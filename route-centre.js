@@ -474,6 +474,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     "AND pg_input_is_valid(f.dep_time,'timestamptz') "+
                     "AND f.duration BETWEEN 10 AND 1800 "+
                     "AND BTRIM(f.arr_icao) ~ '^[A-Za-z0-9]{4}$' "+
+                    "AND (f.dep_time::timestamptz+f.duration*INTERVAL '1 minute')<=CURRENT_TIMESTAMP "+
                 "ORDER BY (f.dep_time::timestamptz+f.duration*INTERVAL '1 minute') DESC,f.synced_at DESC "+
                 "LIMIT 1"+
             ") latest ON TRUE "+
@@ -541,7 +542,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 aircraftCount:publicAircraft.length,
                 locatedAircraftCount:positions.length,
                 recentPositionCount:positions.filter(item=>item.positionFreshness==="recent").length,
-                olderPositionCount:positions.filter(item=>["stale","very-stale"].includes(item.positionFreshness)).length,
+                olderPositionCount:positions.filter(item=>["aging","stale","very-stale"].includes(item.positionFreshness)).length,
                 aircraftTypes,
                 sync:sync.rows[0]||null,
                 liveMapUrl:"https://newsky.app/map/ecv"
@@ -622,6 +623,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     "AND UPPER(BTRIM(dep_icao))<>UPPER(BTRIM(arr_icao)) "+
                     "AND aircraft_type IS NOT NULL AND BTRIM(aircraft_type)<>'' "+
                     "AND duration BETWEEN 10 AND 900 "+
+                    "AND dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' "+
+                    "AND pg_input_is_valid(dep_time,'timestamptz') "+
+                    "AND (dep_time::timestamptz+duration*INTERVAL '1 minute')<=CURRENT_TIMESTAMP "+
                     (selectedAircraft?"AND UPPER(BTRIM(aircraft_type))=$1 ":"")+
                     "GROUP BY UPPER(BTRIM(dep_icao)),UPPER(BTRIM(arr_icao)),UPPER(BTRIM(aircraft_type)) "+
                     "ORDER BY departure,arrival,aircraft_type",
