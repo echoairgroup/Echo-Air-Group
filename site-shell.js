@@ -153,6 +153,21 @@
         document.body.appendChild(trackerScript);
     }
 
+    // GoatCounter provides basic page-view statistics without cookies or a persistent browser ID.
+    // Install it through the shared shell so every Echo Air Group page is counted consistently.
+    const goatCounterEndpoint = "https://christianohms.goatcounter.com/count";
+    if (
+        !document.querySelector('script[data-eag-goatcounter="true"]') &&
+        !document.querySelector('script[data-goatcounter="' + goatCounterEndpoint + '"]')
+    ) {
+        const goatCounterScript = document.createElement("script");
+        goatCounterScript.src = "https://gc.zgo.at/count.js";
+        goatCounterScript.async = true;
+        goatCounterScript.dataset.goatcounter = goatCounterEndpoint;
+        goatCounterScript.dataset.eagGoatcounter = "true";
+        document.head.appendChild(goatCounterScript);
+    }
+
     // Load shared privacy controls only when they are not already present on the page.
     if (!document.querySelector('link[data-eag-cookie-styles], link[href$="cookie-consent.css"]')) {
         const consentStyles = document.createElement("link");
