@@ -325,8 +325,8 @@ test("Route Centre uses only completed aircraft arrivals and reports NewSky sync
 test("homepage fleet photos use fixed file URLs, local fallbacks and visible licence credits", () => {
     const html = read("index.html");
     const fallback = read("aircraft-fallback.svg");
-    const fleetStart = html.indexOf('<section class="fleet-section"');
-    const finderStart = html.indexOf('<section class="flight-finder"', fleetStart);
+    const fleetStart = html.indexOf('<section class="fleet-section');
+    const finderStart = html.indexOf('<section class="flight-finder', fleetStart);
     assert.ok(fleetStart >= 0 && finderStart > fleetStart, "Homepage fleet section should exist");
     const fleetMarkup = html.slice(fleetStart, finderStart);
     const imageTags = [...fleetMarkup.matchAll(/<img class="fcard-plane-img"[^>]*>/g)].map(match => match[0]);
