@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" role="img" aria-labelledby="title desc">
+  <title id="title">Aircraft illustration</title>
+  <desc id="desc">A clean side-view illustration of a passenger aircraft in Echo Air Group colours.</desc>
+  <rect width="1200" height="480" rx="26" fill="#eef4e8"/>
+  <ellipse cx="604" cy="340" rx="430" ry="22" fill="#cbd8c0" opacity=".42"/>
+  <path d="M92 235 C185 220 390 208 628 208 L970 211 C1030 212 1084 223 1120 240 C1080 257 1030 269 970 270 L628 273 C390 273 185 260 92 245 Z" fill="#fbfcf8" stroke="#718269" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M180 227 L78 178 L160 224 Z" fill="#d9e6d0" stroke="#718269" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M180 250 L75 290 L160 253 Z" fill="#d9e6d0" stroke="#718269" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M300 226 L430 76 L500 78 L455 231 Z" fill="#dce8d3" stroke="#718269" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M300 255 L430 404 L500 402 L455 250 Z" fill="#dce8d3" stroke="#718269" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M250 228 L205 136 L255 140 L332 229 Z" fill="#dce8d3" stroke="#718269" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M250 254 L205 346 L255 342 L332 253 Z" fill="#dce8d3" stroke="#718269" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M300 237 L1070 237 L1116 240 L1070 245 L300 245 Z" fill="#ace336" opacity=".95"/>
+  <path d="M1015 224 Q1050 228 1071 240 Q1050 252 1015 256" fill="none" stroke="#718269" stroke-width="3"/>
+  <path d="M1080 231 L1098 236 L1098 244 L1080 249" fill="#273225"/>
+  <path d="M286 236 L299 236" stroke="#273225" stroke-width="5"/>
+  <g fill="#53634b">
+    <circle cx="370" cy="226" r="4"/><circle cx="400" cy="225" r="4"/><circle cx="430" cy="224" r="4"/><circle cx="460" cy="223" r="4"/>
+    <circle cx="490" cy="222" r="4"/><circle cx="520" cy="222" r="4"/><circle cx="550" cy="221" r="4"/><circle cx="580" cy="221" r="4"/>
+    <circle cx="610" cy="221" r="4"/><circle cx="640" cy="221" r="4"/><circle cx="670" cy="221" r="4"/><circle cx="700" cy="221" r="4"/>
+    <circle cx="730" cy="221" r="4"/><circle cx="760" cy="221" r="4"/><circle cx="790" cy="221" r="4"/><circle cx="820" cy="221" r="4"/>
+    <circle cx="850" cy="221" r="4"/><circle cx="880" cy="222" r="4"/><circle cx="910" cy="222" r="4"/>
+  </g>
+  <path d="M560 245 L535 291 Q536 303 552 303 L610 303 Q624 302 628 290 L616 245 Z" fill="#dce8d3" stroke="#718269" stroke-width="4"/>
+  <path d="M577 285 L568 323 L585 323 L596 288" fill="#718269"/>
+  <path d="M585 323 L582 337 M578 337 L594 337" stroke="#718269" stroke-width="5" stroke-linecap="round"/>
+  <path d="M700 245 L675 285 Q676 297 692 297 L750 297 Q765 296 768 284 L756 245 Z" fill="#dce8d3" stroke="#718269" stroke-width="4"/>
+  <path d="M715 280 L707 320 L724 320 L735 282" fill="#718269"/>
+  <path d="M724 320 L721 334 M716 334 L732 334" stroke="#718269" stroke-width="5" stroke-linecap="round"/>
+  <path d="M170 310 H1030" stroke="#d1dec7" stroke-width="2" stroke-dasharray="7 12"/>
+  <text x="600" y="376" fill="#64765a" font-family="Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="4" text-anchor="middle">ECHO AIR GROUP · AIRCRAFT IMAGE</text>
+</svg>
