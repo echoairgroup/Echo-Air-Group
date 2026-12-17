@@ -1,41 +1,47 @@
 name: Vendor homepage image assets
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "index.html"
-      - "scripts/vendor-homepage-assets.py"
-      - ".github/workflows/vendor-homepage-assets.yml"
+  workflow_run:
+    workflows:
+      - "pages build and deployment"
+    types:
+      - completed
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: homepage-image-assets
   cancel-in-progress: false
 
 jobs:
-  vendor:
-    if: ${{ !contains(github.event.head_commit.message, 'Vendor homepage image assets') }}
+  vendor-and-publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out repository
+      - name: Check out the current main branch
         uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: true
 
       - name: Download and verify local homepage photos
         run: python3 scripts/vendor-homepage-assets.py
 
       - name: Commit local image files
+        id: assets
         shell: bash
         run: |
           set -euo pipefail
           git add assets/homepage/*.jpg
           if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "All homepage image files are already committed."
             exit 0
           fi
@@ -43,3 +49,26 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Vendor homepage image assets"
           git push origin main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Configure GitHub Pages
+        if: steps.assets.outputs.changed == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Build static site
+        if: steps.assets.outputs.changed == 'true'
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      - name: Upload Pages artifact
+        if: steps.assets.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+
+      - name: Deploy the site with locally hosted images
+        if: steps.assets.outputs.changed == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v5
