@@ -117,6 +117,20 @@ test("automatically generates a route from a real historical airport pair",()=>{
  assert.equal(found[0].totalDistanceNm,155);
  assert.equal(found[0].historicalFlightCount,12);
 });
+test("selected aircraft type filters historical route choices to matching aircraft records",()=>{
+ const rows=[
+  flownRoute("EHAM","EDDL",40,150,7,{aircraft_type:"A320"}),
+  flownRoute("EDDL","EHAM",42,150,5,{aircraft_type:"A320"}),
+  flownRoute("EHAM","LOWI",55,300,3,{aircraft_type:"B738"})
+ ];
+ const selected=buildHistoricalRouteCandidates(rows,{region:"europe",legs:1,maxDurationMinutes:60,aircraftType:"A320"});
+ assert.deepEqual(selected.map(route=>route.routeCode).sort(),["EDDL-EHAM","EHAM-EDDL"]);
+ const noMatchingType=buildHistoricalRouteCandidates(rows,{region:"europe",legs:1,maxDurationMinutes:60,aircraftType:"A319"});
+ assert.deepEqual(noMatchingType,[]);
+ const allTypes=buildHistoricalRouteCandidates(rows,{region:"europe",legs:1,maxDurationMinutes:60});
+ assert.equal(allTypes.length,3);
+});
+
 test("automatically chains two or three continuous historical legs",()=>{
  const rows=[
   flownRoute("EHAM","EDDL",45,150,8),

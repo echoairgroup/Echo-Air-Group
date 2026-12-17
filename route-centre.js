@@ -5,7 +5,6 @@ const MIN_TURNAROUND_MINUTES = 45;
 const MAX_TURNAROUND_MINUTES = 360;
 const MAX_POSITION_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_AUTOMATIC_POSITION_AGE_MS = 72 * 60 * 60 * 1000;
-const MAX_AUTOMATIC_SYNC_AGE_MS = 45 * 60 * 1000;
 
 // Keep this list aligned with the published aircraft in fleet.html.
 const EAG_FLEET_AIRCRAFT = Object.freeze([
@@ -153,12 +152,16 @@ function isEurope(code) { return /^[EL]/.test(String(code||"").toUpperCase()); }
 
 function buildHistoricalRouteCandidates(routeRows, options={}) {
     const region=options.region==="europe"?"europe":"all";
+    const requestedAircraftType=options.aircraftType?getFleetAircraftType(options.aircraftType):null;
+    if(options.aircraftType&&!requestedAircraftType) return [];
     const requestedLegs=Number.isInteger(Number(options.legs))&&Number(options.legs)>=1&&Number(options.legs)<=3?Number(options.legs):1;
     const maxValue=Number(options.maxDurationMinutes);
     const maxDurationMinutes=Number.isInteger(maxValue)&&maxValue>=60&&maxValue<=720?maxValue:360;
     const outgoing=new Map();
 
     for(const raw of routeRows||[]) {
+        const routeAircraftType=clean(raw.aircraft_type||raw.aircraftType,80).toUpperCase();
+        if(requestedAircraftType&&routeAircraftType!==requestedAircraftType.icaoType) continue;
         const departure=icao(raw.departure||raw.dep_icao);
         const arrival=icao(raw.arrival||raw.arr_icao);
         const durationMinutes=Math.round(Number(raw.duration_minutes??raw.durationMinutes));
@@ -451,34 +454,26 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             if(requestedAircraftType&&!selectedAircraft)
                 return res.status(400).json({error:"Choose an aircraft from the published Echo Air Group fleet."});
 
+            const typeSelect=selectedAircraft?"$1::text AS aircraft_type,":"";
+            const typeFilter=selectedAircraft?" AND UPPER(BTRIM(aircraft_type))=$1":"";
             const rows=await query(
-                "SELECT UPPER(BTRIM(dep_icao)) AS departure,UPPER(BTRIM(arr_icao)) AS arrival,"+
+                "SELECT "+typeSelect+"UPPER(BTRIM(dep_icao)) AS departure,UPPER(BTRIM(arr_icao)) AS arrival,"+
                 "ROUND(AVG(duration)::numeric)::INTEGER AS duration_minutes,"+
                 "ROUND(AVG(NULLIF(distance,0))::numeric)::INTEGER AS distance_nm,COUNT(*)::INTEGER AS flown_count "+
                 "FROM newsky_airline_flights WHERE LENGTH(BTRIM(dep_icao))=4 AND BTRIM(dep_icao) ~ '^[A-Za-z0-9]{4}' "+
                 "AND LENGTH(BTRIM(arr_icao))=4 AND BTRIM(arr_icao) ~ '^[A-Za-z0-9]{4}' "+
-                "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900 GROUP BY 1,2 ORDER BY departure,arrival"
+                "AND dep_icao<>arr_icao AND duration BETWEEN 10 AND 900"+
+                typeFilter+
+                " GROUP BY UPPER(BTRIM(dep_icao)),UPPER(BTRIM(arr_icao)) ORDER BY departure,arrival",
+                selectedAircraft?[selectedAircraft.icaoType]:[]
             );
 
             let automaticAircraft=[];
             if(onlyWithAvailableAircraft) {
-                const syncResult=await query(
-                    "SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1"
-                );
-                const syncState=syncResult.rows[0]||null;
-                const syncAt=syncState&&syncState.last_completed_at?new Date(syncState.last_completed_at).getTime():NaN;
-                const syncAge=Date.now()-syncAt;
-                const syncFresh=Number.isFinite(syncAt)&&syncAge>=0&&syncAge<=MAX_AUTOMATIC_SYNC_AGE_MS&&
-                    !syncState.last_error&&["completed","running"].includes(syncState.status);
-                if(!syncFresh) {
-                    return res.json({
-                        route:null,candidateCount:0,routePairCount:rows.rows.length,needsAutomaticSync:true,
-                        newSkyLiveMapUrl:"https://newsky.app/map/ecv",
-                        lastNewSkySyncAt:syncState&&syncState.last_completed_at||null,
-                        message:"The automatic NewSky flight sync is not up to date. Route Centre has stopped using old aircraft locations until a successful sync completes. Check the NewSky sync status and try again."
-                    });
-                }
-
+                // Do not block on the age of the last sync itself. A successful or
+                // temporarily delayed import does not invalidate already imported
+                // NewSky history. Each inferred aircraft position is independently
+                // limited to the last 72 hours below.
                 const positionRows=await query(
                     "SELECT latest.registration,COALESCE(NULLIF(BTRIM(latest.aircraft_type),''),type_history.aircraft_type) AS aircraft_type,"+
                     "latest.arrival_airport,latest.arrival_at "+
@@ -527,6 +522,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
 
             const candidates=buildHistoricalRouteCandidates(rows.rows,{
                 region,legs,maxDurationMinutes,
+                aircraftType:selectedAircraft?selectedAircraft.icaoType:"",
                 ...(onlyWithAvailableAircraft?{startAirports:[...new Set(automaticAircraft.map(aircraft=>aircraft.currentAirport))]}:{})
             });
             if(!candidates.length) {
@@ -539,9 +535,12 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     ? "NewSky found "+automaticAircraft.length+" aircraft with a completed arrival in the last 72 hours"+
                         (recentAircraftSummary?": "+recentAircraftSummary:"")+
                         ". However, no completed "+regionLabel+" route starts at those last-known airports and matches "+
-                        legs+" leg(s) with a maximum airborne time of "+maxDurationMinutes+" minutes. Try Worldwide, 1 leg, or a longer duration. "+
+                        legs+" leg(s) with a maximum airborne time of "+maxDurationMinutes+" minutes. Turn off the recent-aircraft filter to use the full historical network. "+
                         "These are last-known arrival airports, not live parked-aircraft positions."
-                    : "No continuous route in completed NewSky flight history matches those filters. Try a wider area, one leg, or a longer maximum duration.";
+                    : "No completed "+regionLabel+" route"+
+                        (selectedAircraft?" flown by "+selectedAircraft.name:" in the imported network")+
+                        " matches "+legs+" leg(s) and a maximum airborne time of "+maxDurationMinutes+
+                        " minutes. Try a longer duration, Worldwide, or Any aircraft type.";
                 return res.json({
                     route:null,candidateCount:0,routePairCount:rows.rows.length,
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
@@ -571,7 +570,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 aircraftType:route.assignedAircraft?route.assignedAircraft.aircraftTypeCode:(selectedAircraft?selectedAircraft.icaoType:null),
                 message:onlyWithAvailableAircraft
                     ?"Route generated automatically from completed NewSky flight history. The exact aircraft is matched to its last recorded arrival airport within 72 hours; this is a last-known position, not live parked-aircraft telemetry."
-                    :"Route generated from completed NewSky flight history. The selected fleet type is kept as your SimBrief dispatch aircraft; historical airport pairs are not restricted to old flights of that aircraft type."
+                    :"Route generated from completed NewSky flight history"+
+                        (selectedAircraft?" for "+selectedAircraft.name+" historical flights":" across all recorded aircraft types")+
+                        ". The selected aircraft type is also preselected in SimBrief."
             });
         } catch(error) {
             console.error("Route Centre historical route generator failed:",error.message);
