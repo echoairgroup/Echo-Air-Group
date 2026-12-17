@@ -170,6 +170,17 @@ test("Route Centre publishes NewSky-observed aircraft types rather than a fixed 
     assert.doesNotMatch(routeHtml, /Based on the 13 aircraft listed/);
 });
 
+test("Route Centre defaults to a usable route search and explains unavailable last-known stations", () => {
+    const html = read("route-centre.html");
+    const routeCentre = read("route-centre.js");
+
+    assert.match(html, /id="rcRegion"[^>]+value="1"[^>]+Worldwide/);
+    assert.match(html, /id="rcLegs"[^>]+value="1"[^>]+1 leg/);
+    assert.match(routeCentre, /NewSky found "\+automaticAircraft\.length\+" aircraft with a completed arrival in the last 72 hours/);
+    assert.match(routeCentre, /lastKnownAircraft:onlyWithAvailableAircraft\?automaticAircraft:\[\]/);
+    assert.match(routeCentre, /These are last-known arrival airports, not live parked-aircraft positions/);
+});
+
 test("team page lists the current published Echo Air Group team", () => {
     const html = read("team.html");
     for (const name of ["Christian Ohms", "Eliaz Törnqvist", "Slaagi", "Tom"]) {
