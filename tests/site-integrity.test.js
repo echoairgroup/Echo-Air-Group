@@ -320,3 +320,26 @@ test("Route Centre uses only completed aircraft arrivals and reports NewSky sync
     assert.ok(ui.includes("if (token !== fleetMapRequestToken) return;"));
     assert.match(html, /route-centre-ui\.js\?v=20261217-aircraft-first-rebuild3/);
 });
+
+
+test("homepage fleet photos use fixed file URLs, local fallbacks and visible licence credits", () => {
+    const html = read("index.html");
+    const fallback = read("aircraft-fallback.svg");
+    const imageTags = [...html.matchAll(/<img class="fcard-plane-img"[^>]*>/g)].map(match => match[0]);
+
+    assert.equal(imageTags.length, 9, "All nine homepage fleet cards should have a photo");
+    for (const tag of imageTags) {
+        assert.match(tag, /src="https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//);
+        assert.match(tag, /loading="lazy"/);
+        assert.match(tag, /decoding="async"/);
+        assert.match(tag, /onerror="this\.onerror=null;this\.src='aircraft-fallback\.svg';this\.alt='Aircraft illustration';"/);
+    }
+
+    assert.doesNotMatch(html, /images\.aircharterservice\.com|aeroaffaires\.fr|boltdns\.net|encrypted-tbn0\.gstatic\.com|Special:FilePath/i);
+    assert.match(html, /class="fleet-photo-credits"/);
+    assert.match(html, /CC BY-SA 3\.0/);
+    assert.match(html, /CC BY 2\.0/);
+    assert.match(html, /CC0 1\.0/);
+    assert.match(html, /representative aircraft references/i);
+    assert.match(fallback, /<svg[\s\S]*Echo Air Group[\s\S]*<\/svg>/);
+});
