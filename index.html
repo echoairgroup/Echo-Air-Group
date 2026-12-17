@@ -421,7 +421,7 @@ header.hide-on-scroll {
     z-index: 0;
     background:
         linear-gradient(90deg, rgba(9,13,8,.98) 0%, rgba(9,13,8,.86) 43%, rgba(9,13,8,.35) 100%),
-        url("https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=2200&q=85")
+        url("assets/homepage/hero-aircraft.jpg")
         center / cover no-repeat;
     opacity: .78;
     transform: scale(1.04);
@@ -866,17 +866,35 @@ header.hide-on-scroll {
     min-height: 500px;
     overflow: hidden;
     border-radius: 28px;
-    background:
-        linear-gradient(135deg, rgba(172,227,54,.18), rgba(9,13,8,.75)),
-        url("https://images.unsplash.com/photo-1464037866556-6812c9c1c72e?auto=format&fit=crop&w=1400&q=85")
-        center / cover no-repeat;
+    background: #10150f;
     box-shadow: 0 35px 90px rgba(20,30,15,.18);
+}
+
+.story-image > img {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center 54%;
+}
+
+.story-image::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(135deg, rgba(172,227,54,.10), rgba(9,13,8,.38));
+    pointer-events: none;
 }
 
 .story-image::after {
     content: "";
     position: absolute;
     inset: 18px;
+    z-index: 2;
     border: 1px solid rgba(255,255,255,.22);
     border-radius: 20px;
     pointer-events: none;
@@ -884,7 +902,7 @@ header.hide-on-scroll {
 
 .story-badge {
     position: absolute;
-    z-index: 2;
+    z-index: 3;
     left: 25px;
     bottom: 25px;
     padding: 15px 18px;
@@ -1141,7 +1159,7 @@ header.hide-on-scroll {
 
 .fcard-visual {
     position: relative;
-    height: 190px;
+    height: 220px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1150,10 +1168,12 @@ header.hide-on-scroll {
 }
 
 .fcard-plane-img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    object-position: center;
+    object-fit: cover;
+    object-position: center 54%;
     display: block;
     transition: transform .45s ease;
 }
@@ -1614,6 +1634,34 @@ header.hide-on-scroll {
 
 .gallery-item:hover img {
     transform: scale(1.06);
+}
+
+.gallery-photo-credits {
+    margin-top: 20px;
+    padding: 14px 18px;
+    border: 1px solid #e0e6dc;
+    border-radius: 12px;
+    background: #f8faf6;
+    color: #53614c;
+    font-size: 12px;
+}
+.gallery-photo-credits summary {
+    color: #273025;
+    cursor: pointer;
+    font-weight: 800;
+}
+.gallery-photo-credits ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    margin: 14px 0 0;
+    padding-left: 18px;
+}
+.gallery-photo-credits li { line-height: 1.55; }
+.gallery-photo-credits a { color: #536f2c; text-decoration: underline; text-underline-offset: 2px; }
+.gallery-photo-credits p { margin: 14px 0 0; color: #788273; }
+@media (max-width: 720px) {
+    .gallery-photo-credits ul { grid-template-columns: 1fr; }
 }
 
 .gallery-overlay {
@@ -2333,7 +2381,7 @@ footer p {
     
     
     
-    <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
+    <link rel="icon" href="brand-mark.svg" type="image/svg+xml">
 </head>
 
 <body>
@@ -2350,7 +2398,7 @@ footer p {
         <a class="brand" href="index.html" aria-label="Echo Air Group home">
             <img
                 class="brand-logo"
-                src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
+                src="brand-mark.svg"
                 alt="Echo Air Group Logo"
             >
             <div class="brand-text">
@@ -2576,7 +2624,7 @@ footer p {
     <div class="container story-grid">
 
         <div class="story-image" aria-label="Aviation background image">
-    <img src="https://media.discordapp.net/attachments/1270478011413696543/1528891622429950073/image.png?ex=6a7cf3c8&is=6a7ba248&hm=7c177219ca2eada131c7c71a03c02b1449d8ded2dc1fa98c2d607f124fbabbe0&=&format=webp&quality=lossless&width=1280&height=800" alt="Echo Air Group aircraft">
+    <img src="assets/homepage/story-aircraft.jpg" alt="Passenger aircraft parked at an airport terminal" class="homepage-photo" loading="lazy" decoding="async">
 
     <div class="story-badge">
         <strong>ECV · CLOVER</strong>
@@ -2654,7 +2702,7 @@ footer p {
             <a
                 class="destination-card"
                 href="routes.html"
-                style="--destination-image:url('https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=900&q=80')"
+                style="--destination-image:url('assets/homepage/destination-paris.jpg')"
             >
                 <div class="destination-content">
                     <small>Europe</small>
@@ -2666,7 +2714,7 @@ footer p {
             <a
                 class="destination-card"
                 href="routes.html"
-                style="--destination-image:url('https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=900&q=80')"
+                style="--destination-image:url('assets/homepage/destination-greece.jpg')"
             >
                 <div class="destination-content">
                     <small>Europe</small>
@@ -2678,7 +2726,7 @@ footer p {
             <a
                 class="destination-card"
                 href="routes.html"
-                style="--destination-image:url('https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=900&q=80')"
+                style="--destination-image:url('assets/homepage/destination-london.jpg')"
             >
                 <div class="destination-content">
                     <small>Europe</small>
@@ -2690,7 +2738,7 @@ footer p {
             <a
                 class="destination-card"
                 href="routes.html"
-                style="--destination-image:url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80')"
+                style="--destination-image:url('assets/homepage/destination-worldwide.jpg')"
             >
                 <div class="destination-content">
                     <small>Network</small>
@@ -2733,7 +2781,7 @@ footer p {
 <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/3/30/Airbus_A320-200.jpg" alt="Representative Airbus A320-200 aircraft in Aer Lingus livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-a320.jpg" alt="Representative Airbus A320-200 aircraft in Aer Lingus livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A320</h3>
@@ -2750,7 +2798,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/4/43/Airbus_A321neo_%2835121126000%29.jpg" alt="Representative Airbus A321neo aircraft in Airbus house livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-a321neo.jpg" alt="Representative Airbus A321neo aircraft in Airbus house livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A321neo</h3>
@@ -2767,7 +2815,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/e/e9/Delta_Airbus_A319_at_DCA.jpg" alt="Representative Airbus A319 aircraft in Delta livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-a319.jpg" alt="Representative Airbus A319 aircraft in Delta livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A319</h3>
@@ -2784,7 +2832,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/4/4c/B737-800.jpg" alt="Representative Boeing 737-800 aircraft in EuroAtlantic livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-b737-800.jpg" alt="Representative Boeing 737-800 aircraft in EuroAtlantic livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Boeing 737-800</h3>
@@ -2801,7 +2849,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/f/f9/Boeing_737_MAX_8.jpg" alt="Representative Boeing 737 MAX 8 aircraft" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-b737-max8.jpg" alt="Representative Boeing 737 MAX 8 aircraft" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Boeing 737 MAX 8</h3>
@@ -2818,7 +2866,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/c/cf/Boeing_787-8_Dreamliner%28N787EX%29_%285895360549%29.jpg" alt="Representative Boeing 787-8 aircraft in ANA livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-b787-8.jpg" alt="Representative Boeing 787-8 aircraft in ANA livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Boeing 787-8</h3>
@@ -2835,7 +2883,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/3/3d/KLM_Boeing_777-300ER_PH-BVG_%2831076091787%29.jpg" alt="Representative Boeing 777-300ER aircraft in KLM livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-b777-300er.jpg" alt="Representative Boeing 777-300ER aircraft in KLM livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Boeing 777-300ER</h3>
@@ -2852,7 +2900,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/5/59/Aerof_a350_900.jpg" alt="Representative Airbus A350-900 aircraft in Aeroflot livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-a350-900.jpg" alt="Representative Airbus A350-900 aircraft in Aeroflot livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A350-900</h3>
@@ -2869,7 +2917,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/2/2e/AIRBUS_A380.jpg" alt="Representative Airbus A380 aircraft in Airbus test livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="assets/homepage/aircraft-a380-800.jpg" alt="Representative Airbus A380 aircraft in Airbus test livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A380-800</h3>
@@ -3152,7 +3200,7 @@ footer p {
 
             <div class="gallery-item large">
                 <img
-                    src="https://media.discordapp.net/attachments/1270478011413696543/1515065368601821294/Gemini_Generated_Image_g6w87ug6w87ug6w8.png?ex=6a7d68d4&is=6a7c1754&hm=016c3e2158a7c4e65d78c9eec38a79bf7751e6c7e8301ad60ce10241a5569acb&=&format=webp&quality=lossless&width=640&height=400"
+                    src="assets/homepage/gallery-long-haul.jpg" class="homepage-photo" loading="lazy" decoding="async"
                     alt="Airliner in the sky"
                     loading="lazy"
                 >
@@ -3164,7 +3212,7 @@ footer p {
 
             <div class="gallery-item">
                 <img
-                    src="https://media.discordapp.net/attachments/1270478011413696543/1534287402661576784/image.png?ex=6a7d773e&is=6a7c25be&hm=a02d1d42c869163e081b441009fe5cc5688e558e8ee48e4cac0b4c566632b405&=&format=webp&quality=lossless&width=1280&height=800"
+                    src="assets/homepage/gallery-wing-view.jpg" class="homepage-photo" loading="lazy" decoding="async"
                     alt="Aircraft wing"
                     loading="lazy"
                 >
@@ -3176,7 +3224,7 @@ footer p {
 
             <div class="gallery-item">
                 <img
-                    src="https://cdn.discordapp.com/attachments/1270478011413696543/1534289193730183259/image.png?ex=6a7d78e9&is=6a7c2769&hm=cb1274737b1c096c90fdd339c43c2d4d039ec7f8c0eb633c0f60ccf3c3796777&"
+                    src="assets/homepage/gallery-cockpit.jpg" class="homepage-photo" loading="lazy" decoding="async"
                     alt="Aircraft cockpit"
                     loading="lazy"
                 >
@@ -3188,7 +3236,7 @@ footer p {
 
             <div class="gallery-item">
                 <img
-                    src="https://media.discordapp.net/attachments/1270478011413696543/1531406470057300038/image.png?ex=6a7cdf6a&is=6a7b8dea&hm=e078ef530b096cca279b5cd633f5afc0d65c3a5801ea3bd75bd3a6636c2bf92d&=&format=webp&quality=lossless&width=640&height=400"
+                    src="assets/homepage/gallery-airport-night.jpg" class="homepage-photo" loading="lazy" decoding="async"
                     alt="Airport at night"
                     loading="lazy"
                 >
@@ -3200,7 +3248,7 @@ footer p {
 
             <div class="gallery-item">
                 <img
-                    src="https://media.discordapp.net/attachments/1270478011413696543/1493296980309573712/image.png?ex=6a7d5170&is=6a7bfff0&hm=3b9a9acdd1f6fb509e3fb80b4f6494d20239d4d24fc1c8bb26b23818a5806c27&=&format=webp&quality=lossless&width=640&height=400"
+                    src="assets/homepage/gallery-above-clouds.jpg" class="homepage-photo" loading="lazy" decoding="async"
                     alt="Airliner above clouds"
                     loading="lazy"
                 >
@@ -3211,6 +3259,19 @@ footer p {
             </div>
 
         </div>
+
+        <details class="gallery-photo-credits">
+            <summary>Gallery photo credits</summary>
+            <ul>
+                <li><strong>Long Haul Operations</strong> — Lukas Souza · <a href="https://unsplash.com/photos/a-large-jetliner-flying-through-a-cloudy-sky-uQwSG21HiXs" target="_blank" rel="noopener noreferrer">Original photo</a></li>
+                <li><strong>Wing View</strong> — Spencer Plouzek · <a href="https://unsplash.com/photos/airplane-wing-flying-over-clouds-aHPoUBaY0A4" target="_blank" rel="noopener noreferrer">Original photo</a></li>
+                <li><strong>Cockpit</strong> — Jan Huber · <a href="https://unsplash.com/photos/two-men-sitting-on-aircraft-control-panel-0xNbk7D_s6U" target="_blank" rel="noopener noreferrer">Original simulator photo</a></li>
+                <li><strong>Airport Operations</strong> — Sugarman Joe · <a href="https://unsplash.com/photos/an-airport-at-night-with-lights-on-the-runway-w7y8UP-t3aM" target="_blank" rel="noopener noreferrer">Original photo</a></li>
+                <li><strong>Above The Clouds</strong> — Alexander Ruiz · <a href="https://unsplash.com/photos/airplane-flying-in-the-sky-above-clouds-_Y1TKLvtZ_0" target="_blank" rel="noopener noreferrer">Original photo</a></li>
+                <li><strong>Story image</strong> — Joe Ng · <a href="https://unsplash.com/photos/airplane-parked-at-the-airport-terminal-gate-NQ40d55BaUk" target="_blank" rel="noopener noreferrer">Original photo</a></li>
+            </ul>
+            <p>Photos are used under the Unsplash License. All are also stored locally with the website so the page does not depend on live image hotlinks.</p>
+        </details>
 
     </div>
 
@@ -3365,7 +3426,7 @@ footer p {
                 aria-label="Join Echo Air Group on Discord"
             >
                 <img
-                    src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL3851zWBAakGfTIxIoavLpD9xempKolcjVkbw-HmqvrpX_orWo4J7FMgr84kloUD2WyNy33gU7V6uQoLq3_g3esyH0N_u-oEsU5-w8CCR&s=10"
+                    src="assets/homepage/discord-icon.svg" alt="" aria-hidden="true"
                     alt="Discord"
                 >
                 <span>Discord</span>
@@ -3379,7 +3440,7 @@ footer p {
                 aria-label="Follow Echo Air Group on TikTok"
             >
                 <img
-                    src="https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png"
+                    src="assets/homepage/tiktok-icon.svg" alt="" aria-hidden="true"
                     alt="TikTok"
                 >
                 <span>TikTok</span>
@@ -3407,7 +3468,7 @@ footer p {
 
                     <img
                         class="brand-logo"
-                        src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
+                        src="brand-mark.svg"
                         alt="Echo Air Group Logo"
                     >
 
@@ -3433,7 +3494,7 @@ footer p {
                         aria-label="Discord"
                     >
                         <img
-                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL3851zWBAakGfTIxIoavLpD9xempKolcjVkbw-HmqvrpX_orWo4J7FMgr84kloUD2WyNy33gU7V6uQoLq3_g3esyH0N_u-oEsU5-w8CCR&s=10"
+                            src="assets/homepage/discord-icon.svg" alt="" aria-hidden="true"
                             alt="Discord"
                         >
                     </a>
@@ -3445,7 +3506,7 @@ footer p {
                         aria-label="TikTok"
                     >
                         <img
-                            src="https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png"
+                            src="assets/homepage/tiktok-icon.svg" alt="" aria-hidden="true"
                             alt="TikTok"
                         >
                     </a>
@@ -4014,12 +4075,15 @@ document
                 // Retry a failed fleet photo with the repository-hosted SVG.
                 // The fallback is only attempted once to avoid an error loop.
                 if (
-                    image.classList.contains("fcard-plane-img") &&
+                    (image.classList.contains("fcard-plane-img") ||
+                        image.classList.contains("homepage-photo")) &&
                     image.dataset.fallbackApplied !== "true"
                 ) {
                     image.dataset.fallbackApplied = "true";
                     image.src = "aircraft-fallback.svg";
-                    image.alt = "Aircraft illustration";
+                    image.alt = image.classList.contains("fcard-plane-img")
+                        ? "Aircraft illustration"
+                        : "Aviation image illustration";
                     return;
                 }
 
