@@ -125,18 +125,40 @@ function renderSource(data) {
   const routePairCount = Number(data.routePairCount || 0);
   const importedFlights = Number(data.importedFlights || 0);
   const airportCount = Number(data.airportCount || 0);
-  const last = data.sync && data.sync.last_completed_at ? new Date(data.sync.last_completed_at) : null;
+  const sync = data.sync || {};
+  const last = sync.last_completed_at ? new Date(sync.last_completed_at) : null;
   const validLast = last && !Number.isNaN(last.getTime());
   const lastText = validLast
     ? last.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
     : "not reported";
-  $("rcConnectionStatus").textContent = routePairCount > 0
-    ? "NewSky flight history connected"
-    : "No imported route history";
+  const syncAge = validLast ? Date.now() - last.getTime() : Number.POSITIVE_INFINITY;
+  const syncState = String(sync.status || "unknown").toLowerCase();
+  let health = { label: "NewSky sync unavailable", state: "overdue",
+    detail: "No successful import has been recorded yet." };
+
+  if (syncState === "running") {
+    health = { label: "NewSky import running", state: "updating",
+      detail: "An import is currently running. The register continues to show the last completed database data." };
+  } else if (syncState === "failed" || sync.last_error) {
+    health = { label: "NewSky sync failed", state: "failed",
+      detail: "The last import attempt reported an error. Previously imported aircraft and route data remain visible." };
+  } else if (validLast && syncAge >= 0 && syncAge <= 45 * 60 * 1000) {
+    health = { label: "NewSky data current", state: "ready",
+      detail: "The last successful import completed recently." };
+  } else if (validLast && syncAge > 45 * 60 * 1000 && syncAge <= 36 * 60 * 60 * 1000) {
+    health = { label: "NewSky sync delayed", state: "delayed",
+      detail: "The latest successful import is older than the normal 45-minute update window. Stored data is still available." };
+  } else if (validLast && syncAge > 36 * 60 * 60 * 1000) {
+    health = { label: "NewSky sync overdue", state: "overdue",
+      detail: "The latest successful import is more than 36 hours old. Aircraft stations may have changed since then." };
+  }
+
+  $("rcConnectionStatus").textContent = routePairCount > 0 ? health.label : "No imported route history";
+  $("rcConnectionStatus").dataset.state = health.state;
   $("rcAircraftCount").textContent = number(aircraftRegister.length || data.aircraftCount || 0);
   $("rcScheduleCount").textContent = number(importedFlights);
   $("rcAirportCount").textContent = number(airportCount);
-  $("rcSyncStatus").textContent = "Last successful NewSky database sync: " + lastText +
+  $("rcSyncStatus").textContent = health.detail + " Last successful sync: " + lastText +
     (data.newSkySyncConfigured ? ". Automatic import is configured." : ". The page is showing previously imported records.");
 }
 function renderAircraftTypes() {
