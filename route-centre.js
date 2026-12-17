@@ -190,12 +190,13 @@ function buildAircraftFleet(rows, now=Date.now()) {
             lastFlightArrivalAt:arrivalDate,
             lastRecordedDeparture:raw.departure_at||raw.departureAt||null,
             lastRecordedDurationMinutes:Number(raw.duration_minutes||raw.durationMinutes||0)||0,
+            lastRecordedAircraft:clean(raw.aircraft_name||raw.aircraftName||'',120),
             positionAt:positionDate,
             positionAgeMinutes,
             positionFreshness,
             positionSource:locationSource,
             locationSource,
-            positionStatus:status,
+            positionStatus:rawStatus||"unverified",
             status,
             verifiedAt,
             positionVerifiedAt:verifiedDate,
@@ -452,7 +453,10 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 "SELECT UPPER(BTRIM(aircraft_registration)) AS registration,"+
                 "MAX(NULLIF(BTRIM(aircraft),'')) AS aircraft_name,COUNT(*)::INTEGER AS total_flights "+
                 "FROM newsky_airline_flights WHERE aircraft_registration IS NOT NULL AND BTRIM(aircraft_registration)<>'' "+
-                "GROUP BY UPPER(BTRIM(aircraft_registration))"+
+                "GROUP BY UPPER(BTRIM(aircraft_registration)) "+
+                "UNION ALL SELECT UPPER(BTRIM(s.registration)) AS registration,NULL::text AS aircraft_name,0::INTEGER AS total_flights "+
+                "FROM operations_aircraft_state s WHERE s.registration IS NOT NULL AND BTRIM(s.registration)<>'' "+
+                "AND NOT EXISTS (SELECT 1 FROM newsky_airline_flights f WHERE UPPER(BTRIM(f.aircraft_registration))=UPPER(BTRIM(s.registration)))"+
             ") "+
             "SELECT r.registration,r.aircraft_name,r.total_flights,"+
                 "latest.aircraft_type,latest.dep_icao AS departure_airport,latest.arr_icao AS arrival_airport,"+
@@ -527,13 +531,14 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     app.get("/api/operations/route-centre/aircraft",async(req,res)=>{
         try {
             const aircraft=await fleet();
-            const aircraftTypes=buildAircraftTypeChoices(aircraft.map(item=>item.aircraftTypeCode).filter(Boolean));
-            const positions=aircraft.filter(item=>item.currentAirport);
+            const publicAircraft=aircraft.map(({notes,...item})=>item);
+            const aircraftTypes=buildAircraftTypeChoices(publicAircraft.map(item=>item.aircraftTypeCode).filter(Boolean));
+            const positions=publicAircraft.filter(item=>item.currentAirport);
             const sync=await query("SELECT last_completed_at,airline_flights_full_synced_at,status,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1");
             res.set("Cache-Control","no-store");
             return res.json({
-                aircraft,
-                aircraftCount:aircraft.length,
+                aircraft:publicAircraft,
+                aircraftCount:publicAircraft.length,
                 locatedAircraftCount:positions.length,
                 recentPositionCount:positions.filter(item=>item.positionFreshness==="recent").length,
                 olderPositionCount:positions.filter(item=>["stale","very-stale"].includes(item.positionFreshness)).length,
