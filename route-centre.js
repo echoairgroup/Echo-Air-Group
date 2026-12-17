@@ -531,12 +531,23 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             });
             if(!candidates.length) {
                 res.set("Cache-Control","no-store");
+                const recentAircraftSummary=automaticAircraft.slice(0,8).map(aircraft=>
+                    aircraft.registration+" ("+aircraft.aircraftTypeCode+") at "+aircraft.currentAirport
+                ).join("; ");
+                const regionLabel=region==="europe"?"Europe":"worldwide";
+                const noMatchMessage=onlyWithAvailableAircraft
+                    ? "NewSky found "+automaticAircraft.length+" aircraft with a completed arrival in the last 72 hours"+
+                        (recentAircraftSummary?": "+recentAircraftSummary:"")+
+                        ". However, no completed "+regionLabel+" route starts at those last-known airports and matches "+
+                        legs+" leg(s) with a maximum airborne time of "+maxDurationMinutes+" minutes. Try Worldwide, 1 leg, or a longer duration. "+
+                        "These are last-known arrival airports, not live parked-aircraft positions."
+                    : "No continuous route in completed NewSky flight history matches those filters. Try a wider area, one leg, or a longer maximum duration.";
                 return res.json({
                     route:null,candidateCount:0,routePairCount:rows.rows.length,
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
-                    message:onlyWithAvailableAircraft
-                        ?"A recently recorded aircraft arrival was found, but no completed Echo Air Group route starts at those last-known airports and matches these filters. Try a wider area, a longer duration or fewer legs."
-                        :"No continuous route in completed NewSky flight history matches those filters. Try a wider area, a longer maximum duration or fewer legs."
+                    recentAircraftCount:onlyWithAvailableAircraft?automaticAircraft.length:0,
+                    lastKnownAircraft:onlyWithAvailableAircraft?automaticAircraft:[],
+                    message:noMatchMessage
                 });
             }
 
