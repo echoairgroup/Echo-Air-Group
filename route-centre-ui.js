@@ -420,6 +420,7 @@ function openSimBrief(leg, index, aircraftCode) {
 }
 function renderTimeline(target, route) {
   target.replaceChildren();
+  const aircraftCode = route.assignedAircraft && route.assignedAircraft.aircraftTypeCode || route.aircraftTypeCode || "";
   route.legs.forEach((leg, index) => {
     const item = node("article", "rc-timeline-leg");
     const header = node("div", "rc-timeline-header");
@@ -434,15 +435,20 @@ function renderTimeline(target, route) {
       node("span", "", Number(leg.distanceNm) > 0 ? number(leg.distanceNm) + " nm" : "Distance unavailable"),
       node("span", "", number(leg.flownCount) + " completed records")
     );
-    const dispatch = node("button", "rc-small-action", "Create OFP in SimBrief");
-    dispatch.type = "button";
-    dispatch.addEventListener("click", () => openSimBrief(leg, index, route.assignedAircraft && route.assignedAircraft.aircraftTypeCode));
-    item.append(header, pair, meta, dispatch);
+    const dispatch = aircraftCode ? node("button", "rc-small-action", "Create OFP in SimBrief") : null;
+    if (dispatch) {
+      dispatch.type = "button";
+      dispatch.addEventListener("click", () => openSimBrief(leg, index, aircraftCode));
+    }
+    item.append(header, pair, meta);
+    if (dispatch) item.appendChild(dispatch);
     target.appendChild(item);
   });
 }
 function renderRoute(route, candidateCount, options = {}) {
-  if (!validRoute(route) || !route.assignedAircraft || !route.assignedAircraft.registration || !route.assignedAircraft.currentAirport) {
+  const aircraft = route && route.assignedAircraft;
+  const hasAircraftMatch = Boolean(aircraft && aircraft.registration && aircraft.currentAirport);
+  if (!validRoute(route) || (!hasAircraftMatch && !options.saved)) {
     emptyResult("The aircraft match is incomplete.",
       "The generator did not return a confirmed registration and recorded departure station. Generate another route or refresh the aircraft register.",
       "DATA ERROR", false);
@@ -463,21 +469,30 @@ function renderRoute(route, candidateCount, options = {}) {
     node("span", "rc-assignment-registration", number(currentCandidateCount) + " matching routes")
   );
   const title = node("div", "rc-assignment-title", routeCode(route).replace(/-/g, "  →  "));
-  const subtitle = node("div", "rc-assignment-subtitle",
-    "Every leg was flown by an Echo Air Group pilot in NewSky using " + (route.aircraftType || route.assignedAircraft.aircraftType) + ".");
-  const aircraft = route.assignedAircraft;
+  const subtitle = node("div", "rc-assignment-subtitle", hasAircraftMatch
+    ? "Every leg was flown by an Echo Air Group pilot in NewSky using " + (route.aircraftType || aircraft.aircraftType) + "."
+    : "Legacy saved route · retained from an earlier Route Centre version · current aircraft not matched.");
   const aircraftPanel = node("section", "rc-matched-aircraft");
   const copy = node("div", "rc-matched-aircraft-copy");
-  copy.append(
-    node("span", "rc-eyebrow", "MATCHED AIRCRAFT · " + aircraft.currentAirport),
-    node("strong", "", aircraft.registration),
-    node("span", "", aircraft.aircraftType + " · " + (aircraft.totalFlights || 0) + " imported flights")
-  );
-  const age = ageLabel(aircraft.positionAgeMinutes);
-  const noteText = positionSourceLabel(aircraft) + " · " + age +
-    " · " + formatDate(aircraft.positionAt || aircraft.lastFlightArrivalAt || aircraft.verifiedAt) +
-    ". This is a recorded station, not live parked-aircraft telemetry. Verify before departure.";
-  aircraftPanel.append(copy, node("p", "rc-matched-aircraft-note", noteText));
+  if (hasAircraftMatch) {
+    copy.append(
+      node("span", "rc-eyebrow", "MATCHED AIRCRAFT · " + aircraft.currentAirport),
+      node("strong", "", aircraft.registration),
+      node("span", "", aircraft.aircraftType + " · " + (aircraft.totalFlights || 0) + " imported flights")
+    );
+    const noteText = positionSourceLabel(aircraft) + " · " + ageLabel(aircraft.positionAgeMinutes) +
+      " · " + formatDate(aircraft.positionAt || aircraft.lastFlightArrivalAt || aircraft.verifiedAt) +
+      ". This is a recorded station, not live parked-aircraft telemetry. Verify before departure.";
+    aircraftPanel.append(copy, node("p", "rc-matched-aircraft-note", noteText));
+  } else {
+    copy.append(
+      node("span", "rc-eyebrow", "SAVED ROUTE"),
+      node("strong", "", "Aircraft not matched"),
+      node("span", "", "This saved route predates the aircraft register.")
+    );
+    aircraftPanel.append(copy, node("p", "rc-matched-aircraft-note",
+      "This route is preserved for reference, but it is not linked to a current aircraft station. Generate a new route to receive a verified register match."));
+  }
 
   const stats = node("div", "rc-stat-grid");
   addMetric(stats, duration(route.totalDurationMinutes), "Airborne time", "Historical average");
@@ -552,7 +567,9 @@ function renderRoute(route, candidateCount, options = {}) {
   actions.append(saveButton, copyButton, downloadButton);
   const note = node("p", "rc-route-disclaimer",
     "Route suggestions only. Historical airborne averages are not an OFP, dispatch release, live weather assessment or aircraft reservation.");
-  brief.append(assignmentTop, title, subtitle, aircraftPanel, stats, visual, dispatchPanel, actions, note);
+  brief.append(assignmentTop, title, subtitle, aircraftPanel, stats, visual);
+  if (hasAircraftMatch) brief.appendChild(dispatchPanel);
+  brief.append(actions, note);
   root.appendChild(brief);
   const token = ++mapRequestToken;
   loadRouteMap(route, token);
