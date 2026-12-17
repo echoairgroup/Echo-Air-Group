@@ -192,7 +192,7 @@ test("Route Centre defaults to a usable route search and explains unavailable la
     assert.match(routeCentre, /function buildAircraftFleet\(/);
     assert.match(routeCentre, /function buildAircraftBasedRouteCandidates\(/);
     assert.match(routeCentre, /latest\.arrival_at/);
-    assert.match(routeCentre, /These are last-known arrival airports, not live parked-aircraft positions/);
+    assert.match(routeCentre, /This is the best recorded station, not live parking telemetry/);
     assert.doesNotMatch(routeCentre, /latest\.arrival_at>=CURRENT_TIMESTAMP-INTERVAL '72 hours'/);
 });
 
@@ -216,7 +216,7 @@ test("Route Centre treats recent aircraft as a preference and always falls back 
     assert.match(html, /Every aircraft\.<br><span>Every next route\.<\/span>/);
     assert.match(html, /No 72-hour cutoff and no historical-only fallback/i);
     assert.match(routeCentre, /buildAircraftBasedRouteCandidates\(routeResult\.rows,aircraft/);
-    assert.match(routeCentre, /route starts at/);
+    assert.match(routeCentre, /Route Centre will not invent a route or start it at an airport without a matching aircraft/);
     assert.match(ui, /data\.message \|\| "The route has been matched to a recorded aircraft station\."/);
 });
 
