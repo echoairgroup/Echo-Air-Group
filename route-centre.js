@@ -540,7 +540,7 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 aircraftCount:publicAircraft.length,
                 locatedAircraftCount:positions.length,
                 recentPositionCount:positions.filter(item=>item.positionFreshness==="recent").length,
-                olderPositionCount:positions.filter(item=>["stale","very-stale"].includes(item.positionFreshness)).length,
+                olderPositionCount:positions.filter(item=>["aging","stale","very-stale"].includes(item.positionFreshness)).length,
                 aircraftTypes,
                 sync:sync.rows[0]||null,
                 liveMapUrl:"https://newsky.app/map/ecv"
