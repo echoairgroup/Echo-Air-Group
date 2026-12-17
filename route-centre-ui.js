@@ -3,7 +3,7 @@
 
 const API = (window.ECHO_API_URL || "https://echo-air-group-api.onrender.com/api").replace(/\/$/, "");
 const STORAGE_KEY = "echo-air-group.route-centre.saved.v1";
-const AIRCRAFT_FILTER_KEY = "echo-air-group.route-centre.only-available-aircraft.v1";
+const AIRCRAFT_FILTER_KEY = "echo-air-group.route-centre.only-available-aircraft.v2";
 const $ = id => document.getElementById(id);
 
 
@@ -12,7 +12,6 @@ let currentCandidateCount = 0;
 let savedRoutes = readSavedRoutes();
 let generatedRouteCodes = [];
 let mapRequestToken = 0;
-let automaticSyncRetryTimer = null;
 
 const node = (tag, className, value) => {
   const element = document.createElement(tag);
@@ -724,15 +723,8 @@ function renderSavedRoutes() {
   });
 }
 
-async function generate(event, initial = false, automaticSyncRetryAttempt = 0) {
-  if (event) {
-    event.preventDefault();
-    if (automaticSyncRetryTimer) {
-      window.clearTimeout(automaticSyncRetryTimer);
-      automaticSyncRetryTimer = null;
-    }
-    automaticSyncRetryAttempt = 0;
-  }
+async function generate(event, initial = false) {
+  if (event) event.preventDefault();
   const button = $("rcGenerateButton");
   if (button.disabled) return;
   button.disabled = true;
@@ -759,23 +751,7 @@ async function generate(event, initial = false, automaticSyncRetryAttempt = 0) {
     });
 
     if (!data.route) {
-      if (data.needsAutomaticSync && automaticSyncRetryAttempt < 2) {
-        const nextAttempt = automaticSyncRetryAttempt + 1;
-        emptyResult(
-          "Updating NewSky aircraft data…",
-          "The latest NewSky sync is being refreshed by the backend. Route Centre will retry automatically in about 20 seconds.",
-          "SYNCING"
-        );
-        feedback("NewSky data is refreshing. The route generator will retry automatically.");
-        if (automaticSyncRetryTimer) window.clearTimeout(automaticSyncRetryTimer);
-        automaticSyncRetryTimer = window.setTimeout(() => {
-          automaticSyncRetryTimer = null;
-          void generate(null, false, nextAttempt);
-        }, 20000);
-        return;
-      }
-
-      const aircraftAction = data.needsAutomaticSync || data.needsRecentAircraft
+      const aircraftAction = data.needsRecentAircraft
         ? {
             href: data.newSkyLiveMapUrl || "https://newsky.app/map/ecv",
             label: "Open NewSky Live Map"
