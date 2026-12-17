@@ -4462,16 +4462,19 @@ async function runAutomaticFlightSync(mode = "recent") {
 async function startAutomaticFlightSync() {
     if (automaticFlightSyncTimer) return;
 
-    if (String(process.env.ENABLE_IN_PROCESS_NEWSKY_SCHEDULER || "").toLowerCase() !== "true") {
-        console.log("[NewSky] In-process scheduler disabled; GitHub Actions is the single scheduled sync source.");
+    const schedulerSetting = String(process.env.ENABLE_IN_PROCESS_NEWSKY_SCHEDULER || "true").trim().toLowerCase();
+    const renderFallbackDisabled = ["false", "0", "off", "no"].includes(schedulerSetting);
+    if (renderFallbackDisabled) {
+        console.log("[NewSky] Render fallback scheduler explicitly disabled; GitHub Actions remains the scheduled sync source.");
         return;
     }
+    console.log("[NewSky] Render fallback scheduler enabled; GitHub Actions remains primary and the database lease prevents duplicate imports.");
 
     const syncOnce = async () => {
         if (automaticFlightSyncInProgress) return;
         try {
             const state = await query(
-                "SELECT last_completed_at, last_full_sync_at, distance_parser_version, airline_flights_full_synced_at " +
+                "SELECT status, last_error, last_completed_at, last_full_sync_at, distance_parser_version, airline_flights_full_synced_at " +
                 "FROM flight_sync_state WHERE sync_key = 'global'"
             );
             const row = state.rows[0] || {};
@@ -4479,9 +4482,12 @@ async function startAutomaticFlightSync() {
                 ? new Date(row.last_completed_at).getTime()
                 : Number.NaN;
 
-            // GitHub Actions remains the primary 15-minute trigger. This Render
-            // timer only fills gaps when no successful sync has completed recently.
-            if (Number.isFinite(lastCompleted) && Date.now() - lastCompleted <= 45 * 60 * 1000) {
+            // GitHub Actions is the primary trigger. Render is a safety net
+            // for delayed or missed scheduled workflow runs. Only skip when the
+            // previous sync actually completed successfully within the last 45m.
+            const lastSyncSucceeded = row.status === "completed" && !row.last_error;
+            if (lastSyncSucceeded && Number.isFinite(lastCompleted) &&
+                Date.now() - lastCompleted >= 0 && Date.now() - lastCompleted <= 45 * 60 * 1000) {
                 return;
             }
 
@@ -4515,7 +4521,9 @@ app.get("/api/sync/status", async (req, res) => {
         return res.json({
             automatic: true,
             intervalMinutes: 15,
-            scheduler: "GitHub Actions",
+            scheduler: ["false", "0", "off", "no"].includes(
+                String(process.env.ENABLE_IN_PROCESS_NEWSKY_SCHEDULER || "true").trim().toLowerCase()
+            ) ? "GitHub Actions" : "GitHub Actions + Render fallback",
             inProgress: automaticFlightSyncInProgress,
             lastSync: state
                 ? {
