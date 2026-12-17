@@ -316,5 +316,7 @@ test("Route Centre uses only completed aircraft arrivals and reports NewSky sync
     assert.match(ui, /36 \* 60 \* 60 \* 1000/);
     assert.match(ui, /NewSky sync overdue/);
     assert.match(ui, /    loadFleetMap\(\);\s*if \(showMessage\)/);
+    assert.ok(ui.includes("let fleetMapRequestToken = 0"));
+    assert.ok(ui.includes("if (token !== fleetMapRequestToken) return;"));
     assert.match(html, /route-centre-ui\.js\?v=20261217-aircraft-first-rebuild3/);
 });
