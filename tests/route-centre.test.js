@@ -253,8 +253,9 @@ test("automatically matches aircraft from recent completed NewSky arrivals",()=>
   automaticPosition({registration:"9H-EAL",arrival_at:new Date(now+60000)}),
   automaticPosition({registration:"9H-EAM",arrival_at:new Date(now-73*60*60*1000)})
  ],{},now);
- assert.deepEqual(found.map(item=>item.registration),["9H-EAI","9H-EAJ"]);
+ assert.deepEqual(found.map(item=>item.registration),["9H-EAI","9H-EAJ","9H-EAK"]);
  assert.equal(found[0].aircraftType,"Airbus A320");
+ assert.equal(found[2].aircraftType,"Embraer E190");
  assert.equal(found[0].aircraftTypeCode,"A320");
  assert.equal(found[0].currentAirport,"LIRF");
  assert.equal(found[0].locationSource,"newsky_completed_flight");
@@ -268,7 +269,7 @@ test("automatic NewSky positions expire after 72 hours and reject malformed airp
  ],{},now);
  assert.deepEqual(found,[]);
 });
-test("automatic NewSky aircraft matching respects the selected published aircraft type",()=>{
+test("automatic NewSky aircraft matching respects any selected observed aircraft type",()=>{
  const rows=[
   automaticPosition({registration:"9H-A320",aircraft_type:"A320"}),
   automaticPosition({registration:"9H-A319",aircraft_type:"A319"})
