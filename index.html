@@ -4006,15 +4006,13 @@ document
 document
     .querySelectorAll("img")
     .forEach(image => {
-
         image.addEventListener(
             "error",
             () => {
                 const parent = image.parentElement;
 
-                // Fleet images get one retry from the repository-hosted SVG.
-                // Keep the fallback visible rather than letting this generic
-                // handler hide it after the inline image error has fired.
+                // Retry a failed fleet photo with the repository-hosted SVG.
+                // The fallback is only attempted once to avoid an error loop.
                 if (
                     image.classList.contains("fcard-plane-img") &&
                     image.dataset.fallbackApplied !== "true"
@@ -4036,14 +4034,7 @@ document
                     );
                 }
             },
-            {
-                once: true
-            }
-        );                }
-            },
-            {
-                once: true
-            }
+            { once: true }
         );
     });
 
