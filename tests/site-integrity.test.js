@@ -140,6 +140,17 @@ test("NewSky fleet and Route Centre use the complete airline feed, not only link
     assert.match(routeCentre, /FROM newsky_airline_flights/);
 });
 
+test("Render automatically retries NewSky sync when GitHub scheduled runs are delayed", () => {
+    const server = read("server.js");
+
+    assert.match(server, /ENABLE_IN_PROCESS_NEWSKY_SCHEDULER \|\| "true"/);
+    assert.match(server, /const renderFallbackDisabled = \["false", "0", "off", "no"\]/);
+    assert.match(server, /const lastSyncSucceeded = row\.status === "completed" && !row\.last_error/);
+    assert.match(server, /Date\.now\(\) - lastCompleted >= 0 && Date\.now\(\) - lastCompleted <= 45 \* 60 \* 1000/);
+    assert.match(server, /GitHub Actions \+ Render fallback/);
+    assert.match(server, /INSERT INTO flight_sync_state/);
+});
+
 test("Fleet page loads the complete aircraft registration inventory from the NewSky API", () => {
     const html = read("fleet.html");
     const script = read("fleet-center.js");
