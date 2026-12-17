@@ -365,7 +365,8 @@ test("all visible homepage images are self-hosted and have local source files", 
     const html = read("index.html");
     const vendor = read("scripts/vendor-homepage-assets.py");
     const vendorWorkflow = read(".github/workflows/vendor-homepage-assets.yml");
-    const imageTags = [...html.matchAll(/<img\\b[\\s\\S]*?>/gi)].map(match => match[0]);
+    const ciWorkflow = read(".github/workflows/backend-ci.yml");
+    const imageTags = html.match(/<img[\\s\\S]*?>/g) || [];
     const expectedPhotoFiles = [
         "hero-aircraft.jpg",
         "story-aircraft.jpg",
@@ -400,20 +401,25 @@ test("all visible homepage images are self-hosted and have local source files", 
     }
 
     for (const filename of expectedPhotoFiles) {
-        assert.match(vendor, new RegExp(filename.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")));
+        assert.ok(vendor.includes('"' + filename + '"'), "Asset downloader must include " + filename);
         assert.equal(fs.existsSync(path.join(ROOT, "assets", "homepage", filename)), true, filename);
     }
 
-    assert.match(html, /url\\(["']assets\\/homepage\\/hero-aircraft\\.jpg["']\\)/);
+    assert.equal(fs.existsSync(path.join(ROOT, "brand-mark.svg")), true);
+    assert.equal(fs.existsSync(path.join(ROOT, "assets", "homepage", "discord-icon.svg")), true);
+    assert.equal(fs.existsSync(path.join(ROOT, "assets", "homepage", "tiktok-icon.svg")), true);
+    assert.ok(html.includes('url("assets/homepage/hero-aircraft.jpg")'));
     for (const destination of ["paris", "greece", "london", "worldwide"]) {
-        assert.match(html, new RegExp("assets/homepage/destination-" + destination + "\\\\.jpg"));
+        assert.ok(html.includes("url('assets/homepage/destination-" + destination + ".jpg')"));
     }
+
     assert.doesNotMatch(html, /<img[^>]+src="https?:\\/\\//i);
     assert.doesNotMatch(html, /url\\(["']?https?:\\/\\//i);
+    assert.match(html, /\\.fcard-plane-img\\s*\\{[\\s\\S]*object-fit:\\s*cover;/);
     assert.match(html, /\\.story-image > img[\\s\\S]*object-fit:\\s*cover/);
     assert.match(html, /class="gallery-photo-credits"/);
     assert.match(html, /homepage-photo/);
-    assert.match(vendorWorkflow, /workflow_run:[\\s\\S]*pages build and deployment/);
-    assert.match(vendorWorkflow, /actions\\/deploy-pages@v5/);
+    assert.ok(ciWorkflow.includes("python3 scripts/vendor-homepage-assets.py"));
+    assert.ok(vendorWorkflow.includes("pages build and deployment"));
+    assert.ok(vendorWorkflow.includes("actions/deploy-pages@v5"));
 });
-
