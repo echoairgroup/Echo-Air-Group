@@ -233,6 +233,7 @@ test("Route Centre rebuild exposes the full aircraft register and position map",
     assert.match(routeCentre, /\/api\/operations\/route-centre\/aircraft/);
     assert.match(routeCentre, /ORDER BY \(f\.dep_time::timestamptz\+f\.duration\*INTERVAL '1 minute'\) DESC/);
     assert.match(ui, /positionFreshness/);
+    assert.match(ui, /currentVerification \? "Operations available" : "Last known"/);
     assert.match(ui, /last known station/i);
 });
 
