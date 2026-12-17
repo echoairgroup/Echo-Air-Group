@@ -140,6 +140,36 @@ test("NewSky fleet and Route Centre use the complete airline feed, not only link
     assert.match(routeCentre, /FROM newsky_airline_flights/);
 });
 
+test("Fleet page loads the complete aircraft registration inventory from the NewSky API", () => {
+    const html = read("fleet.html");
+    const script = read("fleet-center.js");
+    const styles = read("fleet-center.css");
+
+    assert.match(html, /id="observedFleetGrid"/);
+    assert.match(html, /id="observedFleetSearch"/);
+    assert.match(html, /id="observedFleetActivity"/);
+    assert.match(script, /\/platform\/fleet/);
+    assert.match(script, /aircraft\.registration/);
+    assert.match(script, /filterObservedFleet/);
+    assert.match(styles, /\.observed-fleet-grid/);
+    assert.match(html, /does not confirm that the aircraft is currently operating/i);
+});
+
+test("Route Centre publishes NewSky-observed aircraft types rather than a fixed 13-type selector", () => {
+    const routeCentre = read("route-centre.js");
+    const routeHtml = read("route-centre.html");
+    const routeUi = read("route-centre-ui.js");
+    const operations = read("operations-center.js");
+
+    assert.match(routeCentre, /function buildAircraftTypeChoices/);
+    assert.match(routeCentre, /SELECT DISTINCT UPPER\(BTRIM\(aircraft_type\)\) AS icao_type FROM newsky_airline_flights/);
+    assert.match(routeCentre, /aircraftTypes=buildAircraftTypeChoices\(typeRows\.rows\)/);
+    assert.match(routeHtml, /every aircraft type recorded in the NewSky airline history/i);
+    assert.match(routeUi, /types\.filter\(item =>[\s\S]*\{2,4\}/);
+    assert.match(operations, /data\.aircraftTypes/);
+    assert.doesNotMatch(routeHtml, /Based on the 13 aircraft listed/);
+});
+
 test("team page lists the current published Echo Air Group team", () => {
     const html = read("team.html");
     for (const name of ["Christian Ohms", "Eliaz Törnqvist", "Slaagi", "Tom"]) {
