@@ -175,8 +175,8 @@ test("Route Centre publishes NewSky-observed aircraft types rather than a fixed 
     assert.match(routeCentre, /function buildAircraftTypeChoices/);
     assert.match(routeCentre, /SELECT DISTINCT UPPER\(BTRIM\(aircraft_type\)\) AS icao_type FROM newsky_airline_flights/);
     assert.match(routeCentre, /aircraftTypes=buildAircraftTypeChoices\(typeRows\.rows\)/);
-    assert.match(routeHtml, /Routes are matched to completed flights operated by this aircraft type/i);
-    assert.match(routeUi, /types\.filter\(item =>[\s\S]*\{2,4\}/);
+    assert.match(routeHtml, /Route history and the aircraft at the departure airport must match the same type/i);
+    assert.match(routeUi, /aircraftTypes\.filter\(item => usable\.has\(item\.icaoType\)\)/);
     assert.match(operations, /data\.aircraftTypes/);
     assert.doesNotMatch(routeHtml, /Based on the 13 aircraft listed/);
 });
@@ -189,9 +189,11 @@ test("Route Centre defaults to a usable route search and explains unavailable la
     assert.match(html, /id="rcLegs"[^>]+value="1"[^>]+1 leg/);
     assert.match(html, /id="rcRegionValue"[^>]*>Worldwide<\/output>/);
     assert.match(html, /id="rcLegsValue"[^>]*>1 leg<\/output>/);
-    assert.match(routeCentre, /NewSky found "\+automaticAircraft\.length\+" aircraft with a completed arrival in the last 72 hours/);
-    assert.match(routeCentre, /lastKnownAircraft:onlyWithAvailableAircraft\?automaticAircraft:\[\]/);
-    assert.match(routeCentre, /These are last-known arrival airports, not live parked-aircraft positions/);
+    assert.match(routeCentre, /function buildAircraftFleet\(/);
+    assert.match(routeCentre, /function buildAircraftBasedRouteCandidates\(/);
+    assert.match(routeCentre, /latest\.arrival_at/);
+    assert.match(routeCentre, /This is the best recorded station, not live parking telemetry/);
+    assert.doesNotMatch(routeCentre, /latest\.arrival_at>=CURRENT_TIMESTAMP-INTERVAL '72 hours'/);
 });
 
 test("Route Centre uses existing NewSky history without waiting on a fresh sync", () => {
@@ -199,8 +201,8 @@ test("Route Centre uses existing NewSky history without waiting on a fresh sync"
     const script = read("route-centre-ui.js");
     const routeCentre = read("route-centre.js");
 
-    assert.match(html, /route-centre-ui\.js\?v=20261217-a320-history-fallback/);
-    assert.match(script, /only-available-aircraft\.v3/);
+    assert.match(html, /route-centre-ui\.js\?v=20261217-aircraft-first-rebuild/);
+    assert.match(script, /route-centre\.saved\.v1/);
     assert.doesNotMatch(script, /automaticSyncRetryTimer|needsAutomaticSync|Updating NewSky aircraft data/);
     assert.doesNotMatch(routeCentre, /MAX_AUTOMATIC_SYNC_AGE_MS|needsAutomaticSync/);
     assert.ok(routeCentre.includes("UPPER(BTRIM(aircraft_type))=$1"));
@@ -211,11 +213,27 @@ test("Route Centre treats recent aircraft as a preference and always falls back 
     const routeCentre = read("route-centre.js");
     const ui = read("route-centre-ui.js");
 
-    assert.match(html, /Prioritise airports with a recently recorded aircraft/i);
-    assert.match(html, /automatically falls back to matching historical routes/i);
-    assert.match(routeCentre, /buildHistoricalRouteCandidatesWithAircraftPreference/);
-    assert.match(routeCentre, /fellBackToHistory/);
-    assert.match(ui, /data\.message \|\| \("Generated from "/);
+    assert.match(html, /Every aircraft\.<br><span>Every next route\.<\/span>/);
+    assert.match(html, /No 72-hour cutoff and no historical-only fallback/i);
+    assert.match(routeCentre, /buildAircraftBasedRouteCandidates\(routeResult\.rows,aircraft/);
+    assert.match(routeCentre, /Route Centre will not invent a route or start it at an airport without a matching aircraft/);
+    assert.match(ui, /data\.message \|\| "The route has been matched to a recorded aircraft station\."/);
+});
+
+
+test("Route Centre rebuild exposes the full aircraft register and position map", () => {
+    const html = read("route-centre.html");
+    const routeCentre = read("route-centre.js");
+    const ui = read("route-centre-ui.js");
+    assert.match(html, /id="rcFleetMap"/);
+    assert.match(html, /id="rcFleetList"/);
+    assert.match(html, /id="rcFleetSearch"/);
+    assert.match(html, /id="rcAircraftType"/);
+    assert.match(html, /https:\/\/newsky\.app\/map\/ecv/);
+    assert.match(routeCentre, /\/api\/operations\/route-centre\/aircraft/);
+    assert.match(routeCentre, /ORDER BY \(f\.dep_time::timestamptz\+f\.duration\*INTERVAL '1 minute'\) DESC/);
+    assert.match(ui, /positionFreshness/);
+    assert.match(ui, /last known station/i);
 });
 
 test("team page lists the current published Echo Air Group team", () => {

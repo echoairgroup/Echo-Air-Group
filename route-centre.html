@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="site-shell.css">
-  <link rel="stylesheet" href="route-centre.css?v=20261215-automatic-newsky-positions">
+  <link rel="stylesheet" href="route-centre.css?v=20261217-aircraft-first-rebuild">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
 </head>
@@ -33,9 +33,10 @@
         </a>
 
         <nav class="navlinks" aria-label="Primary navigation">
-            <a class="active" href="index.html">Home</a>
+            <a href="index.html">Home</a>
             <a href="about.html">About</a>
             <a href="fleet.html">Fleet</a>
+            <a class="active" href="route-centre.html" aria-current="page">Route Centre</a>
             <a href="routes.html">Routes</a>
             <a href="team.html">Team</a>
             <a href="#news">News</a>
@@ -66,6 +67,7 @@
             <a href="index.html">Home</a>
             <a href="about.html">About</a>
             <a href="fleet.html">Fleet</a>
+            <a href="route-centre.html">Route Centre</a>
             <a href="routes.html">Routes</a>
             <a href="team.html">Team</a>
             <a href="#news">News</a>
@@ -83,137 +85,156 @@
 <main id="routeCentreMain">
   <section class="rc-hero">
     <div class="container rc-hero-inner">
-      <div>
-        <span class="rc-kicker"><i></i> ECHO AIR GROUP · ROUTE DISCOVERY</span>
-        <h1>Discover your<br><span>next journey.</span></h1>
-        <p>A smarter route discovery experience, powered by real Echo Air Group flight history. Explore the network, inspect every leg on a geographic map and keep the routes you want to fly.</p>
-        <div class="rc-hero-links">
-          <a class="rc-button rc-button-light" href="#generator">Generate a route</a>
-          <a class="rc-link-light" href="#routeData">How route generation works <span>↓</span></a>
+      <div class="rc-hero-copy">
+        <span class="rc-kicker"><i></i> ECHO AIR GROUP · OPERATIONS INTELLIGENCE</span>
+        <h1>Every aircraft.<br><span>Every next route.</span></h1>
+        <p>One aircraft register built from the full imported NewSky flight history and Operations records. Route suggestions start at a recorded aircraft station — never at a random airport.</p>
+        <div class="rc-hero-actions">
+          <a class="rc-button rc-button-light" href="#generator">Build a route <span>↗</span></a>
+          <a class="rc-text-link" href="#fleet">Explore the aircraft register ↓</a>
         </div>
       </div>
-      <div class="rc-hero-status">
-        <div class="rc-status-heading"><span class="rc-status-dot"></span><span>NEW SKY ROUTE INTELLIGENCE</span></div>
-        <strong id="rcConnectionStatus">Connecting to route data…</strong>
-        <p id="rcSyncStatus">Loading imported Echo Air Group flight history.</p>
-        <div class="rc-status-metrics">
-          <div><strong id="rcAircraftCount">—</strong><span>Real route pairs</span></div>
+      <aside class="rc-hero-status" aria-live="polite">
+        <div class="rc-live-heading"><span class="rc-pulse"></span> AIRLINE DATA CONNECTION</div>
+        <strong id="rcConnectionStatus">Connecting to Echo Air Group data…</strong>
+        <p id="rcSyncStatus">Loading imported NewSky records and Operations locations.</p>
+        <div class="rc-hero-metrics">
+          <div><strong id="rcAircraftCount">—</strong><span>Registrations</span></div>
           <div><strong id="rcScheduleCount">—</strong><span>Imported flights</span></div>
-          <div><strong id="rcAirportCount">—</strong><span>Airports</span></div>
+          <div><strong id="rcAirportCount">—</strong><span>Airports in network</span></div>
         </div>
-      </div>
+      </aside>
     </div>
   </section>
 
-  <section class="rc-section" id="generator">
+  <section class="rc-page-section">
     <div class="container">
-      <div class="rc-section-heading">
-        <div>
-          <span class="rc-eyebrow">01 · ROUTE DISCOVERY</span>
-          <h2>Build your next <span>journey.</span></h2>
-          <p>Choose your operating region, maximum airborne time and route length. The generator uses real completed Echo Air Group flights and matches route history to your selected aircraft type.</p>
-        </div>
-        <span class="rc-data-tag"><i></i> Automatic · NewSky history</span>
-      </div>
-
-      <section class="rc-readiness-card" id="rcReadinessPanel" data-state="loading" aria-live="polite">
-        <div class="rc-readiness-main">
+      <section class="rc-fleet-section" id="fleet" aria-labelledby="rcFleetTitle">
+        <div class="rc-section-heading">
           <div>
-            <span class="rc-eyebrow">HISTORICAL ROUTE DATA</span>
-            <h3 id="rcReadinessTitle">Loading real flown routes…</h3>
-            <p id="rcReadinessDetail">Checking imported NewSky flight records and the airport network.</p>
+            <span class="rc-eyebrow">01 · AIRCRAFT POSITION REGISTER</span>
+            <h2 id="rcFleetTitle">Know your <span>fleet.</span></h2>
+            <p>Every registration found in the complete imported airline history is listed — including aircraft whose last recorded flight was a long time ago.</p>
           </div>
-          <div class="rc-readiness-tools"><span id="rcReadinessBadge" class="rc-readiness-badge">CONNECTING</span><button id="rcRefreshData" class="rc-refresh-button" type="button">Refresh status</button></div>
+          <div class="rc-heading-actions">
+            <a class="rc-button rc-button-dark" href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky live map ↗</a>
+            <button id="rcRefreshData" class="rc-button rc-button-outline" type="button">↻ Refresh data</button>
+          </div>
         </div>
-        <div class="rc-readiness-metrics">
-          <div><strong id="rcReadinessRoutes">—</strong><span>Unique route pairs</span></div>
-          <div><strong id="rcReadinessFlights">—</strong><span>Imported flights</span></div>
-          <div><strong id="rcReadinessAirports">—</strong><span>Airports in network</span></div>
+
+        <div class="rc-fleet-summary" aria-live="polite">
+          <article class="rc-fleet-stat"><span class="rc-stat-icon">✈</span><strong id="rcFleetAircraftCount">—</strong><span>Aircraft in register</span></article>
+          <article class="rc-fleet-stat"><span class="rc-stat-icon">⌖</span><strong id="rcFleetLocatedCount">—</strong><span>With a known station</span></article>
+          <article class="rc-fleet-stat"><span class="rc-stat-icon">●</span><strong id="rcFleetRecentCount">—</strong><span>Position updated ≤ 72h</span></article>
+          <article class="rc-fleet-stat"><span class="rc-stat-icon">◷</span><strong id="rcFleetOlderCount">—</strong><span>Older recorded positions</span></article>
+        </div>
+
+        <div class="rc-position-note">
+          <strong>How aircraft locations are determined</strong>
+          <p>For each registration, Route Centre uses its latest completed NewSky arrival. A newer Operations-verified station takes priority. Older positions are kept visible instead of being deleted. A recorded airport is not live GPS or proof that an aircraft is still parked there; check NewSky’s live map before departure.</p>
+        </div>
+
+        <div class="rc-fleet-layout">
+          <section class="rc-map-panel" aria-label="Map of last recorded aircraft stations">
+            <div class="rc-panel-heading">
+              <div><span class="rc-eyebrow">RECORDED AIRCRAFT STATIONS</span><strong>Aircraft by airport</strong></div>
+              <span class="rc-map-legend"><i></i> Last known station</span>
+            </div>
+            <div id="rcFleetMap" class="rc-fleet-map"><div class="rc-map-placeholder">Loading airport positions…</div></div>
+            <p id="rcFleetMapStatus" class="rc-map-status">Loading real airport coordinates from the Echo Air Group airport reference.</p>
+          </section>
+
+          <section class="rc-register-panel" aria-label="Aircraft register">
+            <div class="rc-register-toolbar">
+              <label class="rc-search-field">
+                <span class="sr-only">Search aircraft</span>
+                <span aria-hidden="true">⌕</span>
+                <input id="rcFleetSearch" type="search" placeholder="Search registration, type or airport…" autocomplete="off">
+              </label>
+              <label class="sr-only" for="rcFleetTypeFilter">Filter aircraft type</label>
+              <select id="rcFleetTypeFilter"><option value="">All aircraft types</option></select>
+            </div>
+            <div class="rc-register-heading"><strong>Aircraft</strong><span id="rcFleetResultCount">Loading register…</span></div>
+            <div id="rcFleetList" class="rc-fleet-list" aria-live="polite">
+              <div class="rc-register-empty">Loading all recorded aircraft…</div>
+            </div>
+          </section>
+        </div>
+        <p id="rcFleetUpdated" class="rc-data-footnote">Waiting for the latest database response.</p>
+      </section>
+
+      <section class="rc-generator-section" id="generator" aria-labelledby="rcGeneratorTitle">
+        <div class="rc-section-heading">
+          <div>
+            <span class="rc-eyebrow">02 · AIRCRAFT-BASED ROUTE GENERATOR</span>
+            <h2 id="rcGeneratorTitle">Start where an aircraft <span>is recorded.</span></h2>
+            <p>Choose your preferences. Route Centre checks the aircraft register, finds a real flown route from that station for the same aircraft type and builds a connected journey from imported NewSky flights.</p>
+          </div>
+          <span class="rc-data-tag"><i></i> Aircraft-first generation</span>
+        </div>
+
+        <div class="rc-generator-layout">
+          <form id="rcGeneratorForm" class="rc-filter-panel">
+            <div class="rc-panel-title"><span>ROUTE PREFERENCES</span><span class="rc-panel-index">02 / 03</span></div>
+
+            <label for="rcRegion">Coverage area</label>
+            <div class="rc-range-control">
+              <input id="rcRegion" name="region" type="range" min="0" max="1" step="1" value="1" aria-valuetext="Worldwide">
+              <div class="rc-range-meta"><span>Europe</span><output id="rcRegionValue" for="rcRegion">Worldwide</output><span>Worldwide</span></div>
+            </div>
+
+            <label for="rcDuration">Maximum total airborne time</label>
+            <div class="rc-range-control">
+              <input id="rcDuration" name="maxDuration" type="range" min="1" max="12" step="0.5" value="6" aria-valuetext="Up to 6 h">
+              <div class="rc-range-meta"><span>1 h</span><output id="rcDurationValue" for="rcDuration">Up to 6 h</output><span>12 h</span></div>
+            </div>
+
+            <label for="rcLegs">Number of route legs</label>
+            <div class="rc-range-control">
+              <input id="rcLegs" name="legs" type="range" min="1" max="3" step="1" value="1" aria-valuetext="1 leg">
+              <div class="rc-range-meta"><span>1 leg</span><output id="rcLegsValue" for="rcLegs">1 leg</output><span>3 legs</span></div>
+            </div>
+
+            <div class="rc-aircraft-type-field">
+              <label for="rcAircraftType">Aircraft type</label>
+              <select id="rcAircraftType" name="aircraftType"><option value="">Any aircraft with a recorded station</option></select>
+              <p class="rc-field-note">Route history and the aircraft at the departure airport must match the same type.</p>
+            </div>
+
+            <div class="rc-generator-assurance">
+              <span class="rc-assurance-icon">✓</span>
+              <div><strong>Aircraft location is always used</strong><p>No 72-hour cutoff and no historical-only fallback. If no real aircraft and matching flown route exist, the generator explains why.</p></div>
+            </div>
+
+            <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate route</span><b>↗</b></button>
+            <p class="rc-form-footnote">Routes are suggestions only. A last-known station must be checked before flying.</p>
+          </form>
+
+          <section class="rc-result-panel" aria-live="polite">
+            <div class="rc-result-header">
+              <div><span class="rc-eyebrow">YOUR SUGGESTED ROUTE</span><h3 id="rcResultTitle">Preparing an aircraft-based route…</h3></div>
+              <span id="rcResultBadge" class="rc-result-badge">LOADING</span>
+            </div>
+            <div id="rcResultContent" class="rc-result-content">
+              <div class="rc-empty-result"><div class="rc-compass-mark">✳</div><strong>Finding an aircraft and a real route.</strong><p>Matching current register entries to completed NewSky route history.</p></div>
+            </div>
+            <p id="rcResultMessage" class="rc-feedback" role="status" aria-live="polite"></p>
+          </section>
         </div>
       </section>
 
-      <div class="rc-generator-layout">
-        <form id="rcGeneratorForm" class="rc-filter-panel">
-          <div class="rc-panel-title"><span>YOUR ROUTE PREFERENCES</span><span class="rc-panel-index">01 / 03</span></div>
-
-          <label for="rcRegion">Coverage area</label>
-          <div class="rc-range-control">
-            <input id="rcRegion" name="region" type="range" min="0" max="1" step="1" value="1" aria-valuetext="Worldwide">
-            <div class="rc-range-meta"><span>Europe</span><output id="rcRegionValue" for="rcRegion">Worldwide</output><span>Worldwide</span></div>
-          </div>
-          <p class="rc-field-note">Europe uses European ICAO airport prefixes. Worldwide includes every airport in the imported route network.</p>
-
-          <label for="rcDuration">Maximum total airborne time</label>
-          <div class="rc-range-control">
-            <input id="rcDuration" name="maxDuration" type="range" min="1" max="12" step="0.5" value="6" aria-valuetext="Up to 6 hours">
-            <div class="rc-range-meta"><span>1 h</span><output id="rcDurationValue" for="rcDuration">Up to 6 h</output><span>12 h</span></div>
-          </div>
-
-          <label for="rcLegs">Number of route legs</label>
-          <div class="rc-range-control">
-            <input id="rcLegs" name="legs" type="range" min="1" max="3" step="1" value="1" aria-valuetext="1 leg">
-            <div class="rc-range-meta"><span>1 leg</span><output id="rcLegsValue" for="rcLegs">1 leg</output><span>3 legs</span></div>
-          </div>
-          <p class="rc-field-note">Every leg connects to the next airport. Airborne time is based on historical completed-flight averages; connection time is not included.</p>
-
-          <div class="rc-aircraft-type-field">
-            <label for="rcAircraftType">Aircraft you want to fly</label>
-            <select id="rcAircraftType" name="aircraftType">
-              <option value="">Any aircraft type</option>
-            </select>
-            <p class="rc-field-note">Routes are matched to completed flights operated by this aircraft type. The same type is preselected when you open SimBrief.</p>
-          </div>
-
-          <label class="rc-aircraft-availability-toggle" for="rcOnlyWithAvailableAircraft">
-            <input id="rcOnlyWithAvailableAircraft" name="onlyWithAvailableAircraft" type="checkbox" value="true">
-            <span>
-              <strong>Prioritise airports with a recently recorded aircraft</strong>
-              <small>Route Centre first tries to start at an airport where an aircraft of your selected type completed a NewSky flight within the last 72 hours. If no suitable aircraft or route exists, it automatically falls back to matching historical routes instead of showing an empty result. Any aircraft match is labelled as a last-known position, not live parking data.</small>
-            </span>
-          </label>
-
-          <div class="rc-newsky-live-note">
-            <div>
-              <span class="rc-eyebrow">NEW SKY · LIVE MAP</span>
-              <strong>View current Echo Air Group traffic in NewSky.</strong>
-              <p>Aircraft locations are inferred automatically from the latest completed NewSky flight records. This is a last-known arrival airport, not a live confirmation that an aircraft is still parked there or operational.</p>
-            </div>
-            <a href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky Live Map ↗</a>
-          </div>
-
-          <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate another route</span><b>↗</b></button>
-          <p class="rc-form-footnote">A route is generated automatically when this page loads. Recent and saved routes are skipped where alternatives exist.</p>
-        </form>
-
-        <section class="rc-result-panel" aria-live="polite">
-          <div class="rc-result-header">
-            <div><span class="rc-eyebrow">YOUR SUGGESTED ROUTE</span><h3 id="rcResultTitle">Preparing your route…</h3></div>
-            <span id="rcResultBadge" class="rc-result-badge">GENERATING</span>
-          </div>
-          <div id="rcResultContent" class="rc-result-content">
-            <div class="rc-empty-result"><div class="rc-compass-mark">✳</div><strong>Building a route from real flight history.</strong><p>Connecting airports from completed Echo Air Group flights.</p></div>
-          </div>
-          <p id="rcResultMessage" class="rc-feedback" role="status" aria-live="polite"></p>
-        </section>
-      </div>
-
-      <div class="rc-ops-note" id="routeData">
-        <strong>Built from completed flights</strong>
-        <span>Route legs are selected from completed NewSky flights imported from Echo Air Group pilot accounts. Flight times and distances are historical averages. Route Centre creates route suggestions only — it does not create an OFP, reserve an aircraft or publish a flight plan.</span>
-      </div>
       <section class="rc-library-section" aria-labelledby="rcLibraryTitle">
         <div class="rc-library-heading">
-          <div>
-            <span class="rc-eyebrow">02 · YOUR COLLECTION</span>
-            <h3 id="rcLibraryTitle">Saved routes.</h3>
-            <p>Keep useful journeys close at hand. Saved routes stay in this browser on this device.</p>
-          </div>
+          <div><span class="rc-eyebrow">03 · YOUR COLLECTION</span><h3 id="rcLibraryTitle">Saved routes.</h3><p>Saved locally in this browser on this device.</p></div>
           <span id="rcSavedCount" class="rc-saved-count" aria-label="Saved route count">0</span>
         </div>
-        <div id="rcSavedRoutes" class="rc-saved-routes" aria-live="polite">
-          <div class="rc-library-empty">Loading your saved routes…</div>
-        </div>
+        <div id="rcSavedRoutes" class="rc-saved-routes" aria-live="polite"><div class="rc-library-empty">Loading saved routes…</div></div>
       </section>
+
+      <div class="rc-ops-note" id="routeData">
+        <strong>Real data, clearly labelled</strong>
+        <span>Aircraft stations come from the newest usable Operations verification or completed NewSky arrival for each registration. Route legs come from actual completed NewSky flights of the same aircraft type. Position age is shown; the route generator does not claim that a historical arrival is live telemetry.</span>
+      </div>
     </div>
   </section>
 </main>
@@ -282,6 +303,7 @@
                 <a href="index.html">Home</a>
                 <a href="about.html">About</a>
                 <a href="fleet.html">Fleet</a>
+                <a href="route-centre.html">Route Centre</a>
                 <a href="routes.html">Routes</a>
                 <a href="team.html">Team</a>
                 <a href="#news">News</a>
@@ -310,6 +332,6 @@
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js?v=20261215-route-centre-content-fix"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="route-centre-ui.js?v=20261217-a320-history-fallback"></script>
+<script src="route-centre-ui.js?v=20261217-aircraft-first-rebuild"></script>
 </body>
 </html>

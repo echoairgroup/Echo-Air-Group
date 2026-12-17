@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {buildRouteCandidates,buildHistoricalRouteCandidates,buildHistoricalRouteCandidatesWithAircraftPreference,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
+const {buildRouteCandidates,buildHistoricalRouteCandidates,buildHistoricalRouteCandidatesWithAircraftPreference,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,buildAircraftFleet,buildAircraftBasedRouteCandidates,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
 const now=Date.parse("2026-12-10T08:00:00Z");
 const from="2026-12-10T00:00:00Z",to="2026-12-11T00:00:00Z";
 function plane(overrides={}){return{registration:"9H-EAI",aircraft_type:"Airbus A320",current_icao:"LIRF",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified",...overrides};}
@@ -331,3 +331,55 @@ test("automatic NewSky aircraft matching respects any selected observed aircraft
  assert.deepEqual(buildAutomaticAircraftPositions(rows,{aircraftType:"A319"},now).map(item=>item.registration),["9H-A319"]);
  assert.deepEqual(buildAutomaticAircraftPositions(rows,{aircraftType:"E190"},now),[]);
 });
+
+
+test("full aircraft register retains old positions and gives newer Operations verification priority",()=>{
+ const fleet=buildAircraftFleet([
+  {registration:"9H-OLD",aircraft_type:"A320",arrival_airport:"EDDL",arrival_at:new Date(now-200*24*60*60*1000),total_flights:14},
+  {registration:"9H-OPS",aircraft_type:"A320",arrival_airport:"EHAM",arrival_at:new Date(now-4*24*60*60*1000),
+   ops_aircraft_type:"A320",current_icao:"EDDL",ops_status:"available",verified_at:new Date(now-2*60*60*1000),location_source:"operations_verified"},
+  {registration:"9H-MX",aircraft_type:"A320",arrival_airport:"LIRF",arrival_at:new Date(now-3*60*60*1000),ops_status:"maintenance"},
+  {registration:"9H-RES",aircraft_type:"B738",arrival_airport:"EHAM",arrival_at:new Date(now-60*60*1000),active_assignment:true},
+  {registration:"9H-NOLOC",aircraft_type:"A320",arrival_airport:null,arrival_at:null,total_flights:2}
+ ],now);
+ assert.equal(fleet.length,5);
+ const old=fleet.find(item=>item.registration==="9H-OLD");
+ assert.equal(old.currentAirport,"EDDL");
+ assert.equal(old.routeEligible,true);
+ assert.equal(old.positionFreshness,"very-stale");
+ assert.equal(fleet.find(item=>item.registration==="9H-OPS").currentAirport,"EDDL");
+ assert.equal(fleet.find(item=>item.registration==="9H-OPS").positionSource,"operations_verified");
+ assert.equal(fleet.find(item=>item.registration==="9H-MX").routeEligible,false);
+ assert.equal(fleet.find(item=>item.registration==="9H-RES").status,"reserved");
+ assert.equal(fleet.find(item=>item.registration==="9H-RES").routeEligible,false);
+ assert.equal(fleet.find(item=>item.registration==="9H-NOLOC").currentAirport,null);
+});
+
+test("aircraft-based route generation only starts at stations of the same aircraft type",()=>{
+ const routeRows=[
+  flownRoute("EDDL","EHAM",40,145,7,{aircraft_type:"A320"}),
+  flownRoute("LIRF","LIPE",50,210,4,{aircraft_type:"A320"}),
+  flownRoute("LIRF","LOWI",45,230,6,{aircraft_type:"B738"})
+ ];
+ const fleet=buildAircraftFleet([
+  {registration:"9H-OLD",aircraft_type:"A320",arrival_airport:"EDDL",arrival_at:new Date(now-200*24*60*60*1000)},
+  {registration:"9H-MX",aircraft_type:"A320",arrival_airport:"LIRF",arrival_at:new Date(now-60*60*1000),ops_status:"maintenance"},
+  {registration:"9H-738",aircraft_type:"B738",arrival_airport:"LIRF",arrival_at:new Date(now-2*60*60*1000)}
+ ],now);
+ const all=buildAircraftBasedRouteCandidates(routeRows,fleet,{region:"all",legs:1,maxDurationMinutes:60});
+ assert.deepEqual(all.map(route=>route.routeCode).sort(),["EDDL-EHAM","LIRF-LOWI"]);
+ assert.ok(all.every(route=>route.assignedAircraft.aircraftTypeCode===route.aircraftTypeCode));
+ const a320=buildAircraftBasedRouteCandidates(routeRows,fleet,{region:"all",legs:1,maxDurationMinutes:60,aircraftType:"A320"});
+ assert.deepEqual(a320.map(route=>route.routeCode),["EDDL-EHAM"]);
+ assert.equal(a320[0].assignedAircraft.registration,"9H-OLD");
+});
+
+test("aircraft-based route generation does not invent routes for airports without a matching aircraft",()=>{
+ const routes=[flownRoute("EHAM","EDDL",45,150,8,{aircraft_type:"A320"})];
+ const fleet=buildAircraftFleet([
+  {registration:"9H-EAI",aircraft_type:"A320",arrival_airport:"LIRF",arrival_at:new Date(now-60*60*1000)}
+ ],now);
+ const found=buildAircraftBasedRouteCandidates(routes,fleet,{region:"all",legs:1,maxDurationMinutes:60});
+ assert.deepEqual(found,[]);
+});
+
