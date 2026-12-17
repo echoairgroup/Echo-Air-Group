@@ -621,6 +621,9 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     "AND UPPER(BTRIM(dep_icao))<>UPPER(BTRIM(arr_icao)) "+
                     "AND aircraft_type IS NOT NULL AND BTRIM(aircraft_type)<>'' "+
                     "AND duration BETWEEN 10 AND 900 "+
+                    "AND dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' "+
+                    "AND pg_input_is_valid(dep_time,'timestamptz') "+
+                    "AND (dep_time::timestamptz+duration*INTERVAL '1 minute')<=CURRENT_TIMESTAMP "+
                     (selectedAircraft?"AND UPPER(BTRIM(aircraft_type))=$1 ":"")+
                     "GROUP BY UPPER(BTRIM(dep_icao)),UPPER(BTRIM(arr_icao)),UPPER(BTRIM(aircraft_type)) "+
                     "ORDER BY departure,arrival,aircraft_type",
