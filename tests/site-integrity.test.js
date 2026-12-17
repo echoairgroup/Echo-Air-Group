@@ -421,5 +421,7 @@ test("all visible homepage images are self-hosted and have local source files", 
     assert.match(html, /homepage-photo/);
     assert.ok(ciWorkflow.includes("python3 scripts/vendor-homepage-assets.py"));
     assert.ok(vendorWorkflow.includes("pages build and deployment"));
+    assert.ok(vendorWorkflow.includes("branches: [main]"), "Image vendoring must also support a direct main-branch trigger");
+    assert.ok(vendorWorkflow.includes("github.event_name == 'push'"), "A main push must be able to start the first local image upload");
     assert.ok(vendorWorkflow.includes("actions/deploy-pages@v5"));
 });
