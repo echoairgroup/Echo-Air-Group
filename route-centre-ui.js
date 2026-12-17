@@ -106,7 +106,11 @@ function aircraftStatusLabel(aircraft) {
   if (status === "maintenance") return "Maintenance";
   if (status === "unavailable") return "Unavailable";
   if (status === "reserved") return "Reserved";
-  if (status === "available") return "Operations available";
+  if (status === "available") {
+    const currentVerification = aircraft.positionFresh === true &&
+      (aircraft.positionSource === "operations_verified" || aircraft.locationSource === "operations_verified");
+    return currentVerification ? "Operations available" : "Last known";
+  }
   if (aircraft.currentAirport) return "Last known";
   return "No station";
 }
