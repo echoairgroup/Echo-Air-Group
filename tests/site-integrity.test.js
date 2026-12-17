@@ -348,3 +348,12 @@ test("homepage fleet photos use fixed file URLs, local fallbacks and visible lic
     assert.match(html, /representative aircraft references/i);
     assert.match(fallback, /<svg[\s\S]*Echo Air Group[\s\S]*<\/svg>/);
 });
+
+
+test("homepage fleet photos cannot be overwritten by legacy one-time fleet workflows", () => {
+    const workflows = path.join(ROOT, ".github", "workflows");
+    assert.equal(fs.existsSync(path.join(workflows, "fleet-run.yml")), false,
+        "The Pages-completion workflow must not rewrite homepage fleet image URLs");
+    assert.equal(fs.existsSync(path.join(workflows, "fleet-fix.yml")), false,
+        "The push workflow must not rewrite homepage fleet image URLs");
+});
