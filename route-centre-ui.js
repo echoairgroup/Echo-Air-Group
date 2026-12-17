@@ -773,7 +773,7 @@ async function loadData(showMessage = false) {
     renderAircraftTypes();
     renderFleetSummary(data);
     renderFleetList();
-    await loadFleetMap();
+    loadFleetMap();
     if (showMessage) feedback("Aircraft register refreshed from the latest imported NewSky and Operations records.");
   } catch (error) {
     $("rcConnectionStatus").textContent = "Aircraft register unavailable";
