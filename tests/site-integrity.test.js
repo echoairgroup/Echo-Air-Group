@@ -187,6 +187,8 @@ test("Route Centre defaults to a usable route search and explains unavailable la
 
     assert.match(html, /id="rcRegion"[^>]+value="1"[^>]+Worldwide/);
     assert.match(html, /id="rcLegs"[^>]+value="1"[^>]+1 leg/);
+    assert.match(html, /id="rcRegionValue"[^>]*>Worldwide<\/output>/);
+    assert.match(html, /id="rcLegsValue"[^>]*>1 leg<\/output>/);
     assert.match(routeCentre, /NewSky found "\+automaticAircraft\.length\+" aircraft with a completed arrival in the last 72 hours/);
     assert.match(routeCentre, /lastKnownAircraft:onlyWithAvailableAircraft\?automaticAircraft:\[\]/);
     assert.match(routeCentre, /These are last-known arrival airports, not live parked-aircraft positions/);
