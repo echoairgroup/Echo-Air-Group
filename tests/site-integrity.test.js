@@ -305,6 +305,12 @@ test("Route Centre uses only completed aircraft arrivals and reports NewSky sync
     const html = read("route-centre.html");
 
     assert.ok(backend.includes("INTERVAL '1 minute')<=CURRENT_TIMESTAMP"),
+        "Both aircraft positions and route averages must ignore in-progress flights");
+    assert.ok(backend.includes("dep_time::timestamptz+duration*INTERVAL '1 minute')<=CURRENT_TIMESTAMP"),
+        "Route history averages must only include completed flights");
+    assert.ok(backend.includes("pg_input_is_valid(dep_time,'timestamptz')"),
+        "Route aggregation must reject invalid flight timestamps");
+    assert.ok(backend.includes("INTERVAL '1 minute')<=CURRENT_TIMESTAMP"),
         "An in-progress flight must not replace the last completed aircraft station");
     assert.ok(backend.includes('olderPositionCount:positions.filter(item=>["aging","stale","very-stale"]'),
         "The older-position total must include the 3–7 day aging category");
