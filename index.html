@@ -1151,10 +1151,38 @@ header.hide-on-scroll {
 
 .fcard-plane-img {
     width: 100%;
-    height: 350px;
+    height: 100%;
     object-fit: contain;
+    object-position: center;
     display: block;
     transition: transform .45s ease;
+}
+
+.fleet-photo-credits {
+    margin-top: 20px;
+    padding: 14px 18px;
+    border: 1px solid #e0e6dc;
+    border-radius: 12px;
+    background: #f8faf6;
+    color: #53614c;
+    font-size: 12px;
+}
+.fleet-photo-credits summary {
+    color: #273025;
+    cursor: pointer;
+    font-weight: 800;
+}
+.fleet-photo-credits ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    margin: 14px 0 0;
+    padding-left: 18px;
+}
+.fleet-photo-credits li { line-height: 1.55; }
+.fleet-photo-credits a { color: #536f2c; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 720px) {
+    .fleet-photo-credits ul { grid-template-columns: 1fr; }
 }
 
 .fcard:hover .fcard-plane-img {
@@ -2690,7 +2718,7 @@ footer p {
             <h2>Meet the <span>Fleet.</span></h2>
             <p>
                 Browse the Echo Air Group fleet by aircraft category.
-                Use the buttons below to filter the aircraft.
+                Use the buttons below to filter the aircraft. Photos are representative aircraft references, not individual Echo Air Group registrations or liveries.
             </p>
         </div>
 
@@ -2705,7 +2733,7 @@ footer p {
 <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://images.aircharterservice.com/global/aircraft-guide/group-charter/airbus-a320-1.jpg" alt="Airbus A320" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/3/30/Airbus_A320-200.jpg" alt="Representative Airbus A320-200 aircraft in Aer Lingus livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A320</h3>
@@ -2722,7 +2750,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://www.aircraft.airbus.com/sites/g/files/jlcbta126/files/styles/w1200h675/public/2025-10/Aircraft.Airbus%20Figma%20Images%20V2_A321neo_0.png?h=eb58b4d6&itok=gAu23q7j" alt="Airbus A321neo" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/4/43/Airbus_A321neo_%2835121126000%29.jpg" alt="Representative Airbus A321neo aircraft in Airbus house livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A321neo</h3>
@@ -2739,7 +2767,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://images.aircharterservice.com/global/aircraft-guide/group-charter/airbus-a319-1.jpg" alt="Airbus A319" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/e/e9/Delta_Airbus_A319_at_DCA.jpg" alt="Representative Airbus A319 aircraft in Delta livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A319</h3>
@@ -2756,7 +2784,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://aeroaffaires.fr/wp-content/uploads/2024/05/ascend-airways-boeing-737-800.jpg" alt="Boeing 737-800" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/4/4c/B737-800.jpg" alt="Representative Boeing 737-800 aircraft in EuroAtlantic livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Boeing 737-800</h3>
@@ -2773,7 +2801,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="https://cf-images.us-east-1.prod.boltdns.net/v1/static/800000612001/dcfb0a2e-49be-40c3-8d69-2438a13ea1db/54874523-f888-40e7-94b3-ffcf9a49a8e7/1920x1080/match/image.jpg" alt="Boeing 737 MAX 8" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/f/f9/Boeing_737_MAX_8.jpg" alt="Representative Boeing 737 MAX 8 aircraft" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Boeing 737 MAX 8</h3>
@@ -2790,7 +2818,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Boeing_787-8_Dreamliner.jpg" alt="Boeing 787-8" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/c/cf/Boeing_787-8_Dreamliner%28N787EX%29_%285895360549%29.jpg" alt="Representative Boeing 787-8 aircraft in ANA livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Boeing 787-8</h3>
@@ -2807,7 +2835,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Boeing_777-300ER.jpg" alt="Boeing 777-300ER" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/3/3d/KLM_Boeing_777-300ER_PH-BVG_%2831076091787%29.jpg" alt="Representative Boeing 777-300ER aircraft in KLM livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Boeing 777-300ER</h3>
@@ -2824,7 +2852,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSSq0_OfYatAxrbUJTTgRbHrSvDvDcn8vWbMzmhJGnImA&s=10" alt="Airbus A350-900" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/5/59/Aerof_a350_900.jpg" alt="Representative Airbus A350-900 aircraft in Aeroflot livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A350-900</h3>
@@ -2841,7 +2869,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Airbus_A380-800.jpg" alt="Airbus A380-800" loading="lazy">
+          <img class="fcard-plane-img" src="https://upload.wikimedia.org/wikipedia/commons/2/2e/AIRBUS_A380.jpg" alt="Representative Airbus A380 aircraft in Airbus test livery" loading="lazy" decoding="async">
       </div>
       <div class="fcard-info">
           <h3>Airbus A380-800</h3>
@@ -2855,6 +2883,21 @@ footer p {
       </div>
   </article>
 </div>
+
+        <details class="fleet-photo-credits">
+            <summary>Photo credits &amp; licences</summary>
+            <ul>
+                <li><strong>Airbus A320</strong> — Ezbolor · <a href="https://commons.wikimedia.org/wiki/File:Airbus_A320-200.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></li>
+                <li><strong>Airbus A321neo</strong> — Clemens Vasters · <a href="https://commons.wikimedia.org/wiki/File:Airbus_A321neo_(35121126000).jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></li>
+                <li><strong>Airbus A319</strong> — Keiteay · <a href="https://commons.wikimedia.org/wiki/File:Delta_Airbus_A319_at_DCA.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></li>
+                <li><strong>Boeing 737-800</strong> — João Pedro Wanzeller · <a href="https://commons.wikimedia.org/wiki/File:B737-800.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></li>
+                <li><strong>Boeing 737 MAX 8</strong> — Vsbraga · <a href="https://commons.wikimedia.org/wiki/File:Boeing_737_MAX_8.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></li>
+                <li><strong>Boeing 787-8</strong> — Kentaro Iemoto · <a href="https://commons.wikimedia.org/wiki/File:Boeing_787-8_Dreamliner(N787EX)_(5895360549).jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a></li>
+                <li><strong>Boeing 777-300ER</strong> — Jeroen Stroes Aviation Photography · <a href="https://commons.wikimedia.org/wiki/File:KLM_Boeing_777-300ER_PH-BVG_(31076091787).jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></li>
+                <li><strong>Airbus A350-900</strong> — MMJ86 · <a href="https://commons.wikimedia.org/wiki/File:Aerof_a350_900.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></li>
+                <li><strong>Airbus A380-800</strong> — Roman pripič · <a href="https://commons.wikimedia.org/wiki/File:AIRBUS_A380.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></li>
+            </ul>
+        </details>
 
         <div class="text-center" style="margin-top:35px">
             <a class="btn btn-primary" href="fleet.html">View Full Fleet</a>
@@ -3963,36 +4006,35 @@ document
 document
     .querySelectorAll("img")
     .forEach(image => {
-
         image.addEventListener(
             "error",
             () => {
+                const parent = image.parentElement;
 
-                image.style.display =
-                    "none";
-
-                const parent =
-                    image.parentElement;
-
+                // Retry a failed fleet photo with the repository-hosted SVG.
+                // The fallback is only attempted once to avoid an error loop.
                 if (
-                    parent &&
-                    parent.classList.contains(
-                        "fcard-visual"
-                    )
+                    image.classList.contains("fcard-plane-img") &&
+                    image.dataset.fallbackApplied !== "true"
                 ) {
+                    image.dataset.fallbackApplied = "true";
+                    image.src = "aircraft-fallback.svg";
+                    image.alt = "Aircraft illustration";
+                    return;
+                }
 
+                image.style.display = "none";
+
+                if (parent && parent.classList.contains("fcard-visual")) {
                     parent.style.background =
                         "linear-gradient(135deg,#eef6df,#f8faf6)";
-
                     parent.insertAdjacentHTML(
                         "beforeend",
                         '<span style="color:#6e9c1e;font-weight:800;font-size:13px;">Aircraft image unavailable</span>'
                     );
                 }
             },
-            {
-                once: true
-            }
+            { once: true }
         );
     });
 
