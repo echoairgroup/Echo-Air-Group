@@ -99,7 +99,7 @@ function renderAircraftTypes(types) {
   const previous = select.value;
   select.replaceChildren(new Option("Any aircraft type", ""));
   const values = Array.isArray(types) ? types.filter(item =>
-    item && typeof item.name === "string" && /^[A-Z0-9]{4}$/.test(String(item.icaoType || ""))
+    item && typeof item.name === "string" && /^[A-Z0-9]{2,4}$/.test(String(item.icaoType || ""))
   ) : [];
   values.forEach(item => select.add(new Option(item.name + " · " + item.icaoType, item.icaoType)));
   select.value = values.some(item => item.icaoType === previous) ? previous : "";
