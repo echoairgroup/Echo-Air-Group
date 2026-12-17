@@ -1,0 +1,45 @@
+name: Vendor homepage image assets
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "scripts/vendor-homepage-assets.py"
+      - ".github/workflows/vendor-homepage-assets.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: homepage-image-assets
+  cancel-in-progress: false
+
+jobs:
+  vendor:
+    if: ${{ !contains(github.event.head_commit.message, 'Vendor homepage image assets') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Download and verify local homepage photos
+        run: python3 scripts/vendor-homepage-assets.py
+
+      - name: Commit local image files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add assets/homepage/*.jpg
+          if git diff --cached --quiet; then
+            echo "All homepage image files are already committed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Vendor homepage image assets"
+          git push origin main
