@@ -64,11 +64,39 @@ function icao(value) {
     return /^[A-Z0-9]{4}$/.test(v) ? v : null;
 }
 
+const OBSERVED_AIRCRAFT_TYPE_LABELS = Object.freeze({
+    A20N:"Airbus A320neo", A319:"Airbus A319", A320:"Airbus A320", A321:"Airbus A321",
+    A21N:"Airbus A321neo", A333:"Airbus A330-300", A339:"Airbus A330-900neo", A359:"Airbus A350-900",
+    A388:"Airbus A380-800", B737:"Boeing 737-700", B738:"Boeing 737-800", B38M:"Boeing 737 MAX 8",
+    B752:"Boeing 757-200", B772:"Boeing 777-200", B77L:"Boeing 777-200LR", B77W:"Boeing 777-300ER",
+    B788:"Boeing 787-8", B789:"Boeing 787-9", CRJ7:"Bombardier CRJ-700", E190:"Embraer E190", SF34:"Saab 340B"
+});
+
 function getFleetAircraftType(value) {
     const requested=clean(value,80).toUpperCase();
-    return EAG_FLEET_AIRCRAFT.find(aircraft=>
+    if(!requested)return null;
+    const published=EAG_FLEET_AIRCRAFT.find(aircraft=>
         aircraft.icaoType===requested || aircraft.name.toUpperCase()===requested
-    )||null;
+    );
+    if(published)return published;
+
+    const observedName=Object.entries(OBSERVED_AIRCRAFT_TYPE_LABELS)
+        .find(([code,name])=>code===requested||name.toUpperCase()===requested);
+    const code=observedName?observedName[0]:(/^[A-Z0-9]{2,4}$/.test(requested)?requested:null);
+    if(!code)return null;
+    return Object.freeze({name:OBSERVED_AIRCRAFT_TYPE_LABELS[code]||code,icaoType:code});
+}
+
+function buildAircraftTypeChoices(observedRows=[]) {
+    const byCode=new Map(EAG_FLEET_AIRCRAFT.map(item=>[item.icaoType,item]));
+    for(const row of observedRows||[]) {
+        const raw=typeof row==="string"?row:(row&&(
+            row.icao_type||row.icaoType||row.aircraft_type||row.aircraftType
+        ));
+        const type=getFleetAircraftType(raw);
+        if(type)byCode.set(type.icaoType,type);
+    }
+    return Array.from(byCode.values()).sort((a,b)=>a.name.localeCompare(b.name));
 }
 function fresh(position, now=Date.now()) {
     const t=new Date(position.verified_at || position.verifiedAt || 0).getTime();
@@ -336,23 +364,27 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
 
     app.get("/api/operations/route-centre",async(req,res)=>{
         try {
-            const [summary,sync]=await Promise.all([
+            const [summary,sync,typeRows]=await Promise.all([
                 query("WITH valid AS (SELECT UPPER(BTRIM(dep_icao)) dep,UPPER(BTRIM(arr_icao)) arr FROM newsky_airline_flights "+
                     "WHERE dep_icao ~ '^[A-Za-z0-9]{4}$' AND arr_icao ~ '^[A-Za-z0-9]{4}$' AND dep_icao<>arr_icao AND duration>0), "+
                     "airports AS (SELECT dep airport FROM valid UNION SELECT arr airport FROM valid), "+
                     "pairs AS (SELECT dep,arr FROM valid GROUP BY dep,arr) "+
                     "SELECT (SELECT COUNT(*)::INTEGER FROM valid) AS imported_flights,"+
                     "(SELECT COUNT(*)::INTEGER FROM pairs) AS route_pairs,(SELECT COUNT(*)::INTEGER FROM airports) AS airports"),
-                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1")
+                query("SELECT status,last_completed_at,last_error FROM flight_sync_state WHERE sync_key='global' LIMIT 1"),
+                query("SELECT DISTINCT UPPER(BTRIM(aircraft_type)) AS icao_type FROM newsky_airline_flights "+
+                    "WHERE aircraft_type IS NOT NULL AND BTRIM(aircraft_type)<>'' ORDER BY icao_type")
             ]);
             const counts=summary.rows[0]||{};
+            const aircraftTypes=buildAircraftTypeChoices(typeRows.rows);
             res.set("Cache-Control","no-store");
             return res.json({
                 importedFlights:Number(counts.imported_flights||0),
                 routePairCount:Number(counts.route_pairs||0),
                 airportCount:Number(counts.airports||0),
+                observedAircraftTypeCount:typeRows.rows.length,
                 sync:sync.rows[0]||null,
-                aircraftTypes:EAG_FLEET_AIRCRAFT,
+                aircraftTypes,
                 newSkySyncConfigured:Boolean(process.env.NEWSKY_API_KEY),
                 newSkyLiveMapUrl:"https://newsky.app/map/ecv"
             });
@@ -363,8 +395,15 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 
     app.get("/api/platform/route-centre/fleet",requirePermission("operations.read"),async(req,res)=>{
-        try { res.set("Cache-Control","no-store");return res.json({fleet:await fleet(),airports:await airports()}); }
-        catch(error) { console.error("Route Centre fleet failed:",error.message);return res.status(500).json({error:"Unable to load the observed aircraft fleet."}); }
+        try {
+            const aircraft=await fleet();
+            const aircraftTypes=buildAircraftTypeChoices(aircraft.map(item=>item.aircraftTypeCode).filter(Boolean));
+            res.set("Cache-Control","no-store");
+            return res.json({fleet:aircraft,airports:await airports(),aircraftTypes});
+        } catch(error) {
+            console.error("Route Centre fleet failed:",error.message);
+            return res.status(500).json({error:"Unable to load the observed aircraft fleet."});
+        }
     });
 
     app.put("/api/platform/route-centre/fleet/:registration",requirePermission("operations.write"),async(req,res)=>{
@@ -667,4 +706,4 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 }
 
-module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,getFleetAircraftType};
+module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,buildAircraftTypeChoices,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,OBSERVED_AIRCRAFT_TYPE_LABELS,getFleetAircraftType};

@@ -201,16 +201,22 @@ test("Route Centre aircraft choices match the published Echo Air Group fleet",()
  assert.equal(EAG_FLEET_AIRCRAFT.length,13);
  assert.equal(EAG_FLEET_AIRCRAFT.some(item=>item.icaoType==="E190"||item.icaoType==="B757"),false);
 });
-test("Route Centre accepts only aircraft published in the Echo Air Group fleet",()=>{
- const {getFleetAircraftType}=require("../route-centre");
+test("Route Centre accepts every valid observed NewSky aircraft type code",()=>{
+ const {getFleetAircraftType,buildAircraftTypeChoices}=require("../route-centre");
  assert.equal(getFleetAircraftType("A320").name,"Airbus A320");
  assert.equal(getFleetAircraftType("B77L").name,"Boeing 777-200LR");
- assert.equal(getFleetAircraftType("E190"),null);
- assert.equal(getFleetAircraftType("B757"),null);
+ assert.equal(getFleetAircraftType("A339").name,"Airbus A330-900neo");
+ assert.equal(getFleetAircraftType("CRJ7").name,"Bombardier CRJ-700");
+ assert.equal(getFleetAircraftType("E190").name,"Embraer E190");
+ assert.equal(getFleetAircraftType("SF34").name,"Saab 340B");
  assert.equal(getFleetAircraftType("A320X"),null);
+ const choices=buildAircraftTypeChoices(["A339","CRJ7","E190","SF34"]);
+ for(const code of ["A339","CRJ7","E190","SF34","A320"]) {
+  assert.ok(choices.some(item=>item.icaoType===code),"Missing type choice: "+code);
+ }
 });
 
-test("available aircraft positions require a fresh operations verification and a published fleet type",()=>{
+test("available aircraft positions accept all observed type codes but still require a fresh Operations verification",()=>{
  const positions=[
   {registration:"9H-EAI",aircraft_type:"A320",current_icao:"EHAM",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified"},
   {registration:"9H-EAJ",aircraft_type:"A320",current_icao:"EDDL",status:"available",verified_at:new Date(now-25*60*60*1000),location_source:"operations_verified"},
@@ -219,12 +225,13 @@ test("available aircraft positions require a fresh operations verification and a
   {registration:"bad value",aircraft_type:"A320",current_icao:"EHAM",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified"}
  ];
  const found=buildVerifiedAircraftPositions(positions,{},now);
- assert.deepEqual(found.map(item=>item.registration),["9H-EAI"]);
+ assert.deepEqual(found.map(item=>item.registration),["9H-EAI","9H-EAK"]);
  assert.equal(found[0].aircraftType,"Airbus A320");
+ assert.equal(found[1].aircraftType,"Embraer E190");
  assert.equal(found[0].aircraftTypeCode,"A320");
  assert.equal(found[0].currentAirport,"EHAM");
  assert.equal(buildVerifiedAircraftPositions(positions,{aircraftType:"B738"},now).length,0);
- assert.equal(buildVerifiedAircraftPositions([positions[0]],{aircraftType:"E190"},now).length,0);
+ assert.deepEqual(buildVerifiedAircraftPositions(positions,{aircraftType:"E190"},now).map(item=>item.registration),["9H-EAK"]);
 });
 
 
@@ -246,8 +253,9 @@ test("automatically matches aircraft from recent completed NewSky arrivals",()=>
   automaticPosition({registration:"9H-EAL",arrival_at:new Date(now+60000)}),
   automaticPosition({registration:"9H-EAM",arrival_at:new Date(now-73*60*60*1000)})
  ],{},now);
- assert.deepEqual(found.map(item=>item.registration),["9H-EAI","9H-EAJ"]);
+ assert.deepEqual(found.map(item=>item.registration),["9H-EAI","9H-EAJ","9H-EAK"]);
  assert.equal(found[0].aircraftType,"Airbus A320");
+ assert.equal(found[2].aircraftType,"Embraer E190");
  assert.equal(found[0].aircraftTypeCode,"A320");
  assert.equal(found[0].currentAirport,"LIRF");
  assert.equal(found[0].locationSource,"newsky_completed_flight");
@@ -261,7 +269,7 @@ test("automatic NewSky positions expire after 72 hours and reject malformed airp
  ],{},now);
  assert.deepEqual(found,[]);
 });
-test("automatic NewSky aircraft matching respects the selected published aircraft type",()=>{
+test("automatic NewSky aircraft matching respects any selected observed aircraft type",()=>{
  const rows=[
   automaticPosition({registration:"9H-A320",aircraft_type:"A320"}),
   automaticPosition({registration:"9H-A319",aircraft_type:"A319"})

@@ -1634,8 +1634,8 @@ footer p {
             </h1>
 
             <p>
-                From regional aircraft to long-haul wide-bodies,
-                every aircraft has a mission.
+                Explore published aircraft types and the registrations
+                recorded in our NewSky airline history.
             </p>
 
         </div>
@@ -1652,6 +1652,42 @@ footer p {
 <section class="content-section">
 
     <div class="container">
+
+        <section class="observed-fleet" aria-labelledby="observedFleetTitle">
+            <div class="observed-fleet-heading">
+                <div>
+                    <span class="fleet-observed-kicker">NEW SKY · IMPORTED FLIGHT HISTORY</span>
+                    <h2 id="observedFleetTitle">Observed aircraft</h2>
+                    <p>Every aircraft registration found in Echo Air Group's NewSky airline flight history, including aircraft flown by pilots without a linked website account.</p>
+                </div>
+                <div id="observedFleetSummary" class="observed-fleet-summary" role="status" aria-live="polite">Loading NewSky aircraft…</div>
+            </div>
+            <div class="observed-fleet-tools">
+                <div>
+                    <label for="observedFleetSearch">Find registration or aircraft type</label>
+                    <input id="observedFleetSearch" type="search" placeholder="e.g. 9H-EAB, A320, Boeing…" autocomplete="off">
+                </div>
+                <div>
+                    <label for="observedFleetActivity">Recent flight activity</label>
+                    <select id="observedFleetActivity">
+                        <option value="all">All observed aircraft</option>
+                        <option value="recent">Flown in the last 30 days</option>
+                        <option value="older">No flight in the last 30 days</option>
+                    </select>
+                </div>
+                <span id="observedFleetResultCount" class="observed-fleet-result-count">Loading records…</span>
+            </div>
+            <div id="observedFleetGrid" class="observed-fleet-grid" aria-live="polite">
+                <div class="observed-fleet-loading">Connecting to the NewSky flight database…</div>
+            </div>
+            <p class="observed-fleet-disclaimer">Data integrity: appearing in this list means an aircraft exists in imported completed-flight history. It does not confirm that the aircraft is currently operating, parked at its last departure airport, or available for a new flight.</p>
+        </section>
+
+        <div class="fleet-reference-heading">
+            <span class="fleet-observed-kicker">AIRCRAFT TYPES</span>
+            <h2>Fleet specifications</h2>
+            <p>Reference specifications for the aircraft types published by Echo Air Group.</p>
+        </div>
 
         <div class="fleet-tools" aria-label="Fleet filters">
             <div class="fleet-search-field">
@@ -2430,7 +2466,7 @@ window.addEventListener(
     <script src="site-shell.js?v=20261104-webcontrol"></script>
 
     <script src="site-content.js"></script>
-    <script src="fleet-center.js"></script>
+    <script src="fleet-center.js?v=20261217-live-inventory"></script>
 
 </body>
 </html>
