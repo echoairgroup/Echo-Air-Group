@@ -111,7 +111,7 @@
         <div>
           <span class="rc-eyebrow">01 · ROUTE DISCOVERY</span>
           <h2>Build your next <span>journey.</span></h2>
-          <p>Choose your operating region, maximum airborne time and route length. The generator connects real airport pairs from completed Echo Air Group flights into a continuous journey.</p>
+          <p>Choose your operating region, maximum airborne time and route length. The generator uses real completed Echo Air Group flights and matches route history to your selected aircraft type.</p>
         </div>
         <span class="rc-data-tag"><i></i> Automatic · NewSky history</span>
       </div>
@@ -161,14 +161,14 @@
             <select id="rcAircraftType" name="aircraftType">
               <option value="">Any aircraft type</option>
             </select>
-            <p class="rc-field-note">Includes every aircraft type recorded in the NewSky airline history, as well as published fleet types. Your selection is carried into SimBrief; historical route choices are built from all completed EAG flights.</p>
+            <p class="rc-field-note">Routes are matched to completed flights operated by this aircraft type. The same type is preselected when you open SimBrief.</p>
           </div>
 
           <label class="rc-aircraft-availability-toggle" for="rcOnlyWithAvailableAircraft">
             <input id="rcOnlyWithAvailableAircraft" name="onlyWithAvailableAircraft" type="checkbox" value="true">
             <span>
               <strong>Only generate from airports with a recently recorded aircraft</strong>
-              <small>When enabled, Route Centre automatically uses each aircraft's latest completed NewSky flight to infer its last known arrival airport (up to 72 hours old). The result shows the exact registration and model.</small>
+              <small>When enabled, Route Centre only suggests routes that start at an airport where an aircraft of your selected type has a completed NewSky arrival within the last 72 hours. Its registration and last-known arrival airport are shown; this is not live parking data.</small>
             </span>
           </label>
 
@@ -310,6 +310,6 @@
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js?v=20261215-route-centre-content-fix"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="route-centre-ui.js?v=20261217-auto-sync-retry"></script>
+<script src="route-centre-ui.js?v=20261217-a320-history-filter"></script>
 </body>
 </html>
