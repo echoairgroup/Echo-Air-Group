@@ -115,7 +115,7 @@ function positionSourceLabel(aircraft) {
   if (aircraft.positionSource === "operations_verified" || aircraft.locationSource === "operations_verified") {
     return "Operations-verified station";
   }
-  return "Last completed NewSky arrival";
+  return "Last known station · last completed NewSky arrival";
 }
 function renderSource(data) {
   const routePairCount = Number(data.routePairCount || 0);
