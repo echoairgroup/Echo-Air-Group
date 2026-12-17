@@ -28,6 +28,7 @@ let currentCandidateCount = 0;
 let savedRoutes = readSavedRoutes();
 let generatedRouteCodes = [];
 let fleetMap = null;
+let fleetMapRequestToken = 0;
 let routeMap = null;
 let mapRequestToken = 0;
 
@@ -244,6 +245,7 @@ function renderFleetList() {
   });
 }
 async function loadFleetMap() {
+  const token = ++fleetMapRequestToken;
   const mapElement = $("rcFleetMap");
   const status = $("rcFleetMapStatus");
   if (!mapElement || !status) return;
@@ -265,6 +267,7 @@ async function loadFleetMap() {
   const codes = Array.from(new Set(located.map(item => item.currentAirport)));
   try {
     const payload = await api("/platform/airport-coordinates?codes=" + encodeURIComponent(codes.join(",")));
+    if (token !== fleetMapRequestToken) return;
     const airports = payload.airports || {};
     const mapped = codes.filter(code => airports[code] &&
       Number.isFinite(Number(airports[code].latitude)) &&
@@ -307,6 +310,7 @@ async function loadFleetMap() {
       located.length + " aircraft with a known station · position markers show last recorded airports, not live GPS." +
       (missing.length ? " Missing coordinates: " + missing.join(", ") : "");
   } catch (error) {
+    if (token !== fleetMapRequestToken) return;
     mapElement.replaceChildren(node("div", "rc-map-placeholder", "Aircraft positions are loaded, but airport coordinates could not be retrieved."));
     status.textContent = error.message || "Airport coordinate service unavailable.";
   }
