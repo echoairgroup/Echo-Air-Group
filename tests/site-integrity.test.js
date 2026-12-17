@@ -175,7 +175,7 @@ test("Route Centre publishes NewSky-observed aircraft types rather than a fixed 
     assert.match(routeCentre, /function buildAircraftTypeChoices/);
     assert.match(routeCentre, /SELECT DISTINCT UPPER\(BTRIM\(aircraft_type\)\) AS icao_type FROM newsky_airline_flights/);
     assert.match(routeCentre, /aircraftTypes=buildAircraftTypeChoices\(typeRows\.rows\)/);
-    assert.match(routeHtml, /every aircraft type recorded in the NewSky airline history/i);
+    assert.match(routeHtml, /Routes are matched to completed flights operated by this aircraft type/i);
     assert.match(routeUi, /types\.filter\(item =>[\s\S]*\{2,4\}/);
     assert.match(operations, /data\.aircraftTypes/);
     assert.doesNotMatch(routeHtml, /Based on the 13 aircraft listed/);
@@ -194,16 +194,16 @@ test("Route Centre defaults to a usable route search and explains unavailable la
     assert.match(routeCentre, /These are last-known arrival airports, not live parked-aircraft positions/);
 });
 
-test("Route Centre retries automatically after a stale NewSky sync", () => {
+test("Route Centre uses existing NewSky history without waiting on a fresh sync", () => {
     const html = read("route-centre.html");
     const script = read("route-centre-ui.js");
+    const routeCentre = read("route-centre.js");
 
-    assert.match(html, /route-centre-ui\.js\?v=20261217-auto-sync-retry/);
-    assert.match(script, /let automaticSyncRetryTimer = null/);
-    assert.match(script, /automaticSyncRetryAttempt < 2/);
-    assert.match(script, /window\.setTimeout\([\s\S]*?20000\)/);
-    assert.match(script, /NewSky data is refreshing\. The route generator will retry automatically\./);
-    assert.match(script, /window\.clearTimeout\(automaticSyncRetryTimer\)/);
+    assert.match(html, /route-centre-ui\.js\?v=20261217-a320-history-filter/);
+    assert.match(script, /only-available-aircraft\.v2/);
+    assert.doesNotMatch(script, /automaticSyncRetryTimer|needsAutomaticSync|Updating NewSky aircraft data/);
+    assert.doesNotMatch(routeCentre, /MAX_AUTOMATIC_SYNC_AGE_MS|needsAutomaticSync/);
+    assert.ok(routeCentre.includes("UPPER(BTRIM(aircraft_type))=$1"));
 });
 
 test("team page lists the current published Echo Air Group team", () => {
