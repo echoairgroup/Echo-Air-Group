@@ -473,7 +473,10 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                     "AND f.dep_time ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' "+
                     "AND pg_input_is_valid(f.dep_time,'timestamptz') "+
                     "AND f.duration BETWEEN 10 AND 1800 "+
-                    "AND BTRIM(f.arr_icao) ~ '^[A-Za-z0-9]{4}
+                    "AND BTRIM(f.arr_icao) ~ '^[A-Za-z0-9]{4}$' "+
+                    "AND (f.dep_time::timestamptz+f.duration*INTERVAL '1 minute')<=CURRENT_TIMESTAMP "+
+                "ORDER BY (f.dep_time::timestamptz+f.duration*INTERVAL '1 minute') DESC,f.synced_at DESC "+
+                "LIMIT 1"+
             ") latest ON TRUE "+
             "LEFT JOIN operations_aircraft_state s ON UPPER(BTRIM(s.registration))=r.registration "+
             "ORDER BY r.registration"
