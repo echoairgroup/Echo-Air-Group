@@ -167,8 +167,8 @@
           <label class="rc-aircraft-availability-toggle" for="rcOnlyWithAvailableAircraft">
             <input id="rcOnlyWithAvailableAircraft" name="onlyWithAvailableAircraft" type="checkbox" value="true">
             <span>
-              <strong>Only generate from airports with a recently recorded aircraft</strong>
-              <small>When enabled, Route Centre only suggests routes that start at an airport where an aircraft of your selected type has a completed NewSky arrival within the last 72 hours. Its registration and last-known arrival airport are shown; this is not live parking data.</small>
+              <strong>Prioritise airports with a recently recorded aircraft</strong>
+              <small>Route Centre first tries to start at an airport where an aircraft of your selected type completed a NewSky flight within the last 72 hours. If no suitable aircraft or route exists, it automatically falls back to matching historical routes instead of showing an empty result. Any aircraft match is labelled as a last-known position, not live parking data.</small>
             </span>
           </label>
 
@@ -310,6 +310,6 @@
 <script src="site-shell.js?v=20261210-route-centre"></script>
 <script src="site-content.js?v=20261215-route-centre-content-fix"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="route-centre-ui.js?v=20261217-a320-history-filter"></script>
+<script src="route-centre-ui.js?v=20261217-a320-history-fallback"></script>
 </body>
 </html>

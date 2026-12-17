@@ -3,7 +3,7 @@
 
 const API = (window.ECHO_API_URL || "https://echo-air-group-api.onrender.com/api").replace(/\/$/, "");
 const STORAGE_KEY = "echo-air-group.route-centre.saved.v1";
-const AIRCRAFT_FILTER_KEY = "echo-air-group.route-centre.only-available-aircraft.v2";
+const AIRCRAFT_FILTER_KEY = "echo-air-group.route-centre.only-available-aircraft.v3";
 const $ = id => document.getElementById(id);
 
 
@@ -765,11 +765,10 @@ async function generate(event, initial = false) {
     const code = routeCode(data.route);
     generatedRouteCodes = [code].concat(generatedRouteCodes.filter(item => item !== code)).slice(0, 12);
     renderRoute(data.route, data.candidateCount);
-    feedback("Generated from " + number(data.routePairCount) +
-      " historical airport pairs." +
+    feedback((data.message || ("Generated from " + number(data.routePairCount) + " historical airport pairs.")) +
       (data.route.assignedAircraft
         ? " Starting aircraft: " + data.route.assignedAircraft.registration + " · " + data.route.assignedAircraft.aircraftType + " at its last known station " + data.route.assignedAircraft.currentAirport + "."
-        : (requestBody.aircraftType ? " SimBrief aircraft preference: " + requestBody.aircraftType + "." : "")) +
+        : "") +
       " Flight times and distances are historical averages, not an OFP.");
   } catch (error) {
     emptyResult("The route generator could not complete.", error.message, "ERROR");

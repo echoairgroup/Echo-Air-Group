@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
+const {buildRouteCandidates,buildHistoricalRouteCandidates,buildHistoricalRouteCandidatesWithAircraftPreference,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,explainNoRouteCandidates,isEuropeAirport,normalizeRegistration,positionIsFresh}=require("../route-centre");
 const now=Date.parse("2026-12-10T08:00:00Z");
 const from="2026-12-10T00:00:00Z",to="2026-12-11T00:00:00Z";
 function plane(overrides={}){return{registration:"9H-EAI",aircraft_type:"Airbus A320",current_icao:"LIRF",status:"available",verified_at:new Date(now-60000),location_source:"operations_verified",...overrides};}
@@ -129,6 +129,46 @@ test("selected aircraft type filters historical route choices to matching aircra
  assert.deepEqual(noMatchingType,[]);
  const allTypes=buildHistoricalRouteCandidates(rows,{region:"europe",legs:1,maxDurationMinutes:60});
  assert.equal(allTypes.length,3);
+});
+
+test("falls back to a real historical A320 route when no A320 arrived in the last 72 hours",()=>{
+ const rows=[
+  flownRoute("EDDL","EHAM",40,145,7,{aircraft_type:"A320"}),
+  flownRoute("EDDL","LFPG",55,267,3,{aircraft_type:"A320"}),
+  flownRoute("EDDL","LOWI",65,290,2,{aircraft_type:"B738"})
+ ];
+ const result=buildHistoricalRouteCandidatesWithAircraftPreference(rows,{
+  region:"europe",legs:1,maxDurationMinutes:60,aircraftType:"A320",preferRecentAircraft:true
+ },[]);
+ assert.equal(result.fellBackToHistory,true);
+ assert.equal(result.usedRecentAircraft,false);
+ assert.ok(result.candidates.length>0);
+ assert.ok(result.candidates.every(route=>route.legs.every(leg=>leg.durationMinutes<=60)));
+ assert.ok(result.candidates.every(route=>route.legs[0].departure==="EDDL"));
+ assert.ok(result.candidates.every(route=>route.legs.every(leg=>rows.some(row=>
+  row.aircraft_type==="A320"&&row.departure===leg.departure&&row.arrival===leg.arrival
+ ))));
+});
+
+test("prefers recent A320 stations when compatible routes exist and falls back when they do not",()=>{
+ const rows=[
+  flownRoute("EDDL","EHAM",40,145,7,{aircraft_type:"A320"}),
+  flownRoute("LIRF","LIPE",55,267,3,{aircraft_type:"A320"})
+ ];
+ const recent=[{registration:"9H-EAI",aircraftTypeCode:"A320",currentAirport:"LIRF"}];
+ const preferred=buildHistoricalRouteCandidatesWithAircraftPreference(rows,{
+  region:"europe",legs:1,maxDurationMinutes:60,aircraftType:"A320",preferRecentAircraft:true
+ },recent);
+ assert.equal(preferred.usedRecentAircraft,true);
+ assert.equal(preferred.fellBackToHistory,false);
+ assert.deepEqual(preferred.candidates.map(route=>route.routeCode),["LIRF-LIPE"]);
+
+ const fallback=buildHistoricalRouteCandidatesWithAircraftPreference(rows,{
+  region:"europe",legs:1,maxDurationMinutes:60,aircraftType:"A320",preferRecentAircraft:true
+ },[{registration:"9H-EAI",aircraftTypeCode:"A320",currentAirport:"EGLL"}]);
+ assert.equal(fallback.usedRecentAircraft,false);
+ assert.equal(fallback.fellBackToHistory,true);
+ assert.deepEqual(fallback.candidates.map(route=>route.routeCode).sort(),["EDDL-EHAM","LIRF-LIPE"]);
 });
 
 test("automatically chains two or three continuous historical legs",()=>{

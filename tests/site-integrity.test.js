@@ -199,11 +199,23 @@ test("Route Centre uses existing NewSky history without waiting on a fresh sync"
     const script = read("route-centre-ui.js");
     const routeCentre = read("route-centre.js");
 
-    assert.match(html, /route-centre-ui\.js\?v=20261217-a320-history-filter/);
-    assert.match(script, /only-available-aircraft\.v2/);
+    assert.match(html, /route-centre-ui\.js\?v=20261217-a320-history-fallback/);
+    assert.match(script, /only-available-aircraft\.v3/);
     assert.doesNotMatch(script, /automaticSyncRetryTimer|needsAutomaticSync|Updating NewSky aircraft data/);
     assert.doesNotMatch(routeCentre, /MAX_AUTOMATIC_SYNC_AGE_MS|needsAutomaticSync/);
     assert.ok(routeCentre.includes("UPPER(BTRIM(aircraft_type))=$1"));
+});
+
+test("Route Centre treats recent aircraft as a preference and always falls back to valid history", () => {
+    const html = read("route-centre.html");
+    const routeCentre = read("route-centre.js");
+    const ui = read("route-centre-ui.js");
+
+    assert.match(html, /Prioritise airports with a recently recorded aircraft/i);
+    assert.match(html, /automatically falls back to matching historical routes/i);
+    assert.match(routeCentre, /buildHistoricalRouteCandidatesWithAircraftPreference/);
+    assert.match(routeCentre, /fellBackToHistory/);
+    assert.match(ui, /data\.message \|\| \("Generated from "/);
 });
 
 test("team page lists the current published Echo Air Group team", () => {
