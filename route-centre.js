@@ -214,6 +214,33 @@ function buildHistoricalRouteCandidates(routeRows, options={}) {
     return candidates;
 }
 
+function buildHistoricalRouteCandidatesWithAircraftPreference(routeRows,options={},recentAircraftRows=[]) {
+    const historicalOptions={...options};
+    delete historicalOptions.startAirports;
+    const historicalCandidates=buildHistoricalRouteCandidates(routeRows,historicalOptions);
+    if(options.preferRecentAircraft!==true) {
+        return {candidates:historicalCandidates,usedRecentAircraft:false,fellBackToHistory:false};
+    }
+
+    const recentAirports=Array.from(new Set((recentAircraftRows||[])
+        .map(item=>icao(item&&(
+            item.currentAirport||item.current_airport||item.arrival_airport
+        )))
+        .filter(Boolean)));
+    const recentCandidates=recentAirports.length
+        ?buildHistoricalRouteCandidates(routeRows,{...historicalOptions,startAirports:recentAirports})
+        :[];
+
+    if(recentCandidates.length) {
+        return {candidates:recentCandidates,usedRecentAircraft:true,fellBackToHistory:false};
+    }
+
+    // Recent aircraft data is a preference, never a reason to hide otherwise
+    // valid historical routes. Return the real historical candidates and let
+    // the UI make clear that no recent airframe could be matched.
+    return {candidates:historicalCandidates,usedRecentAircraft:false,fellBackToHistory:true};
+}
+
 function explainNoRouteCandidates(fleetRows,planRows,now=Date.now()) {
     const eligibleAircraftCount=(fleetRows||[]).filter(p=>registration(p.registration)&&p.status==="available"&&
         icao(p.current_icao)&&clean(p.aircraft_type,80)&&fresh(p,now)).length;
@@ -508,23 +535,14 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
                 automaticAircraft=buildAutomaticAircraftPositions(positionRows.rows,{
                     aircraftType:selectedAircraft?selectedAircraft.icaoType:""
                 });
-                if(!automaticAircraft.length) {
-                    return res.json({
-                        route:null,candidateCount:0,routePairCount:rows.rows.length,needsRecentAircraft:true,
-                        newSkyLiveMapUrl:"https://newsky.app/map/ecv",
-                        aircraftType:selectedAircraft?selectedAircraft.icaoType:null,
-                        message:selectedAircraft
-                            ?"No "+selectedAircraft.name+" has a valid completed NewSky arrival in the last 72 hours. Aircraft marked as maintenance, unavailable or already assigned are excluded."
-                            :"No published Echo Air Group aircraft has a valid completed NewSky arrival in the last 72 hours. Aircraft marked as maintenance, unavailable or already assigned are excluded."
-                    });
-                }
             }
 
-            const candidates=buildHistoricalRouteCandidates(rows.rows,{
+            const routeSelection=buildHistoricalRouteCandidatesWithAircraftPreference(rows.rows,{
                 region,legs,maxDurationMinutes,
                 aircraftType:selectedAircraft?selectedAircraft.icaoType:"",
-                ...(onlyWithAvailableAircraft?{startAirports:[...new Set(automaticAircraft.map(aircraft=>aircraft.currentAirport))]}:{})
-            });
+                preferRecentAircraft:onlyWithAvailableAircraft
+            },automaticAircraft);
+            const candidates=routeSelection.candidates;
             if(!candidates.length) {
                 res.set("Cache-Control","no-store");
                 const recentAircraftSummary=automaticAircraft.slice(0,8).map(aircraft=>
@@ -557,22 +575,23 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
             const alternatives=excluded.size?candidates.filter(route=>!excluded.has(route.routeCode)):candidates;
             const available=alternatives.length?alternatives:candidates;
             const route=available[crypto.randomInt(available.length)];
-            if(onlyWithAvailableAircraft) {
+            if(routeSelection.usedRecentAircraft) {
                 const aircraftAtOrigin=automaticAircraft.filter(aircraft=>aircraft.currentAirport===route.legs[0].departure);
-                if(!aircraftAtOrigin.length) {
-                    return res.status(409).json({error:"The NewSky aircraft-location data changed while the route was being generated. Refresh the data and try again."});
+                if(aircraftAtOrigin.length) {
+                    route.assignedAircraft=aircraftAtOrigin[crypto.randomInt(aircraftAtOrigin.length)];
                 }
-                route.assignedAircraft=aircraftAtOrigin[crypto.randomInt(aircraftAtOrigin.length)];
             }
             res.set("Cache-Control","no-store");
             return res.json({
                 route,candidateCount:available.length,routePairCount:rows.rows.length,
                 aircraftType:route.assignedAircraft?route.assignedAircraft.aircraftTypeCode:(selectedAircraft?selectedAircraft.icaoType:null),
-                message:onlyWithAvailableAircraft
-                    ?"Route generated automatically from completed NewSky flight history. The exact aircraft is matched to its last recorded arrival airport within 72 hours; this is a last-known position, not live parked-aircraft telemetry."
-                    :"Route generated from completed NewSky flight history"+
-                        (selectedAircraft?" for "+selectedAircraft.name+" historical flights":" across all recorded aircraft types")+
-                        ". The selected aircraft type is also preselected in SimBrief."
+                message:routeSelection.usedRecentAircraft
+                    ?"Route generated from completed NewSky flight history. "+route.assignedAircraft.registration+" ("+route.assignedAircraft.aircraftType+") was matched to its last recorded arrival airport within 72 hours. This is a last-known position, not live parked-aircraft telemetry."
+                    :routeSelection.fellBackToHistory
+                        ?"No matching aircraft of the selected type has a completed NewSky arrival within the last 72 hours, so Route Centre used the available historical route network instead. The route is not matched to a currently located aircraft."
+                        :"Route generated from completed NewSky flight history"+
+                            (selectedAircraft?" for "+selectedAircraft.name+" historical flights":" across all recorded aircraft types")+
+                            ". The selected aircraft type is also preselected in SimBrief."
             });
         } catch(error) {
             console.error("Route Centre historical route generator failed:",error.message);
@@ -718,4 +737,4 @@ function registerRouteCentreRoutes(app,{query,pool,authenticate}) {
     });
 }
 
-module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,buildAircraftTypeChoices,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,OBSERVED_AIRCRAFT_TYPE_LABELS,getFleetAircraftType};
+module.exports={initializeRouteCentreSchema,registerRouteCentreRoutes,buildRouteCandidates,buildHistoricalRouteCandidates,buildHistoricalRouteCandidatesWithAircraftPreference,buildVerifiedAircraftPositions,buildAutomaticAircraftPositions,buildAircraftTypeChoices,explainNoRouteCandidates,positionIsFresh:fresh,isEuropeAirport:isEurope,normalizeRegistration:registration,EAG_FLEET_AIRCRAFT,OBSERVED_AIRCRAFT_TYPE_LABELS,getFleetAircraftType};
