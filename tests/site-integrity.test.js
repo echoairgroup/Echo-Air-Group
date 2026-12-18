@@ -248,12 +248,14 @@ test("team page lists the current published Echo Air Group team", () => {
     }
 });
 
-test("boarding pass does not show sample booking information before a booking is confirmed", () => {
+test("Flight Planner contains no fabricated booking or payment confirmation", () => {
     const html = read("booking.html");
-    for (const sample of ["EAG123ABC", "ECV000", "11 Aug 2026", "12A", "30 minutes before departure"]) {
-        assert.equal(html.includes(sample), false, "Sample boarding-pass value remains: " + sample);
+    const planner = read("booking-planner.js");
+    for (const sample of ["EAG123ABC", "ECV000", "11 Aug 2026", "12A", "30 minutes before departure", "cardNumber", "cardName", "Google Wallet"]) {
+        assert.equal(html.includes(sample), false, "Fake booking or payment value remains: " + sample);
     }
-    assert.match(html, /id="passBooking">—<\/strong>/);
+    assert.doesNotMatch(html, /id="passBooking"|id="cardNumber"|id="cvv"/);
+    assert.ok(planner.includes("/platform/route-network"));
 });
 
 test("robots.txt points crawlers to the public sitemap and excludes admin pages", () => {
@@ -422,7 +424,7 @@ test("all visible homepage images are self-hosted and have local source files", 
     assert.match(html, /homepage-photo/);
     assert.ok(ciWorkflow.includes("python3 scripts/vendor-homepage-assets.py"));
     assert.ok(vendorWorkflow.includes("pages build and deployment"));
-    assert.ok(vendorWorkflow.includes("branches: [main]"), "Image vendoring must also support a direct main-branch trigger");
+    assert.match(vendorWorkflow, /branches:\s*\n\s*- main/, "Image vendoring must also support a direct main-branch trigger");
     assert.ok(vendorWorkflow.includes("github.event_name == 'push'"), "A main push must be able to start the first local image upload");
     assert.ok(vendorWorkflow.includes("actions/deploy-pages@v5"));
 });
