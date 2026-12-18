@@ -21,6 +21,6 @@ The aircraft-model photos retain their author, source-file and licence details i
 
 ## Local brand assets
 
-- `/brand-mark.svg` is used for the homepage header, footer and favicon.
+- `/brand-mark.svg` is a local auxiliary brand mark. The website favicon uses the original Echo Air Group logo image shared with the other site pages.
 - `/echo-air-group-logo.svg` remains the full wordmark asset for social previews and other pages.
 - Discord and TikTok icons are stored locally in this directory.
