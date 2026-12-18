@@ -10,6 +10,7 @@ const { createFixedWindowRateLimiter, parseAllowedOrigins, applySecurityHeaders 
 const { initializePlatformSchema, registerPlatformRoutes } = require("./platform-extension");
 const { initializeOperationsSchema, registerOperationsRoutes } = require("./platform-operations");
 const { initializeRouteCentreSchema, registerRouteCentreRoutes } = require("./route-centre");
+const { initializePilotExperienceSchema, registerPilotExperienceRoutes } = require("./pilot-experience");
 const {
     buildNewSkyDateRanges,
     getNewSkyEndDateExclusive,
@@ -6518,6 +6519,7 @@ registerPlatformRoutes(app, {
 
 registerOperationsRoutes(app, { query, pool, authenticate });
 registerRouteCentreRoutes(app, { query, pool, authenticate });
+registerPilotExperienceRoutes(app, { query, authenticate });
 
 // ============================================================
 // 404
@@ -6611,6 +6613,7 @@ async function initializeBackend() {
             await initializePlatformSchema(query);
             await initializeOperationsSchema(query);
             await initializeRouteCentreSchema(query);
+            await initializePilotExperienceSchema(query);
             databaseReady = true;
             databaseInitError = null;
 

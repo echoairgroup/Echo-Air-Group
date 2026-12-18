@@ -26,6 +26,8 @@ let aircraftTypes = [];
 let currentRoute = null;
 let currentCandidateCount = 0;
 let savedRoutes = readSavedRoutes();
+let routeCollections = [];
+let routeLibraryLoaded = false;
 let generatedRouteCodes = [];
 let fleetMap = null;
 let fleetMapRequestToken = 0;
@@ -63,7 +65,11 @@ async function api(path, options = {}) {
   let data = {};
   try { data = raw ? JSON.parse(raw) : {}; }
   catch (_) { data = { error: raw || "Unexpected server response." }; }
-  if (!response.ok) throw new Error(data.error || "Request failed (" + response.status + ").");
+  if (!response.ok) {
+    const error = new Error(data.error || "Request failed (" + response.status + ").");
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 function feedback(message, isError = false) {
@@ -392,29 +398,147 @@ function copyText(value) {
     copied ? resolve() : reject(new Error("Clipboard access is unavailable in this browser."));
   });
 }
+function authHeaders() {
+  const token = window.localStorage.getItem("echo_token");
+  return token ? { Authorization: "Bearer " + token } : {};
+}
 function updateSaveButton(button) {
   if (!button || !currentRoute) return;
+  const signedIn = Boolean(window.localStorage.getItem("echo_token"));
   const alreadySaved = savedRoutes.some(entry => routeCode(entry.route) === routeCode(currentRoute));
-  button.textContent = alreadySaved ? "✓ Saved on this device" : "＋ Save route";
+  button.textContent = alreadySaved ? "✓ Saved to My Echo" : (signedIn ? "＋ Save to My Echo" : "Sign in to save route");
   button.disabled = alreadySaved;
 }
-function saveCurrentRoute(button) {
+async function loadRouteLibrary() {
+  const token = window.localStorage.getItem("echo_token");
+  if (!token) {
+    routeLibraryLoaded = false;
+    savedRoutes = readSavedRoutes();
+    renderCollectionControls();
+    renderSavedRoutes();
+    return;
+  }
+  const legacyRoutes = readSavedRoutes();
+  const data = await api("/pilot/route-library", { headers: authHeaders() });
+  routeCollections = Array.isArray(data.collections) ? data.collections : [];
+  savedRoutes = (Array.isArray(data.routes) ? data.routes : []).map(entry => ({
+    ...entry,
+    route: entry.route,
+    candidateCount: 0,
+    savedAt: entry.createdAt
+  }));
+  let legacyMigrated = true;
+  for (const legacy of legacyRoutes) {
+    const code = routeCode(legacy.route);
+    if (!validRoute(legacy.route) || savedRoutes.some(entry => routeCode(entry.route) === code)) continue;
+    try {
+      const result = await api("/pilot/saved-routes", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ route: legacy.route, title: code, collectionId: null })
+      });
+      if (result.route) savedRoutes.unshift({ ...result.route, candidateCount: 0 });
+    } catch (error) {
+      if (error.status !== 409) legacyMigrated = false;
+    }
+  }
+  if (legacyMigrated) {
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  }
+  routeLibraryLoaded = true;
+  renderCollectionControls();
+  renderSavedRoutes();
+}
+function renderCollectionControls() {
+  const filter = $("rcCollectionFilter");
+  const save = $("rcSaveCollection");
+  if (!filter || !save) return;
+  const filterValue = filter.value || "all";
+  const saveValue = save.value || "";
+  filter.replaceChildren();
+  save.replaceChildren();
+  const all = node("option", "", "All saved routes"); all.value = "all"; filter.appendChild(all);
+  const unsortedFilter = node("option", "", "Unsorted routes"); unsortedFilter.value = "none"; filter.appendChild(unsortedFilter);
+  const unsortedSave = node("option", "", "Unsorted routes"); unsortedSave.value = ""; save.appendChild(unsortedSave);
+  routeCollections.forEach(collection => {
+    const filterOption = node("option", "", collection.name);
+    filterOption.value = String(collection.id);
+    filter.appendChild(filterOption);
+    const saveOption = node("option", "", collection.name);
+    saveOption.value = String(collection.id);
+    save.appendChild(saveOption);
+  });
+  filter.value = Array.from(filter.options).some(option => option.value === filterValue) ? filterValue : "all";
+  save.value = Array.from(save.options).some(option => option.value === saveValue) ? saveValue : "";
+  const deleteButton = $("rcDeleteCollection");
+  if (deleteButton) {
+    deleteButton.disabled = !/^\d+$/.test(filter.value);
+    deleteButton.hidden = !/^\d+$/.test(filter.value);
+  }
+}
+async function saveCurrentRoute(button) {
   if (!currentRoute) return;
+  const token = window.localStorage.getItem("echo_token");
+  if (!token) {
+    window.location.href = "ranking.html";
+    return;
+  }
   const code = routeCode(currentRoute);
   if (savedRoutes.some(entry => routeCode(entry.route) === code)) {
-    feedback("This route is already in your saved route library.");
+    feedback("This route is already in your My Echo route library.");
     return;
   }
-  savedRoutes.unshift({ route: currentRoute, candidateCount: currentCandidateCount, savedAt: new Date().toISOString() });
-  savedRoutes = savedRoutes.slice(0, 20);
-  if (!persistSavedRoutes()) {
-    savedRoutes = savedRoutes.filter(entry => routeCode(entry.route) !== code);
-    feedback("This browser could not save the route. Check its local storage settings.", true);
-    return;
+  const oldLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "Saving to My Echo…";
+  try {
+    const collectionId = $("rcSaveCollection") && $("rcSaveCollection").value
+      ? Number($("rcSaveCollection").value) : null;
+    const result = await api("/pilot/saved-routes", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ route: currentRoute, title: code, collectionId })
+    });
+    if (!result.route) throw new Error("The API did not return the saved route.");
+    savedRoutes.unshift({ ...result.route, candidateCount: currentCandidateCount });
+    renderSavedRoutes();
+    updateSaveButton(button);
+    feedback("Route saved to your My Echo account. It is now available across devices.");
+  } catch (error) {
+    feedback(error.message || "Unable to save this route to your account.", true);
+    button.disabled = false;
+    button.textContent = oldLabel;
   }
+}
+async function setRouteSharing(entry, enabled) {
+  const result = await api("/pilot/saved-routes/" + encodeURIComponent(entry.id), {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify({ isPublic: enabled })
+  });
+  const index = savedRoutes.findIndex(item => Number(item.id) === Number(entry.id));
+  if (index >= 0) savedRoutes[index] = { ...savedRoutes[index], ...result.route };
   renderSavedRoutes();
-  updateSaveButton(button);
-  feedback("Route saved to this device. It will remain available in this browser.");
+  return result.route;
+}
+async function copySharedRoute(entry) {
+  try {
+    let saved = entry;
+    if (!entry.isPublic || !entry.shareToken) saved = await setRouteSharing(entry, true);
+    const url = window.location.origin + "/saved-route.html?share=" + encodeURIComponent(saved.shareToken);
+    await copyText(url);
+    feedback("A read-only share link has been copied. You can revoke it from this route card.");
+  } catch (error) {
+    feedback(error.message || "Unable to create a share link.", true);
+  }
+}
+async function revokeSharedRoute(entry) {
+  try {
+    await setRouteSharing(entry, false);
+    feedback("The public link has been disabled.");
+  } catch (error) {
+    feedback(error.message || "Unable to disable the share link.", true);
+  }
 }
 function simBriefCodeFromPreference(value) {
   const compact = String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -675,39 +799,75 @@ function renderSavedRoutes() {
   if (!target) return;
   if (count) count.textContent = String(savedRoutes.length);
   target.replaceChildren();
-  if (!savedRoutes.length) {
-    target.appendChild(node("div", "rc-library-empty", "Your saved routes will appear here. Generate a route and save it to keep it in this browser."));
+  if (!window.localStorage.getItem("echo_token")) {
+    const box = node("div", "rc-library-empty", "Sign in to your Pilot Dashboard to save routes, organise collections and share route links across devices.");
+    const link = node("a", "rc-small-action", "Sign in to My Echo ↗");
+    link.href = "ranking.html";
+    box.appendChild(link);
+    target.appendChild(box);
     return;
   }
-  savedRoutes.forEach(entry => {
+  if (!routeLibraryLoaded) {
+    target.appendChild(node("div", "rc-library-empty", "Your cloud route library could not be loaded. Refresh the page to retry."));
+    return;
+  }
+  const filterValue = $("rcCollectionFilter") ? $("rcCollectionFilter").value : "all";
+  const visible = savedRoutes.filter(entry => {
+    if (filterValue === "none") return entry.collectionId === null || entry.collectionId === undefined;
+    if (filterValue !== "all") return String(entry.collectionId) === filterValue;
+    return true;
+  });
+  if (!visible.length) {
+    target.appendChild(node("div", "rc-library-empty", "No saved routes in this collection yet. Generate a route and save it to My Echo."));
+    return;
+  }
+  visible.forEach(entry => {
     const card = node("article", "rc-saved-route");
     const details = node("div", "rc-saved-route-details");
-    details.append(
-      node("strong", "", routeCode(entry.route).replace(/-/g, "  →  ")),
-      node("span", "", (entry.route.assignedAircraft && entry.route.assignedAircraft.registration || "Aircraft unavailable") +
-        " · " + duration(entry.route.totalDurationMinutes) + " · " + number(entry.route.historicalFlightCount) + " historical records")
-    );
+    const title = node("strong", "", entry.title || routeCode(entry.route).replace(/-/g, "  →  "));
+    const collection = node("small", "", entry.collectionName || "UNSORTED");
+    const metadata = node("span", "", (entry.route.assignedAircraft && entry.route.assignedAircraft.registration || "Aircraft unavailable") +
+      " · " + duration(entry.route.totalDurationMinutes) + " · " + number(entry.route.historicalFlightCount) + " historical records");
+    details.append(title, collection, metadata);
     const actions = node("div", "rc-saved-route-actions");
     const open = node("button", "rc-small-action", "Open");
     open.type = "button";
     open.addEventListener("click", () => {
       renderRoute(entry.route, entry.candidateCount || 0, { saved: true });
-      feedback("Loaded " + routeCode(entry.route) + " from your saved route library.");
+      feedback("Loaded " + routeCode(entry.route) + " from your My Echo route library.");
       const result = document.querySelector(".rc-result-panel");
       if (result && typeof result.scrollIntoView === "function") result.scrollIntoView({ behavior: "smooth", block: "start" });
     });
+    const share = node("button", "rc-small-action", entry.isPublic ? "Copy link" : "Create share link");
+    share.type = "button";
+    share.addEventListener("click", () => copySharedRoute(entry));
     const remove = node("button", "rc-small-action danger", "Remove");
     remove.type = "button";
-    remove.addEventListener("click", () => {
-      savedRoutes = savedRoutes.filter(item => item !== entry);
-      persistSavedRoutes();
-      renderSavedRoutes();
-      if (currentRoute && routeCode(currentRoute) === routeCode(entry.route)) {
-        const saveButton = document.querySelector(".rc-action-primary");
-        if (saveButton) updateSaveButton(saveButton);
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      try {
+        await api("/pilot/saved-routes/" + encodeURIComponent(entry.id), {
+          method: "DELETE", headers: authHeaders()
+        });
+        savedRoutes = savedRoutes.filter(item => Number(item.id) !== Number(entry.id));
+        renderSavedRoutes();
+        if (currentRoute && routeCode(currentRoute) === routeCode(entry.route)) {
+          const saveButton = document.querySelector(".rc-action-primary");
+          if (saveButton) updateSaveButton(saveButton);
+        }
+      } catch (error) {
+        remove.disabled = false;
+        feedback(error.message || "Unable to remove this saved route.", true);
       }
     });
-    actions.append(open, remove);
+    actions.append(open, share);
+    if (entry.isPublic) {
+      const revoke = node("button", "rc-small-action danger", "Disable link");
+      revoke.type = "button";
+      revoke.addEventListener("click", () => revokeSharedRoute(entry));
+      actions.appendChild(revoke);
+    }
+    actions.appendChild(remove);
     card.append(details, actions);
     target.appendChild(card);
   });
@@ -800,11 +960,56 @@ function bindActions() {
   });
   $("rcFleetSearch").addEventListener("input", renderFleetList);
   $("rcFleetTypeFilter").addEventListener("change", renderFleetList);
+  if ($("rcCollectionFilter")) $("rcCollectionFilter").addEventListener("change", () => {
+    renderCollectionControls();
+    renderSavedRoutes();
+  });
+  if ($("rcNewCollectionForm")) $("rcNewCollectionForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const input = $("rcNewCollectionName");
+    const name = String(input.value || "").trim();
+    if (name.length < 2) return;
+    try {
+      const result = await api("/pilot/route-collections", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ name })
+      });
+      routeCollections.push(result.collection);
+      input.value = "";
+      renderCollectionControls();
+      if ($("rcSaveCollection")) $("rcSaveCollection").value = String(result.collection.id);
+      if ($("rcCollectionFilter")) $("rcCollectionFilter").value = String(result.collection.id);
+      renderSavedRoutes();
+      feedback("Collection created in your My Echo route library.");
+    } catch (error) {
+      feedback(error.message || "Unable to create collection.", true);
+    }
+  });
+  if ($("rcDeleteCollection")) $("rcDeleteCollection").addEventListener("click", async () => {
+    const id = $("rcCollectionFilter").value;
+    if (!/^\d+$/.test(id)) return;
+    try {
+      await api("/pilot/route-collections/" + encodeURIComponent(id), {
+        method: "DELETE",
+        headers: authHeaders()
+      });
+      routeCollections = routeCollections.filter(item => String(item.id) !== id);
+      savedRoutes = savedRoutes.map(item => String(item.collectionId) === id
+        ? { ...item, collectionId: null, collectionName: null } : item);
+      renderCollectionControls();
+      renderSavedRoutes();
+      feedback("Collection removed. Its saved routes have been kept under Unsorted routes.");
+    } catch (error) {
+      feedback(error.message || "Unable to delete collection.", true);
+    }
+  });
 }
 async function init() {
   updateSliderLabels();
   renderSavedRoutes();
   bindActions();
+  try { await loadRouteLibrary(); } catch (error) { feedback(error.message || "Your cloud route library is unavailable.", true); }
   try {
     await loadData(false);
     await generate(null, true);

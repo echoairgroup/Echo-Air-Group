@@ -488,3 +488,70 @@ test("Neon scale-to-zero is not defeated by frequent health checks or minute pol
         assert.doesNotMatch(source, /setInterval\([^;]*,\s*60000\s*\)/, name + " must not poll the API every minute");
     }
 });
+
+
+test("My Echo is private, personalised and connected to the production pilot APIs", () => {
+    const page = read("my-echo.html");
+    const script = read("my-echo.js");
+    const profileEditor = read("pilot-dashboard-expansion.js");
+    const shell = read("site-shell.js");
+
+    assert.match(page, /<title>My Echo/);
+    assert.match(page, /name="robots" content="noindex,nofollow"/);
+    assert.ok(script.includes("/pilot/dashboard"));
+    assert.ok(script.includes("/platform/pilot/profile"));
+    assert.ok(script.includes("person.avatarUrl"));
+    assert.ok(script.includes("person.bio"));
+    assert.ok(script.includes("distanceNm"));
+    assert.ok(script.includes("ranking.html#pilot-profile-settings"));
+    assert.ok(profileEditor.includes('section.id="pilot-profile-settings"'));
+    assert.ok(shell.includes('link.href = "my-echo.html"'));
+    assert.ok(shell.includes('link.textContent = "My Echo"'));
+    assert.doesNotMatch(page + script + shell, /My EAG|my-eag\.html/);
+});
+
+test("Flight Passport privacy and aircraft detail records use imported NewSky data", () => {
+    const passportPage = read("flight-passport.html");
+    const passportScript = read("flight-passport.js");
+    const aircraftPage = read("aircraft.html");
+    const aircraftScript = read("aircraft.js");
+    const fleetScript = read("fleet-center.js");
+    const experienceApi = read("pilot-experience.js");
+    const server = read("server.js");
+
+    assert.match(passportPage, /id="flightPassportMap"/);
+    assert.match(passportPage, /name="robots" content="noindex,nofollow"/);
+    assert.ok(passportScript.includes("/pilot/passport"));
+    assert.ok(passportScript.includes("/pilot/passport/visibility"));
+    assert.ok(passportScript.includes("/platform/airport-coordinates"));
+    assert.match(aircraftPage, /id="aircraftHistory"/);
+    assert.ok(aircraftScript.includes("/platform/fleet/"));
+    assert.ok(aircraftScript.includes("positionNotice"));
+    assert.ok(fleetScript.includes('aircraft.html?registration='));
+    assert.ok(experienceApi.includes("flight_passport_public"));
+    assert.ok(experienceApi.includes("FROM newsky_airline_flights"));
+    assert.ok(server.includes('require("./pilot-experience")'));
+    assert.ok(server.includes("registerPilotExperienceRoutes(app"));
+    assert.ok(server.includes("initializePilotExperienceSchema(query)"));
+});
+
+test("Route Centre cloud collections and revocable share links are connected to the pilot account", () => {
+    const html = read("route-centre.html");
+    const script = read("route-centre-ui.js");
+    const sharedPage = read("saved-route.html");
+    const sharedScript = read("shared-route.js");
+    const css = read("route-centre.css");
+
+    assert.match(html, /id="rcCollectionFilter"/);
+    assert.match(html, /id="rcSaveCollection"/);
+    assert.match(html, /id="rcNewCollectionForm"/);
+    assert.ok(script.includes("/pilot/route-library"));
+    assert.ok(script.includes("/pilot/saved-routes"));
+    assert.ok(script.includes("/pilot/route-collections"));
+    assert.ok(script.includes("Disable link"));
+    assert.ok(script.includes("saved-route.html?share="));
+    assert.match(sharedPage, /id="sharedRouteLegs"/);
+    assert.ok(sharedScript.includes("/shared/routes/"));
+    assert.ok(css.includes(".rc-library-tools"));
+    assert.doesNotMatch(html, /Saved locally in this browser on this device/);
+});

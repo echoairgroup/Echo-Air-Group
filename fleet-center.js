@@ -46,9 +46,15 @@
 
         const top = document.createElement("div");
         top.className = "observed-aircraft-card-top";
-        const title = document.createElement("strong");
+        const title = document.createElement(registration ? "a" : "strong");
         title.className = "observed-aircraft-registration";
         title.textContent = registration || String(aircraft.name || "Registration not recorded");
+        if (registration) {
+            title.href = "aircraft.html?registration=" + encodeURIComponent(registration);
+            title.setAttribute("aria-label", "View recorded flight history for " + registration);
+            title.style.color = "inherit";
+            title.style.textDecoration = "none";
+        }
         const activity = document.createElement("span");
         activity.className = "observed-aircraft-activity" + (flights30d > 0 ? "" : " is-older");
         activity.textContent = flights30d > 0 ? "Flown in 30 days" : "No flight in 30 days";
