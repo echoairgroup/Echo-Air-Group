@@ -482,7 +482,14 @@ function registerPlatformRoutes(app, dependencies) {
                             const longitude = Number(longitudeText);
                             if (Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
                                 Number.isFinite(longitude) && longitude >= -180 && longitude <= 180) {
-                                airports.set(icao, { latitude, longitude });
+                                airports.set(icao, {
+                                    latitude,
+                                    longitude,
+                                    name: String((nameIndex >= 0 && fields[nameIndex]) || "").trim(),
+                                    municipality: String((municipalityIndex >= 0 && fields[municipalityIndex]) || "").trim(),
+                                    country: String((countryIndex >= 0 && fields[countryIndex]) || "").trim(),
+                                    type: String((typeIndex >= 0 && fields[typeIndex]) || "Airport").trim()
+                                });
                             }
                         });
                         return airports;
@@ -499,13 +506,21 @@ function registerPlatformRoutes(app, dependencies) {
                         const latitudeIndex = headers.indexOf("latitude_deg");
                         const longitudeIndex = headers.indexOf("longitude_deg");
                         const icaoIndex = headers.indexOf("icao_code");
+                        const gpsCodeIndex = headers.indexOf("gps_code");
+                        const nameIndex = headers.indexOf("name");
+                        const municipalityIndex = headers.indexOf("municipality");
+                        const countryIndex = headers.indexOf("iso_country");
+                        const typeIndex = headers.indexOf("type");
                         const airports = new Map();
                         if (identIndex < 0 || latitudeIndex < 0 || longitudeIndex < 0) return airports;
                         lines.forEach(line => {
                             if (!line.trim()) return;
                             const fields = parseAirportCsvRow(line);
-                            const icao = String((icaoIndex >= 0 && fields[icaoIndex]) || fields[identIndex] || "")
-                                .trim().toUpperCase();
+                            const icao = String(
+                                (icaoIndex >= 0 && fields[icaoIndex]) ||
+                                (gpsCodeIndex >= 0 && fields[gpsCodeIndex]) ||
+                                fields[identIndex] || ""
+                            ).trim().toUpperCase();
                             const latitudeText = String(fields[latitudeIndex] || "").trim();
                             const longitudeText = String(fields[longitudeIndex] || "").trim();
                             if (!/^[A-Z0-9]{4}$/.test(icao) || !latitudeText || !longitudeText) return;
