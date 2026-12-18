@@ -214,7 +214,8 @@ test("Route Centre treats recent aircraft as a preference and always falls back 
     const ui = read("route-centre-ui.js");
 
     assert.match(html, /Every aircraft\.<br><span>Every next route\.<\/span>/);
-    assert.match(html, /No 72-hour cutoff and no historical-only fallback/i);
+    assert.match(html, /Older last-known stations remain visible in the register, but they are not proof that an aircraft is still parked there/i);
+    assert.match(html, /Only a fresh Operations verification is labelled as confirmed availability/i);
     assert.match(routeCentre, /buildAircraftBasedRouteCandidates\(routeResult\.rows,aircraft/);
     assert.match(routeCentre, /Route Centre will not invent a route or start it at an airport without a matching aircraft/);
     assert.match(ui, /data\.message \|\| "The route has been matched to a recorded aircraft station\."/);
@@ -424,4 +425,26 @@ test("all visible homepage images are self-hosted and have local source files", 
     assert.ok(vendorWorkflow.includes("branches: [main]"), "Image vendoring must also support a direct main-branch trigger");
     assert.ok(vendorWorkflow.includes("github.event_name == 'push'"), "A main push must be able to start the first local image upload");
     assert.ok(vendorWorkflow.includes("actions/deploy-pages@v5"));
+});
+
+
+test("redesign uses live homepage metrics and a real-history Flight Planner instead of fake bookings", () => {
+    const home = read("index.html");
+    const booking = read("booking.html");
+    const planner = read("booking-planner.js");
+    const shell = read("site-shell.js");
+    const design = read("site-redesign.css");
+
+    for (const metric of ["aircraft", "routes", "flights", "sync"]) {
+        assert.ok(home.includes('data-home-stat="' + metric + '"' ), "Homepage is missing dynamic " + metric + " metric");
+    }
+    assert.doesNotMatch(home, /data-target="100"/);
+    assert.ok(booking.includes("booking-planner.js"));
+    assert.ok(planner.includes("/platform/route-network"));
+    assert.ok(planner.includes("/platform/routes?days=30"));
+    assert.doesNotMatch(booking, /cardNumber|cardName|CVV|Google Wallet|flightDatabase|generateBookingReference/);
+    assert.doesNotMatch(planner, /price|payment|bookings|localStorage/i);
+    assert.ok(shell.includes('const primaryBrandLogo = "brand-mark.svg"'));
+    assert.ok(shell.includes("groupSecondaryNavigation"));
+    assert.ok(design.includes(".nav-more-panel"));
 });
