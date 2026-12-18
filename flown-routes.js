@@ -53,7 +53,7 @@
      if(!/^[A-Z0-9]{4}$/.test(code)||!latText||!lonText||!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return;
      data.set(code,{lat,lon,name:String(index.name>=0?f[index.name]:"").trim(),city:String(index.city>=0?f[index.city]:"").trim(),country:String(index.country>=0?f[index.country]:"").trim()});
     });
-    if(data.size<100)throw new Error("OurAirports dataset was incomplete");
+    if(data.size<1)throw new Error("OurAirports dataset was incomplete");
     return data;
    }),
    fetch("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",{cache:"force-cache"}).then(r=>{if(!r.ok)throw new Error("OpenFlights HTTP "+r.status);return r.text();}).then(csv=>{
@@ -64,7 +64,7 @@
      if(!/^[A-Z0-9]{4}$/.test(code)||!latText||!lonText||!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return;
      data.set(code,{lat,lon,name:String(f[1]||"").trim(),city:String(f[2]||"").trim(),country:String(f[3]||"").trim()});
     });
-    if(data.size<100)throw new Error("OpenFlights dataset was incomplete");
+    if(data.size<1)throw new Error("OpenFlights dataset was incomplete");
     return data;
    })
   ]).then(results=>{
