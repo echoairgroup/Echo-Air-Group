@@ -87,18 +87,25 @@ async function drawMap(){
   return;
  }
  try{
-  const routeFlights=[];
-  routeStats.forEach(route=>{
-   const count=Math.max(1,Math.min(2000,Number(route.flights)||1));
-   for(let i=0;i<count;i++)routeFlights.push({departure:route.departure,arrival:route.arrival});
-  });
-  const result=await renderer.render(mapNode,routeFlights);
+  // Pass one record per unique route. Frequency is carried as metadata instead
+  // of expanding each route into thousands of duplicate route objects.
+  const routeRecords=routeStats.map(route=>({
+   departure:route.departure,
+   arrival:route.arrival,
+   flights:Number(route.flights)||1
+  }));
+  const result=await renderer.render(mapNode,routeRecords);
   coordinateCache=await renderer.loadAirports(codes);
-  status.textContent=(result.mappedAirports||0)+" of "+codes.length+" airports mapped · "+
-   (result.mappedRoutes||0)+" of "+routeStats.length+" route pairs · "+
-   fmt(routeFlights.length)+" completed flights";
+  const mappedRoutes=Number(result.mappedRoutes||0),totalRoutes=Number(result.totalRoutes||routeStats.length);
+  const mappedAirports=Number(result.mappedAirports||0);
+  status.textContent=mappedRoutes+" of "+totalRoutes+" flown routes mapped · "+
+   mappedAirports+" of "+codes.length+" airports located";
+  if(result.unmappedRoutes){
+   status.textContent+=" · "+result.unmappedRoutes+" route(s) have at least one airport without coordinates";
+  }
   if(result.missingAirports&&result.missingAirports.length){
-   status.textContent+=" · Coordinates unavailable: "+result.missingAirports.join(", ");
+   status.textContent+=" · Missing airport codes: "+result.missingAirports.slice(0,20).join(", ");
+   if(result.missingAirports.length>20)status.textContent+=" and "+(result.missingAirports.length-20)+" more";
   }
   renderAnalytics();
   renderAirportDirectory(coordinateCache);

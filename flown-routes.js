@@ -40,9 +40,43 @@
  function csvLine(line){const a=[];let v="",q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&q&&line[i+1]==='"'){v+='"';i++;}else if(c==='"')q=!q;else if(c===","&&!q){a.push(v);v="";}else v+=c;}a.push(v);return a;}
  function loadAirports(){
   if(airportPromise)return airportPromise;
-  airportPromise=fetch("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",{cache:"force-cache"}).then(r=>{if(!r.ok)throw new Error("Airport reference data is unavailable.");return r.text();}).then(csv=>{
-   const data=new Map();csv.split(/\r?\n/).forEach(line=>{if(!line.trim())return;const f=csvLine(line),icao=String(f[5]||"").trim().toUpperCase(),lat=Number(f[6]),lon=Number(f[7]);if(icao&&icao!=="\\N"&&Number.isFinite(lat)&&Number.isFinite(lon))data.set(icao,{lat,lon,name:String(f[1]||"").trim(),city:String(f[2]||"").trim(),country:String(f[3]||"").trim()});});airportData=data;return data;
-  });return airportPromise;
+  airportPromise=Promise.allSettled([
+   fetch("https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",{cache:"force-cache"}).then(r=>{if(!r.ok)throw new Error("OurAirports HTTP "+r.status);return r.text();}).then(csv=>{
+    const lines=csv.split(/\r?\n/);if(!lines.length)return new Map();
+    const headers=csvLine(lines.shift().replace(/^\uFEFF/,""));
+    const index={ident:headers.indexOf("ident"),icao:headers.indexOf("icao_code"),gps:headers.indexOf("gps_code"),lat:headers.indexOf("latitude_deg"),lon:headers.indexOf("longitude_deg"),name:headers.indexOf("name"),city:headers.indexOf("municipality"),country:headers.indexOf("iso_country")};
+    const data=new Map();
+    lines.forEach(line=>{
+     if(!line.trim())return;
+     const f=csvLine(line),code=String((index.icao>=0&&f[index.icao])||(index.gps>=0&&f[index.gps])||(index.ident>=0&&f[index.ident])||"").trim().toUpperCase();
+     const latText=String(index.lat>=0?f[index.lat]:"").trim(),lonText=String(index.lon>=0?f[index.lon]:"").trim(),lat=Number(latText),lon=Number(lonText);
+     if(!/^[A-Z0-9]{4}$/.test(code)||!latText||!lonText||!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return;
+     data.set(code,{lat,lon,name:String(index.name>=0?f[index.name]:"").trim(),city:String(index.city>=0?f[index.city]:"").trim(),country:String(index.country>=0?f[index.country]:"").trim()});
+    });
+    if(data.size<1)throw new Error("OurAirports dataset was incomplete");
+    return data;
+   }),
+   fetch("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",{cache:"force-cache"}).then(r=>{if(!r.ok)throw new Error("OpenFlights HTTP "+r.status);return r.text();}).then(csv=>{
+    const data=new Map();
+    csv.split(/\r?\n/).forEach(line=>{
+     if(!line.trim())return;
+     const f=csvLine(line),code=String(f[5]||"").trim().toUpperCase(),latText=String(f[6]||"").trim(),lonText=String(f[7]||"").trim(),lat=Number(latText),lon=Number(lonText);
+     if(!/^[A-Z0-9]{4}$/.test(code)||!latText||!lonText||!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return;
+     data.set(code,{lat,lon,name:String(f[1]||"").trim(),city:String(f[2]||"").trim(),country:String(f[3]||"").trim()});
+    });
+    if(data.size<1)throw new Error("OpenFlights dataset was incomplete");
+    return data;
+   })
+  ]).then(results=>{
+   const available=results.filter(item=>item.status==="fulfilled").map(item=>item.value);
+   if(!available.length)throw new Error("Neither OurAirports nor OpenFlights could be loaded.");
+   const data=new Map();
+   // Prefer OurAirports metadata and use OpenFlights as an additional fallback.
+   available.forEach(source=>source.forEach((airport,code)=>{if(!data.has(code))data.set(code,airport);}));
+   airportData=data;
+   return data;
+  }).catch(error=>{airportPromise=null;throw error;});
+  return airportPromise;
  }
  function leaflet(){
   if(window.L)return Promise.resolve();
@@ -56,28 +90,37 @@
   const target=mapTarget||$("#eagFlownRoutesMap");
   if(!target)throw new Error("Map target is missing.");
   if(map){map.remove();map=null;}airportMarkers=new Map();target.replaceChildren();
-  if(!flights.length){target.appendChild(node("div","route-map-loading","No completed flights with valid departure and arrival airports were found."));return {mappedAirports:0,mappedRoutes:0,missingAirports:[]};}
+  if(!flights.length){target.appendChild(node("div","route-map-loading","No completed flights with valid departure and arrival airports were found."));return {mappedAirports:0,mappedRoutes:0,totalRoutes:0,unmappedRoutes:0,missingAirports:[]};}
   await leaflet();const airports=await loadAirports();
   map=window.L.map(target,{scrollWheelZoom:false,worldCopyJump:true});
   window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:12,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   const bounds=[],markers=new Set(),pairs=new Map(),requested=new Set();
   flights.forEach(f=>{
-   const dep=String(f.departure||"").toUpperCase(),arr=String(f.arrival||"").toUpperCase(),from=airports.get(dep),to=airports.get(arr);
+   const dep=String(f.departure||"").trim().toUpperCase(),arr=String(f.arrival||"").trim().toUpperCase();
    if(/^[A-Z0-9]{4}$/.test(dep))requested.add(dep);if(/^[A-Z0-9]{4}$/.test(arr))requested.add(arr);
-   if(!from||!to)return;
-   const key=dep+"|"+arr;pairs.set(key,(pairs.get(key)||0)+1);bounds.push([from.lat,from.lon],[to.lat,to.lon]);
-   [[dep,from],[arr,to]].forEach(([code,p])=>{
-    if(markers.has(code))return;markers.add(code);
+   if(!/^[A-Z0-9]{4}$/.test(dep)||!/^[A-Z0-9]{4}$/.test(arr)||dep===arr)return;
+   const key=dep+"|"+arr,weight=Math.max(1,Number(f.flights||f.count)||1);
+   pairs.set(key,(pairs.get(key)||0)+weight);
+   [[dep,airports.get(dep)],[arr,airports.get(arr)]].forEach(([code,p])=>{
+    if(!p||markers.has(code))return;
+    markers.add(code);const position=[p.lat,p.lon];bounds.push(position);
     const location=[p.city,p.country].filter(Boolean).join(", ");
     const popup="<strong>"+esc(code)+" · "+esc(p.name||"Airport name unavailable")+"</strong>"+(location?"<br>"+esc(location):"");
-    const marker=window.L.circleMarker([p.lat,p.lon],{radius:5,color:"#fff",weight:1.5,fillColor:"#8fca22",fillOpacity:.96}).addTo(map).bindPopup(popup).bindTooltip(code+" · "+(p.name||"Airport"));
+    const marker=window.L.circleMarker(position,{radius:5,color:"#fff",weight:1.5,fillColor:"#8fca22",fillOpacity:.96}).addTo(map).bindPopup(popup).bindTooltip(code+" · "+(p.name||"Airport"));
     airportMarkers.set(code,marker);
    });
   });
-  pairs.forEach((count,key)=>{const [dep,arr]=key.split("|"),from=airports.get(dep),to=airports.get(arr);if(!from||!to)return;window.L.polyline([[from.lat,from.lon],[to.lat,to.lon]],{color:"#8fca22",weight:Math.min(5,2+Math.log2(count)),opacity:.78}).addTo(map).bindPopup("<strong>"+esc(dep)+" → "+esc(arr)+"</strong><br>"+count+" completed flight(s)");});
+  let mappedRoutes=0;
+  pairs.forEach((count,key)=>{
+   const [dep,arr]=key.split("|"),from=airports.get(dep),to=airports.get(arr);
+   if(!from||!to)return;
+   mappedRoutes++;
+   window.L.polyline([[from.lat,from.lon],[to.lat,to.lon]],{color:"#8fca22",weight:Math.min(5,2+Math.log2(count)),opacity:.78}).addTo(map).bindPopup("<strong>"+esc(dep)+" → "+esc(arr)+"</strong><br>"+count+" completed flight(s)");
+  });
   if(bounds.length)map.fitBounds(bounds,{padding:[34,34],maxZoom:5});else map.setView([30,5],2);
   setTimeout(()=>map&&map.invalidateSize(),120);
-  return {mappedAirports:markers.size,mappedRoutes:pairs.size,missingAirports:Array.from(requested).filter(code=>!airports.has(code)),airportCount:requested.size};
+  const missingAirports=Array.from(requested).filter(code=>!airports.has(code));
+  return {mappedAirports:markers.size,mappedRoutes,totalRoutes:pairs.size,unmappedRoutes:pairs.size-mappedRoutes,missingAirports,airportCount:requested.size};
  }
  function renderFlights(flights){
   const target=$("#eagRouteFlights");target.replaceChildren();

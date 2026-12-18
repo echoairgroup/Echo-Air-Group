@@ -227,7 +227,7 @@ function registerPilotExperienceRoutes(app, { query, authenticate }) {
                 "COALESCE(SUM(GREATEST(distance,0)),0)::DOUBLE PRECISION AS distance_nm " +
                 "FROM flights WHERE " + validFlightWhere +
                 " GROUP BY UPPER(BTRIM(dep_icao)), UPPER(BTRIM(arr_icao)) " +
-                "ORDER BY flights DESC, departure ASC, arrival ASC LIMIT 350",
+                "ORDER BY flights DESC, departure ASC, arrival ASC",
                 [user.id]
             ),
             query(
