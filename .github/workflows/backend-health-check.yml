@@ -2,8 +2,8 @@ name: Backend health check
 
 on:
   schedule:
-    # Avoid the top of the hour, when GitHub scheduled runs are busier.
-    - cron: "4,14,24,34,44,54 * * * *"
+    # Rare process-only check. Do not query Postgres just to keep the service warm.
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,15 +15,15 @@ concurrency:
 
 jobs:
   health-check:
-    name: Check Render API and keep it responsive
+    name: Check Render API process liveness
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Request backend health endpoint
+      - name: Request backend liveness endpoint
         shell: bash
         run: |
           set -euo pipefail
-          url="https://echo-air-group-api.onrender.com/api/health"
+          url="https://echo-air-group-api.onrender.com/api/liveness"
 
           for attempt in 1 2 3; do
             echo "Health-check attempt ${attempt} at $(date -u +%FT%TZ)"

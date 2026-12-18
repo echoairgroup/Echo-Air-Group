@@ -123,3 +123,11 @@ Only submissions made after the Forminit and inbox integration is deployed are c
 Supported categories: `news`, `aircraft`, `route`, `team`, `announcement`, `gallery`, `other`.
 
 Supported display targets include `all`, `index.html`, `about.html`, `fleet.html`, `routes.html`, `team.html`, `join.html`, `manual.html`, `contact.html`, `booking.html`, `ranking.html`, `pilot.html`, `manager.html`, `server.html`, `legal.html`, `privacy.html`, `operations-center.html` and `community.html`.
+
+
+## Production database compute budget
+
+- The production Echo Air Group API uses GitHub Actions as the single scheduled NewSky sync source (every 15 minutes). Set `ENABLE_IN_PROCESS_NEWSKY_SCHEDULER=false` on the production Render service so its fallback timer does not make extra database requests.
+- The scheduled backend liveness workflow runs every six hours and calls `/api/liveness`, which does not connect to Postgres. Use `/api/health` only when a real database readiness check is needed.
+- Public homepage/status/route widgets refresh their database-backed data every 15 minutes, not every minute, and only while visible.
+- Production Neon compute is capped at 0.5 CU maximum and retains scale-to-zero after the Free plan's five-minute idle window.
