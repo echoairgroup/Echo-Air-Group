@@ -3,7 +3,7 @@
  const API=(window.ECHO_API_URL||"https://echo-air-group-api.onrender.com/api").replace(/\/$/,"");
  const root=document.getElementById("eagRoutesPage");
  const $=s=>root ? root.querySelector(s) : document.querySelector(s);
- let routes=[],map=null,airportPromise=null,loading=false,routeLimit=18;
+ let routes=[],map=null,airportPromise=null,airportData=null,airportMarkers=new Map(),loading=false,routeLimit=18;
  const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const fmtDate=v=>{if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});};
  const fmtTime=v=>{if(!v)return "not available";const d=new Date(v);return Number.isNaN(d.getTime())?"not available":d.toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});};
@@ -41,7 +41,7 @@
  function loadAirports(){
   if(airportPromise)return airportPromise;
   airportPromise=fetch("https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",{cache:"force-cache"}).then(r=>{if(!r.ok)throw new Error("Airport reference data is unavailable.");return r.text();}).then(csv=>{
-   const data=new Map();csv.split(/\r?\n/).forEach(line=>{if(!line.trim())return;const f=csvLine(line),icao=String(f[5]||"").trim().toUpperCase(),lat=Number(f[6]),lon=Number(f[7]);if(icao&&icao!=="\\N"&&Number.isFinite(lat)&&Number.isFinite(lon))data.set(icao,{lat,lon});});return data;
+   const data=new Map();csv.split(/\r?\n/).forEach(line=>{if(!line.trim())return;const f=csvLine(line),icao=String(f[5]||"").trim().toUpperCase(),lat=Number(f[6]),lon=Number(f[7]);if(icao&&icao!=="\\N"&&Number.isFinite(lat)&&Number.isFinite(lon))data.set(icao,{lat,lon,name:String(f[1]||"").trim(),city:String(f[2]||"").trim(),country:String(f[3]||"").trim()});});airportData=data;return data;
   });return airportPromise;
  }
  function leaflet(){
@@ -55,20 +55,29 @@
  async function renderMap(flights,mapTarget){
   const target=mapTarget||$("#eagFlownRoutesMap");
   if(!target)throw new Error("Map target is missing.");
-  if(map){map.remove();map=null;}target.replaceChildren();
-  if(!flights.length){target.appendChild(node("div","route-map-loading","No completed flights with both airport codes were recorded during the last 30 days."));return;}
+  if(map){map.remove();map=null;}airportMarkers=new Map();target.replaceChildren();
+  if(!flights.length){target.appendChild(node("div","route-map-loading","No completed flights with valid departure and arrival airports were found."));return {mappedAirports:0,mappedRoutes:0,missingAirports:[]};}
   await leaflet();const airports=await loadAirports();
   map=window.L.map(target,{scrollWheelZoom:false,worldCopyJump:true});
   window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:12,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-  const bounds=[],markers=new Set(),pairs=new Map();
+  const bounds=[],markers=new Set(),pairs=new Map(),requested=new Set();
   flights.forEach(f=>{
-   const dep=String(f.departure||"").toUpperCase(),arr=String(f.arrival||"").toUpperCase(),from=airports.get(dep),to=airports.get(arr);if(!from||!to)return;
+   const dep=String(f.departure||"").toUpperCase(),arr=String(f.arrival||"").toUpperCase(),from=airports.get(dep),to=airports.get(arr);
+   if(/^[A-Z0-9]{4}$/.test(dep))requested.add(dep);if(/^[A-Z0-9]{4}$/.test(arr))requested.add(arr);
+   if(!from||!to)return;
    const key=dep+"|"+arr;pairs.set(key,(pairs.get(key)||0)+1);bounds.push([from.lat,from.lon],[to.lat,to.lon]);
-   [[dep,from],[arr,to]].forEach(([code,p])=>{if(markers.has(code))return;markers.add(code);window.L.circleMarker([p.lat,p.lon],{radius:5,color:"#fff",weight:1.5,fillColor:"#8fca22",fillOpacity:.96}).addTo(map).bindPopup("<strong>"+esc(code)+"</strong>");});
+   [[dep,from],[arr,to]].forEach(([code,p])=>{
+    if(markers.has(code))return;markers.add(code);
+    const location=[p.city,p.country].filter(Boolean).join(", ");
+    const popup="<strong>"+esc(code)+" · "+esc(p.name||"Airport name unavailable")+"</strong>"+(location?"<br>"+esc(location):"");
+    const marker=window.L.circleMarker([p.lat,p.lon],{radius:5,color:"#fff",weight:1.5,fillColor:"#8fca22",fillOpacity:.96}).addTo(map).bindPopup(popup).bindTooltip(code+" · "+(p.name||"Airport"));
+    airportMarkers.set(code,marker);
+   });
   });
   pairs.forEach((count,key)=>{const [dep,arr]=key.split("|"),from=airports.get(dep),to=airports.get(arr);if(!from||!to)return;window.L.polyline([[from.lat,from.lon],[to.lat,to.lon]],{color:"#8fca22",weight:Math.min(5,2+Math.log2(count)),opacity:.78}).addTo(map).bindPopup("<strong>"+esc(dep)+" → "+esc(arr)+"</strong><br>"+count+" completed flight(s)");});
   if(bounds.length)map.fitBounds(bounds,{padding:[34,34],maxZoom:5});else map.setView([30,5],2);
   setTimeout(()=>map&&map.invalidateSize(),120);
+  return {mappedAirports:markers.size,mappedRoutes:pairs.size,missingAirports:Array.from(requested).filter(code=>!airports.has(code)),airportCount:requested.size};
  }
  function renderFlights(flights){
   const target=$("#eagRouteFlights");target.replaceChildren();
@@ -96,7 +105,11 @@
    $("#eagFlownRoutesMap").replaceChildren(node("div","route-map-loading","Route map is unavailable while the NewSky data service is offline."));
   }finally{loading=false;}
  }
- window.EAGFlownRouteMap=Object.freeze({render:(target,flights)=>renderMap(Array.isArray(flights)?flights:[],target)});
+ window.EAGFlownRouteMap=Object.freeze({
+  render:(target,flights)=>renderMap(Array.isArray(flights)?flights:[],target),
+  loadAirports:codes=>loadAirports().then(data=>{const output={};(Array.isArray(codes)?codes:[]).forEach(code=>{const point=data.get(String(code||"").toUpperCase());if(point)output[String(code).toUpperCase()]={latitude:point.lat,longitude:point.lon,name:point.name,municipality:point.city,country:point.country};});return output;}),
+  focus:code=>{const key=String(code||"").toUpperCase(),marker=airportMarkers.get(key);if(!map||!marker)return false;map.setView(marker.getLatLng(),Math.max(6,map.getZoom()));marker.openPopup();return true;}
+});
  if(!root)return;
  const cssLink=document.createElement("link");cssLink.rel="stylesheet";cssLink.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(cssLink);
  $("#eagRouteSearch").addEventListener("input",()=>{routeLimit=18;renderNetwork();});

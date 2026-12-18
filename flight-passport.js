@@ -4,7 +4,7 @@ const API=(window.ECHO_API_URL||"https://echo-air-group-api.onrender.com/api").r
 const $=id=>document.getElementById(id),el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
 const fmt=n=>Number(n||0).toLocaleString("en-GB"),one=n=>Number(n||0).toLocaleString("en-GB",{maximumFractionDigits:1}),date=v=>{if(!v)return"Not recorded";const d=new Date(v);return Number.isNaN(d.getTime())?"Not recorded":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});};
 const dur=v=>{const n=Math.max(0,Math.round(Number(v)||0)),h=Math.floor(n/60),m=n%60;return h?h+"h "+m+"m":m+" min";};
-let flights=[],offset=0,hasMore=false,loading=false,pilot={},stats={},airportStats=[],routeStats=[],aircraftStats=[],monthStats=[],map=null,lines=null,markers=null,coordinateCache={};
+let flights=[],offset=0,hasMore=false,loading=false,pilot={},stats={},airportStats=[],routeStats=[],aircraftStats=[],monthStats=[],coordinateCache={};
 async function api(path,auth){const headers={Accept:"application/json"};if(auth)headers.Authorization="Bearer "+token;const r=await fetch(API+path,{headers,cache:"no-store"}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed ("+r.status+").");return d;}
 function showState(title,body){const box=el("section","px-state");box.append(el("h3","",title),el("p","",body));const a=el("a","px-button primary","Open Pilot Dashboard");a.href="ranking.html";box.append(a);$("passportRoot").replaceChildren(box);}
 function statCard(label,value,detail){const card=el("div","px-passport-stat");card.append(el("span","",label),el("strong","",value));if(detail)card.append(el("small","px-stat-detail",detail));return card;}
@@ -72,52 +72,41 @@ function renderList(){
  $("passportMessage").textContent=flights.length?"Showing the latest "+fmt(flights.length)+" of "+fmt(stats.flights||flights.length)+" imported flights.":"";
  $("passportLoadMore").hidden=!hasMore;
 }
-async function coordinates(codes){
- const output={};
- for(let i=0;i<codes.length;i+=100){
-  const part=codes.slice(i,i+100),d=await api("/platform/airport-coordinates?codes="+encodeURIComponent(part.join(",")),false);
-  Object.assign(output,d.airports||{});
- }
- return output;
-}
-function popupContent(code,airport,usage){
- const box=document.createElement("div"),title=document.createElement("strong"),name=document.createElement("div"),location=document.createElement("div"),counts=document.createElement("div");
- title.textContent=code;name.textContent=airport.name||"Airport name unavailable";location.textContent=[airport.municipality,airport.country].filter(Boolean).join(", ");
- counts.textContent=fmt(usage?.movements||0)+" movements · "+fmt(usage?.departures||0)+" departures · "+fmt(usage?.arrivals||0)+" arrivals";
- box.append(title,name,location,counts);return box;
-}
 async function drawMap(){
- if(!window.L){$("passportMapStatus").textContent="The map library could not be loaded. The airport and flight lists remain available.";return;}
- const mapNode=$("flightPassportMap");
- if(!map){map=window.L.map(mapNode,{scrollWheelZoom:false,preferCanvas:true}).setView([25,5],2);window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{minZoom:2,maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'}).addTo(map);window.L.control.scale({position:"bottomleft"}).addTo(map);lines=window.L.layerGroup().addTo(map);markers=window.L.layerGroup().addTo(map);}else{lines.clearLayers();markers.clearLayers();}
+ const mapNode=$("flightPassportMap"),status=$("passportMapStatus"),renderer=window.EAGFlownRouteMap;
+ if(!mapNode)return;
+ if(!renderer||typeof renderer.render!=="function"){
+  status.textContent="The shared Routes map could not be loaded. Reload the page to try again.";
+  mapNode.replaceChildren(el("div","route-map-loading","The map renderer is unavailable."));
+  return;
+ }
  const codes=airportStats.map(a=>a.code).filter(c=>/^[A-Z0-9]{4}$/.test(c));
- if(!codes.length){$("passportMapStatus").textContent="No airport codes were found in this pilot's completed flight history.";return;}
+ if(!routeStats.length||!codes.length){
+  status.textContent="No airport routes are available in this pilot's completed flight history.";
+  mapNode.replaceChildren(el("div","route-map-loading","No completed routes with valid airport codes were found."));
+  return;
+ }
  try{
-  coordinateCache=await coordinates(codes);
-  const points={},bounds=[];
-  codes.forEach(c=>{const a=coordinateCache[c];if(a&&Number.isFinite(Number(a.latitude))&&Number.isFinite(Number(a.longitude))){points[c]=[Number(a.latitude),Number(a.longitude)];bounds.push(points[c]);}});
-  let mappedRoutes=0;
+  const routeFlights=[];
   routeStats.forEach(route=>{
-   if(!points[route.departure]||!points[route.arrival])return;
-   const line=window.L.polyline([points[route.departure],points[route.arrival]],{color:"#6b9b24",weight:Math.min(5,1.3+Math.log2(Math.max(1,route.flights))),opacity:.5}).addTo(lines);
-   const detail=document.createElement("span");detail.textContent=route.departure+" → "+route.arrival+" · "+fmt(route.flights)+" flights";
-   line.bindTooltip(detail);mappedRoutes++;
+   const count=Math.max(1,Math.min(2000,Number(route.flights)||1));
+   for(let i=0;i<count;i++)routeFlights.push({departure:route.departure,arrival:route.arrival});
   });
-  const usageByCode=new Map(airportStats.map(a=>[a.code,a]));
-  codes.forEach(c=>{
-   if(!points[c])return;
-   const airport=coordinateCache[c],usage=usageByCode.get(c),marker=window.L.circleMarker(points[c],{radius:6,color:"#fff",weight:1.5,fillColor:"#78a923",fillOpacity:1}).addTo(markers);
-   marker.bindTooltip(c+" · "+(airport.name||"Airport"),{direction:"top",sticky:true});
-   marker.bindPopup(popupContent(c,airport,usage));
-  });
-  if(bounds.length>1)map.fitBounds(window.L.latLngBounds(bounds),{padding:[30,30],maxZoom:5});else if(bounds.length===1)map.setView(bounds[0],6);
-  window.requestAnimationFrame(()=>map&&map.invalidateSize());
-  const missing=codes.length-bounds.length;
-  $("passportMapStatus").textContent=bounds.length+" of "+codes.length+" airports mapped · "+mappedRoutes+" of "+routeStats.length+" route pairs · "+(missing?missing+" coordinates missing":"all coordinates found");
+  const result=await renderer.render(mapNode,routeFlights);
+  coordinateCache=await renderer.loadAirports(codes);
+  status.textContent=(result.mappedAirports||0)+" of "+codes.length+" airports mapped · "+
+   (result.mappedRoutes||0)+" of "+routeStats.length+" route pairs · "+
+   fmt(routeFlights.length)+" completed flights";
+  if(result.missingAirports&&result.missingAirports.length){
+   status.textContent+=" · Coordinates unavailable: "+result.missingAirports.join(", ");
+  }
   renderAnalytics();
-  renderAirports();
-  renderAirportDirectory(points);
- }catch(e){$("passportMapStatus").textContent="Airport details could not be loaded: "+(e.message||"map error");renderAirportDirectory({});}
+  renderAirportDirectory(coordinateCache);
+ }catch(e){
+  status.textContent="The Routes map could not be displayed: "+(e.message||"map error");
+  mapNode.replaceChildren(el("div","route-map-loading","Flight records loaded, but the shared Routes map could not be loaded: "+(e.message||"map error")));
+  renderAirportDirectory({});
+ }
 }
 function renderAirportDirectory(points){
  const container=$("passportAirportDirectory");if(!container)return;container.replaceChildren();
@@ -127,7 +116,7 @@ function renderAirportDirectory(points){
   const airport=coordinateCache[item.code]||{},row=el("button","px-airport-row"),main=el("span","px-airport-main"),details=el("span","px-airport-details");
   main.append(el("strong","",item.code),el("span","",airport.name||"Airport name unavailable"));
   details.append(el("span","",[airport.municipality,airport.country].filter(Boolean).join(", ")||"Location not available"),el("span","",fmt(item.departures)+" departures · "+fmt(item.arrivals)+" arrivals"));
-  row.type="button";row.append(main,details);row.addEventListener("click",()=>{if(map&&points[item.code])map.setView(points[item.code],Math.max(6,map.getZoom()));});
+  row.type="button";row.append(main,details);row.disabled=!points[item.code];row.addEventListener("click",()=>{if(window.EAGFlownRouteMap)window.EAGFlownRouteMap.focus(item.code);});
   container.append(row);
  });
 }

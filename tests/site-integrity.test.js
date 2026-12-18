@@ -513,6 +513,7 @@ test("My Echo is private, personalised and connected to the production pilot API
 test("Flight Passport privacy and aircraft detail records use imported NewSky data", () => {
     const passportPage = read("flight-passport.html");
     const passportScript = read("flight-passport.js");
+    const sharedRouteMap = read("flown-routes.js");
     const aircraftPage = read("aircraft.html");
     const aircraftScript = read("aircraft.js");
     const fleetScript = read("fleet-center.js");
@@ -524,7 +525,11 @@ test("Flight Passport privacy and aircraft detail records use imported NewSky da
     assert.match(passportPage, /name="robots" content="noindex,nofollow"/);
     assert.ok(passportScript.includes("/pilot/passport"));
     assert.ok(passportScript.includes("/pilot/passport/visibility"));
-    assert.ok(passportScript.includes("/platform/airport-coordinates"));
+    assert.match(passportPage, /flown-routes\.js/);
+    assert.ok(passportScript.includes("window.EAGFlownRouteMap"));
+    assert.ok(passportScript.includes("renderer.render"));
+    assert.ok(sharedRouteMap.includes("loadAirports:codes"));
+    assert.ok(sharedRouteMap.includes("bindTooltip(code+"));
     assert.ok(passportScript.includes("passportAirportDirectory"));
     assert.ok(passportScript.includes("passportDetailMetrics"));
     assert.ok(passportScript.includes("renderAnalytics"));
