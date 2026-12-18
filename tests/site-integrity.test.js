@@ -248,14 +248,24 @@ test("team page lists the current published Echo Air Group team", () => {
     }
 });
 
-test("Flight Planner contains no fabricated booking or payment confirmation", () => {
+test("the original Booking experience remains unchanged by the website redesign", () => {
     const html = read("booking.html");
-    const planner = read("booking-planner.js");
-    for (const sample of ["EAG123ABC", "ECV000", "11 Aug 2026", "12A", "30 minutes before departure", "cardNumber", "cardName", "Google Wallet"]) {
-        assert.equal(html.includes(sample), false, "Fake booking or payment value remains: " + sample);
+    for (const sample of ["EAG123ABC", "ECV000", "11 Aug 2026", "12A", "30 minutes before departure"]) {
+        assert.equal(html.includes(sample), false, "Sample boarding-pass value remains: " + sample);
     }
-    assert.doesNotMatch(html, /id="passBooking"|id="cardNumber"|id="cvv"/);
-    assert.ok(planner.includes("/platform/route-network"));
+    assert.match(html, /<title>Book a Flight — Echo Air Group<\/title>/);
+    assert.match(html, /id="passBooking">—<\/strong>/);
+    assert.match(html, /id="cardNumber"/);
+    assert.doesNotMatch(html, /Flight Planner|booking-planner\.js/);
+});
+
+test("redesign preserves the original header and excludes Booking from redesign styles", () => {
+    const shell = read("site-shell.js");
+    const styles = read("site-redesign.css");
+    assert.match(shell, /primaryBrandLogo = "https:\/\/lh3\.googleusercontent\.com\/d\/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ/);
+    assert.match(shell, /pageName !== "booking\.html"/);
+    assert.doesNotMatch(shell, /nav-more|Flight Planner|groupSecondaryNavigation/);
+    assert.doesNotMatch(styles.replaceAll(".container:not(#siteHeader .container)", ""), /#siteHeader|\.nav-more/);
 });
 
 test("robots.txt points crawlers to the public sitemap and excludes admin pages", () => {
