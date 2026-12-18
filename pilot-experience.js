@@ -23,8 +23,9 @@ function normalizeRegistration(value) {
 }
 
 function normalizeIcao(value) {
-    const code = clean(value, 4).toUpperCase();
-    return /^[A-Z0-9]{4}$/.test(code) ? code : null;
+    const raw = String(value == null ? "" : value).trim().toUpperCase();
+    if (raw.length !== 4) return null;
+    return /^[A-Z0-9]{4}$/.test(raw) ? raw : null;
 }
 
 function normalizeSavedRoute(value) {

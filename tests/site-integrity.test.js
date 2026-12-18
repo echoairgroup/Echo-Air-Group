@@ -201,7 +201,7 @@ test("Route Centre uses existing NewSky history without waiting on a fresh sync"
     const script = read("route-centre-ui.js");
     const routeCentre = read("route-centre.js");
 
-    assert.match(html, /route-centre-ui\.js\?v=20261217-aircraft-first-rebuild/);
+    assert.match(html, /route-centre-ui\.js\?v=20261218-my-echo/);
     assert.match(script, /route-centre\.saved\.v1/);
     assert.doesNotMatch(script, /automaticSyncRetryTimer|needsAutomaticSync|Updating NewSky aircraft data/);
     assert.doesNotMatch(routeCentre, /MAX_AUTOMATIC_SYNC_AGE_MS|needsAutomaticSync/);
@@ -331,7 +331,7 @@ test("Route Centre uses only completed aircraft arrivals and reports NewSky sync
     assert.match(ui, /    loadFleetMap\(\);\s*if \(showMessage\)/);
     assert.ok(ui.includes("let fleetMapRequestToken = 0"));
     assert.ok(ui.includes("if (token !== fleetMapRequestToken) return;"));
-    assert.match(html, /route-centre-ui\.js\?v=20261217-aircraft-first-rebuild3/);
+    assert.match(html, /route-centre-ui\.js\?v=20261218-my-echo/);
 });
 
 
