@@ -17,31 +17,8 @@
 
     <meta
         name="description"
-        content="Fly with Echo Air Group, a virtual airline for Microsoft Flight Simulator and X-Plane pilots. Explore our fleet, completed routes, pilot community and flight operations."
+        content="Echo Air Group is a modern virtual airline for flight simulation enthusiasts. Fly with Microsoft Flight Simulator and X-Plane, earn stars, climb the pilot rankings, and join our community."
     >
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Echo Air Group — Virtual Airline">
-    <meta property="og:description" content="Explore the Echo Air Group fleet, completed routes, pilot community and flight operations.">
-    <meta property="og:url" content="https://echoairgroup.github.io/Echo-Air-Group/">
-    <meta property="og:image" content="https://echoairgroup.github.io/Echo-Air-Group/echo-air-group-logo.svg">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Echo Air Group — Virtual Airline">
-    <meta name="twitter:description" content="Virtual aviation. Real passion. Explore Echo Air Group.">
-    <meta name="twitter:image" content="https://echoairgroup.github.io/Echo-Air-Group/echo-air-group-logo.svg">
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "Echo Air Group",
-      "url": "https://echoairgroup.github.io/Echo-Air-Group/",
-      "logo": "https://echoairgroup.github.io/Echo-Air-Group/echo-air-group-logo.svg",
-      "description": "A virtual airline community for Microsoft Flight Simulator and X-Plane pilots.",
-      "sameAs": [
-        "https://www.tiktok.com/@echoairgroup",
-        "https://discord.gg/e7ePxYA24"
-      ]
-    }
-    </script>
 
     <meta
         name="google-site-verification"
@@ -55,7 +32,7 @@
 
     <link
         rel="canonical"
-        href="https://echoairgroup.github.io/Echo-Air-Group/"
+        href="https://chrissi12345.github.io/Echo-Air-Group/"
     >
 
     <title>Echo Air Group — Virtual Airline</title>
@@ -81,7 +58,6 @@
         href="style.css"
     >
     <link rel="stylesheet" href="platform-widgets.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 
 <style>
@@ -91,9 +67,10 @@
    This version intentionally keeps everything in one HTML file
    so it is easy to copy, test and customize.
    ------------------------------------------------------------
-   RESPONSIVE HOMEPAGE STYLES
-   Destination and flight imagery uses the configured media URLs; this
-   stylesheet keeps the layout usable when remote media is unavailable.
+   QUICK IMAGE CUSTOMIZATION:
+   1. Search for "CUSTOM IMAGE".
+   2. Replace the URL in that section.
+   3. If you do not have an image yet, the gradient remains.
    ============================================================ */
 
 :root {
@@ -421,7 +398,7 @@ header.hide-on-scroll {
     z-index: 0;
     background:
         linear-gradient(90deg, rgba(9,13,8,.98) 0%, rgba(9,13,8,.86) 43%, rgba(9,13,8,.35) 100%),
-        url("assets/homepage/hero-aircraft.jpg")
+        url("https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=2200&q=85")
         center / cover no-repeat;
     opacity: .78;
     transform: scale(1.04);
@@ -733,7 +710,8 @@ header.hide-on-scroll {
 .operations-section,
 .team-section,
 .gallery-section,
-.faq-section {
+.faq-section,
+.testimonial-section {
     padding: 110px 0;
 }
 
@@ -866,35 +844,17 @@ header.hide-on-scroll {
     min-height: 500px;
     overflow: hidden;
     border-radius: 28px;
-    background: #10150f;
+    background:
+        linear-gradient(135deg, rgba(172,227,54,.18), rgba(9,13,8,.75)),
+        url("https://images.unsplash.com/photo-1464037866556-6812c9c1c72e?auto=format&fit=crop&w=1400&q=85")
+        center / cover no-repeat;
     box-shadow: 0 35px 90px rgba(20,30,15,.18);
-}
-
-.story-image > img {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
-    object-position: center 54%;
-}
-
-.story-image::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(135deg, rgba(172,227,54,.10), rgba(9,13,8,.38));
-    pointer-events: none;
 }
 
 .story-image::after {
     content: "";
     position: absolute;
     inset: 18px;
-    z-index: 2;
     border: 1px solid rgba(255,255,255,.22);
     border-radius: 20px;
     pointer-events: none;
@@ -902,7 +862,7 @@ header.hide-on-scroll {
 
 .story-badge {
     position: absolute;
-    z-index: 3;
+    z-index: 2;
     left: 25px;
     bottom: 25px;
     padding: 15px 18px;
@@ -1159,7 +1119,7 @@ header.hide-on-scroll {
 
 .fcard-visual {
     position: relative;
-    height: 220px;
+    height: 190px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1168,41 +1128,11 @@ header.hide-on-scroll {
 }
 
 .fcard-plane-img {
-    position: absolute;
-    inset: 0;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 54%;
+    height: 350px;
+    object-fit: contain;
     display: block;
     transition: transform .45s ease;
-}
-
-.fleet-photo-credits {
-    margin-top: 20px;
-    padding: 14px 18px;
-    border: 1px solid #e0e6dc;
-    border-radius: 12px;
-    background: #f8faf6;
-    color: #53614c;
-    font-size: 12px;
-}
-.fleet-photo-credits summary {
-    color: #273025;
-    cursor: pointer;
-    font-weight: 800;
-}
-.fleet-photo-credits ul {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 24px;
-    margin: 14px 0 0;
-    padding-left: 18px;
-}
-.fleet-photo-credits li { line-height: 1.55; }
-.fleet-photo-credits a { color: #536f2c; text-decoration: underline; text-underline-offset: 2px; }
-@media (max-width: 720px) {
-    .fleet-photo-credits ul { grid-template-columns: 1fr; }
 }
 
 .fcard:hover .fcard-plane-img {
@@ -1636,34 +1566,6 @@ header.hide-on-scroll {
     transform: scale(1.06);
 }
 
-.gallery-photo-credits {
-    margin-top: 20px;
-    padding: 14px 18px;
-    border: 1px solid #e0e6dc;
-    border-radius: 12px;
-    background: #f8faf6;
-    color: #53614c;
-    font-size: 12px;
-}
-.gallery-photo-credits summary {
-    color: #273025;
-    cursor: pointer;
-    font-weight: 800;
-}
-.gallery-photo-credits ul {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 24px;
-    margin: 14px 0 0;
-    padding-left: 18px;
-}
-.gallery-photo-credits li { line-height: 1.55; }
-.gallery-photo-credits a { color: #536f2c; text-decoration: underline; text-underline-offset: 2px; }
-.gallery-photo-credits p { margin: 14px 0 0; color: #788273; }
-@media (max-width: 720px) {
-    .gallery-photo-credits ul { grid-template-columns: 1fr; }
-}
-
 .gallery-overlay {
     position: absolute;
     inset: auto 0 0 0;
@@ -1679,6 +1581,70 @@ header.hide-on-scroll {
 
 .gallery-overlay span {
     color: rgba(255,255,255,.68);
+    font-size: 11px;
+}
+
+/* ============================================================
+   TESTIMONIALS
+   ============================================================ */
+
+.testimonial-section {
+    background: var(--dark);
+    color: white;
+}
+
+.testimonial-section .section-head p {
+    color: #aeb7aa;
+}
+
+.testimonial-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.testimonial {
+    padding: 28px;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 18px;
+    background: rgba(255,255,255,.035);
+}
+
+.stars {
+    color: var(--green);
+    letter-spacing: 3px;
+}
+
+.testimonial p {
+    color: #c0c8bb;
+    line-height: 1.75;
+}
+
+.testimonial-author {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.author-avatar {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--green);
+    color: var(--black);
+    font-weight: 900;
+}
+
+.author-info strong {
+    display: block;
+}
+
+.author-info span {
+    color: #7e897a;
     font-size: 11px;
 }
 
@@ -2041,24 +2007,35 @@ footer p {
 }
 
 /* ============================================================
-   MEDIA FALLBACK
+   IMAGE PLACEHOLDER
    ============================================================ */
 
 .image-slot {
     position: relative;
     min-height: 220px;
     overflow: hidden;
-    border: 1px solid rgba(110,156,30,.22);
+    border: 1px dashed rgba(110,156,30,.45);
     border-radius: 18px;
     background:
-        radial-gradient(circle at 75% 20%, rgba(172,227,54,.18), transparent 38%),
-        linear-gradient(135deg, #172016, #0d110c);
+        linear-gradient(135deg, rgba(172,227,54,.12), rgba(23,32,15,.05));
+}
+
+.image-slot::before {
+    content: "CUSTOM IMAGE";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(110,156,30,.65);
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: .12em;
 }
 
 .image-slot img {
     position: relative;
     z-index: 2;
-    display: block;
     width: 100%;
     height: 100%;
     min-height: 220px;
@@ -2214,7 +2191,8 @@ footer p {
 
     .experience-grid,
     .fleet-grid,
-    .news-grid {
+    .news-grid,
+    .testimonial-grid {
         grid-template-columns: 1fr 1fr;
     }
 
@@ -2229,7 +2207,8 @@ footer p {
     .news-section,
     .team-section,
     .gallery-section,
-    .faq-section {
+    .faq-section,
+    .testimonial-section {
         padding: 80px 0;
     }
 
@@ -2328,6 +2307,7 @@ footer p {
     .fleet-grid,
     .news-grid,
     .team-grid,
+    .testimonial-grid,
     .destination-grid {
         grid-template-columns: 1fr;
     }
@@ -2374,14 +2354,7 @@ footer p {
 }
 </style>
     <link rel="stylesheet" href="site-shell.css">
-    <link rel="stylesheet" href="homepage-enhancements.css?v=20261214-2">
-    <link rel="stylesheet" href="homepage-map.css?v=20261215-1">
 
-    
-    
-    
-    
-    <link rel="icon" href="brand-mark.svg" type="image/svg+xml">
 </head>
 
 <body>
@@ -2398,7 +2371,7 @@ footer p {
         <a class="brand" href="index.html" aria-label="Echo Air Group home">
             <img
                 class="brand-logo"
-                src="brand-mark.svg"
+                src="https://media.discordapp.net/attachments/1535409438683439314/1535737685921243176/Logo_Black_BG_2.png?ex=6a78daac&is=6a77892c&hm=6305c1a42b19573ab14a078da19356d64c6450caa398984d629aa154622cb491&=&format=webp&quality=lossless&width=768&height=768"
                 alt="Echo Air Group Logo"
             >
             <div class="brand-text">
@@ -2412,6 +2385,8 @@ footer p {
             <a href="about.html">About</a>
             <a href="fleet.html">Fleet</a>
             <a href="routes.html">Routes</a>
+            <a href="operations-center.html">Operations</a>
+            <a href="community.html">Community</a>
             <a href="team.html">Team</a>
             <a href="#news">News</a>
             <a href="join.html">Join Us</a>
@@ -2442,6 +2417,8 @@ footer p {
             <a href="about.html">About</a>
             <a href="fleet.html">Fleet</a>
             <a href="routes.html">Routes</a>
+            <a href="operations-center.html">Operations</a>
+            <a href="community.html">Community</a>
             <a href="team.html">Team</a>
             <a href="#news">News</a>
             <a href="join.html">Join Us</a>
@@ -2540,23 +2517,23 @@ footer p {
     <div class="container stats-grid">
 
         <div class="stat">
-            <b data-home-stat="aircraft">—</b>
-            <span>Aircraft observed</span>
+            <b class="counter" data-target="9">0</b>
+            <span>Aircraft Types</span>
         </div>
 
         <div class="stat">
-            <b data-home-stat="routes">—</b>
-            <span>Routes recorded</span>
+            <b class="counter" data-target="3">0</b>
+            <span>Main Hubs</span>
         </div>
 
         <div class="stat">
-            <b data-home-stat="flights">—</b>
-            <span>Completed flights · 30 days</span>
+            <b class="counter" data-target="100">0</b>
+            <span>Routes</span>
         </div>
 
         <div class="stat">
-            <b data-home-stat="sync">Checking</b>
-            <span>NewSky sync</span>
+            <b>24/7</b>
+            <span>Virtual Network</span>
         </div>
 
     </div>
@@ -2624,7 +2601,7 @@ footer p {
     <div class="container story-grid">
 
         <div class="story-image" aria-label="Aviation background image">
-    <img src="assets/homepage/story-aircraft.jpg" alt="Passenger aircraft parked at an airport terminal" class="homepage-photo" loading="lazy" decoding="async">
+    <img src="https://media.discordapp.net/attachments/1270478011413696543/1528891622429950073/image.png?ex=6a7cf3c8&is=6a7ba248&hm=7c177219ca2eada131c7c71a03c02b1449d8ded2dc1fa98c2d607f124fbabbe0&=&format=webp&quality=lossless&width=1280&height=800" alt="Echo Air Group aircraft">
 
     <div class="story-badge">
         <strong>ECV · CLOVER</strong>
@@ -2663,22 +2640,42 @@ footer p {
      ============================================================ -->
 
 <section class="network-section reveal" id="network">
+
     <div class="container">
-        <div class="home-network-heading">
-            <div class="section-head">
-                <span class="eyebrow">Echo Air Group Network</span>
-                <h2>Routes our pilots <span>have flown.</span></h2>
-                <p>A real picture of where Echo Air Group pilots have flown, built from completed flights imported from NewSky.</p>
+
+        <div class="section-head">
+            <span class="eyebrow">Echo Air Group Network</span>
+            <h2>Our <span>Network.</span></h2>
+            <p>
+                Explore the network of Echo Air Group and discover
+                destinations available to our pilots.
+            </p>
+        </div>
+
+        <div class="network-image-wrapper">
+
+            <img
+                class="network-image"
+                src="https://cdn.discordapp.com/attachments/1535409438683439314/1535693331000991836/image.png?ex=6a78b15d&is=6a775fdd&hm=d965aa8a0272fe439c186cd73037270013c958e6705c28822c10ec27077bd978&"
+                alt="Echo Air Group Network Map"
+                loading="lazy"
+            >
+
+            <div class="network-caption">
+                <div>
+                    <strong>Echo Air Group Route Network</strong>
+                    <span>Our virtual network and destinations</span>
+                </div>
+
+                <a class="newsky-button" href="routes.html">
+                    View All Routes
+                </a>
             </div>
-            <span class="home-network-updated" id="eagHomeNetworkUpdated">Loading flight history…</span>
+
         </div>
-        <div class="home-route-grid" id="eagHomeRouteCards" aria-live="polite">
-            <div class="home-data-state">Loading completed route history…</div>
-        </div>
-        <div class="home-section-actions">
-            <a class="btn btn-primary" href="routes.html">Explore the full route network</a>
-        </div>
+
     </div>
+
 </section>
 
 <!-- ============================================================
@@ -2693,7 +2690,8 @@ footer p {
             <span class="eyebrow">Popular Destinations</span>
             <h2>Where could you <span>go?</span></h2>
             <p>
-                Explore destinations across Europe and beyond. Use the flown-route directory to check which airport pairs Echo Air Group pilots have actually completed.
+                A few visual examples for your network. Replace these
+                background URLs with your own destination photography.
             </p>
         </div>
 
@@ -2702,7 +2700,7 @@ footer p {
             <a
                 class="destination-card"
                 href="routes.html"
-                style="--destination-image:url('assets/homepage/destination-paris.jpg')"
+                style="--destination-image:url('https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=900&q=80')"
             >
                 <div class="destination-content">
                     <small>Europe</small>
@@ -2714,7 +2712,7 @@ footer p {
             <a
                 class="destination-card"
                 href="routes.html"
-                style="--destination-image:url('assets/homepage/destination-greece.jpg')"
+                style="--destination-image:url('https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=900&q=80')"
             >
                 <div class="destination-content">
                     <small>Europe</small>
@@ -2726,7 +2724,7 @@ footer p {
             <a
                 class="destination-card"
                 href="routes.html"
-                style="--destination-image:url('assets/homepage/destination-london.jpg')"
+                style="--destination-image:url('https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=900&q=80')"
             >
                 <div class="destination-content">
                     <small>Europe</small>
@@ -2738,12 +2736,12 @@ footer p {
             <a
                 class="destination-card"
                 href="routes.html"
-                style="--destination-image:url('assets/homepage/destination-worldwide.jpg')"
+                style="--destination-image:url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80')"
             >
                 <div class="destination-content">
-                    <small>Network</small>
-                    <h3>Worldwide</h3>
-                    <span>Browse completed routes and discover new sectors</span>
+                    <small>Long Haul</small>
+                    <h3>Explore</h3>
+                    <span>More destinations coming soon</span>
                 </div>
             </a>
 
@@ -2766,7 +2764,7 @@ footer p {
             <h2>Meet the <span>Fleet.</span></h2>
             <p>
                 Browse the Echo Air Group fleet by aircraft category.
-                Use the buttons below to filter the aircraft. Photos are representative aircraft references, not individual Echo Air Group registrations or liveries.
+                Use the buttons below to filter the aircraft.
             </p>
         </div>
 
@@ -2781,7 +2779,7 @@ footer p {
 <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-a320.jpg" alt="Representative Airbus A320-200 aircraft in Aer Lingus livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://images.aircharterservice.com/global/aircraft-guide/group-charter/airbus-a320-1.jpg" alt="Airbus A320" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Airbus A320</h3>
@@ -2798,7 +2796,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-a321neo.jpg" alt="Representative Airbus A321neo aircraft in Airbus house livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://www.aircraft.airbus.com/sites/g/files/jlcbta126/files/styles/w1200h675/public/2025-10/Aircraft.Airbus%20Figma%20Images%20V2_A321neo_0.png?h=eb58b4d6&itok=gAu23q7j" alt="Airbus A321neo" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Airbus A321neo</h3>
@@ -2815,7 +2813,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-a319.jpg" alt="Representative Airbus A319 aircraft in Delta livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://images.aircharterservice.com/global/aircraft-guide/group-charter/airbus-a319-1.jpg" alt="Airbus A319" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Airbus A319</h3>
@@ -2832,7 +2830,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-b737-800.jpg" alt="Representative Boeing 737-800 aircraft in EuroAtlantic livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://aeroaffaires.fr/wp-content/uploads/2024/05/ascend-airways-boeing-737-800.jpg" alt="Boeing 737-800" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Boeing 737-800</h3>
@@ -2849,7 +2847,7 @@ footer p {
             <article class="fcard" data-type="narrow">
       <div class="fcard-visual">
           <div class="fcard-badge">Narrow Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-b737-max8.jpg" alt="Representative Boeing 737 MAX 8 aircraft" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://cf-images.us-east-1.prod.boltdns.net/v1/static/800000612001/dcfb0a2e-49be-40c3-8d69-2438a13ea1db/54874523-f888-40e7-94b3-ffcf9a49a8e7/1920x1080/match/image.jpg" alt="Boeing 737 MAX 8" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Boeing 737 MAX 8</h3>
@@ -2866,7 +2864,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-b787-8.jpg" alt="Representative Boeing 787-8 aircraft in ANA livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Boeing_787-8_Dreamliner.jpg" alt="Boeing 787-8" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Boeing 787-8</h3>
@@ -2883,7 +2881,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-b777-300er.jpg" alt="Representative Boeing 777-300ER aircraft in KLM livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Boeing_777-300ER.jpg" alt="Boeing 777-300ER" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Boeing 777-300ER</h3>
@@ -2900,7 +2898,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-a350-900.jpg" alt="Representative Airbus A350-900 aircraft in Aeroflot livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSSq0_OfYatAxrbUJTTgRbHrSvDvDcn8vWbMzmhJGnImA&s=10" alt="Airbus A350-900" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Airbus A350-900</h3>
@@ -2917,7 +2915,7 @@ footer p {
             <article class="fcard" data-type="wide">
       <div class="fcard-visual">
           <div class="fcard-badge">Wide Body</div>
-          <img class="fcard-plane-img" src="assets/homepage/aircraft-a380-800.jpg" alt="Representative Airbus A380 aircraft in Airbus test livery" loading="lazy" decoding="async">
+          <img class="fcard-plane-img" src="https://commons.wikimedia.org/wiki/Special:FilePath/Airbus_A380-800.jpg" alt="Airbus A380-800" loading="lazy">
       </div>
       <div class="fcard-info">
           <h3>Airbus A380-800</h3>
@@ -2932,21 +2930,6 @@ footer p {
   </article>
 </div>
 
-        <details class="fleet-photo-credits">
-            <summary>Photo credits &amp; licences</summary>
-            <ul>
-                <li><strong>Airbus A320</strong> — Ezbolor · <a href="https://commons.wikimedia.org/wiki/File:Airbus_A320-200.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></li>
-                <li><strong>Airbus A321neo</strong> — Clemens Vasters · <a href="https://commons.wikimedia.org/wiki/File:Airbus_A321neo_(35121126000).jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></li>
-                <li><strong>Airbus A319</strong> — Keiteay · <a href="https://commons.wikimedia.org/wiki/File:Delta_Airbus_A319_at_DCA.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></li>
-                <li><strong>Boeing 737-800</strong> — João Pedro Wanzeller · <a href="https://commons.wikimedia.org/wiki/File:B737-800.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></li>
-                <li><strong>Boeing 737 MAX 8</strong> — Vsbraga · <a href="https://commons.wikimedia.org/wiki/File:Boeing_737_MAX_8.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></li>
-                <li><strong>Boeing 787-8</strong> — Kentaro Iemoto · <a href="https://commons.wikimedia.org/wiki/File:Boeing_787-8_Dreamliner(N787EX)_(5895360549).jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a></li>
-                <li><strong>Boeing 777-300ER</strong> — Jeroen Stroes Aviation Photography · <a href="https://commons.wikimedia.org/wiki/File:KLM_Boeing_777-300ER_PH-BVG_(31076091787).jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a></li>
-                <li><strong>Airbus A350-900</strong> — MMJ86 · <a href="https://commons.wikimedia.org/wiki/File:Aerof_a350_900.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></li>
-                <li><strong>Airbus A380-800</strong> — Roman pripič · <a href="https://commons.wikimedia.org/wiki/File:AIRBUS_A380.jpg" target="_blank" rel="noopener noreferrer">Photo source</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></li>
-            </ul>
-        </details>
-
         <div class="text-center" style="margin-top:35px">
             <a class="btn btn-primary" href="fleet.html">View Full Fleet</a>
         </div>
@@ -2960,28 +2943,58 @@ footer p {
      ============================================================ -->
 
 <section class="flight-finder reveal" id="flight-finder">
+
     <div class="container">
+
         <div class="finder-box">
+
             <div class="section-head" style="margin-bottom:25px">
-                <span class="eyebrow">Explore the Network</span>
-                <h2 style="color:white">Check a <span style="color:#ace336">Flown Route.</span></h2>
-                <p style="color:#aeb7aa">Check whether an airport pair appears in Echo Air Group’s completed flight history. This does not create a booking or flight plan.</p>
+                <span class="eyebrow">Plan Your Next Flight</span>
+                <h2 style="color:white">Find a <span style="color:#ace336">route.</span></h2>
+                <p style="color:#aeb7aa">
+                    Enter a departure and destination to create a quick
+                    flight idea. This is a visual planning tool for the homepage.
+                </p>
             </div>
+
             <div class="finder-grid">
+
                 <div class="field">
-                    <label for="fromAirport">Departure ICAO</label>
-                    <input id="fromAirport" type="text" maxlength="4" minlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. EHAM" aria-describedby="finderHint">
+                    <label for="fromAirport">Departure</label>
+                    <input id="fromAirport" type="text" maxlength="4" placeholder="e.g. EHAM">
                 </div>
+
                 <div class="field">
-                    <label for="toAirport">Arrival ICAO</label>
-                    <input id="toAirport" type="text" maxlength="4" minlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. EGLL" aria-describedby="finderHint">
+                    <label for="toAirport">Destination</label>
+                    <input id="toAirport" type="text" maxlength="4" placeholder="e.g. EGLL">
                 </div>
-                <button class="btn btn-primary" type="button" onclick="findFlight()">Check a Flown Route</button>
+
+                <div class="field">
+                    <label for="flightAircraft">Aircraft</label>
+                    <select id="flightAircraft">
+                        <option>A320</option>
+                        <option>A319</option>
+                        <option>A320neo</option>
+                        <option>A321neo</option>
+                        <option>B737-800</option>
+                        <option>B737 MAX 8</option>
+                        <option>E190</option>
+                        <option>A350-900</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary" type="button" onclick="findFlight()">
+                    Find Flight
+                </button>
+
             </div>
-            <p class="home-finder-hint" id="finderHint">Use four-character ICAO airport codes. Only routes present in imported flight history can be confirmed here.</p>
+
             <div id="finderResult" class="finder-result" aria-live="polite"></div>
+
         </div>
+
     </div>
+
 </section>
 
 <!-- ============================================================
@@ -2993,45 +3006,53 @@ footer p {
     <div class="container">
 
         <div class="section-head">
-            <span class="eyebrow">Inside Echo Air Group</span>
-            <h2>Explore the <span>Platform.</span></h2>
+            <span class="eyebrow">Echo Air Group News</span>
+            <h2>Latest <span>News.</span></h2>
             <p>
-                Discover the tools and communities that support every Echo Air Group pilot, from route discovery to training and flight history.
+                Stay up to date with announcements, events, fleet updates
+                and everything happening inside Echo Air Group.
             </p>
         </div>
 
         <div class="news-grid">
 
             <article class="news-card">
-                <div class="news-image" aria-hidden="true">✈</div>
+                <div class="news-image">✈</div>
                 <div class="news-content">
-                    <h3>Route Centre</h3>
+                    <div class="news-date">August 8, 2026</div>
+                    <h3>Welcome to Echo Air Group</h3>
                     <p>
-                        Explore route ideas built from completed Echo Air Group flight history and operational information that has been verified by the team.
+                        Echo Air Group is officially taking to the skies.
+                        Explore our fleet, discover our routes and become
+                        part of our growing virtual airline community.
                     </p>
-                    <a class="news-link" href="route-centre.html">Open Route Centre →</a>
+                    <a class="news-link" href="about.html">Read More →</a>
                 </div>
             </article>
 
             <article class="news-card">
-                <div class="news-image" aria-hidden="true">🧭</div>
+                <div class="news-image">🛫</div>
                 <div class="news-content">
-                    <h3>Pilot Dashboard</h3>
+                    <div class="news-date">July 2026</div>
+                    <h3>New Routes Coming Soon</h3>
                     <p>
-                        Review your NewSky-linked flight history, pilot progress, achievements and position in the community rankings.
+                        We are continuing to expand our network with new
+                        destinations and exciting opportunities for pilots.
                     </p>
-                    <a class="news-link" href="ranking.html">Open Pilot Dashboard →</a>
+                    <a class="news-link" href="routes.html">View Routes →</a>
                 </div>
             </article>
 
             <article class="news-card">
-                <div class="news-image" aria-hidden="true">🎓</div>
+                <div class="news-image">🌍</div>
                 <div class="news-content">
-                    <h3>Aviation Academy</h3>
+                    <div class="news-date">July 2026</div>
+                    <h3>Growing Our Community</h3>
                     <p>
-                        Build your knowledge with structured lessons, theory assessments and tracked training progress.
+                        Join our Discord community to meet other pilots,
+                        take part in events and stay informed.
                     </p>
-                    <a class="news-link" href="academy.html">Explore the Academy →</a>
+                    <a class="news-link" href="https://discord.gg/e7ePxYA24" target="_blank" rel="noopener">Join Discord →</a>
                 </div>
             </article>
 
@@ -3039,57 +3060,44 @@ footer p {
 
     </div>
 
-</section>
-
-<section class="operations-section home-recent-activity-section reveal" id="recent-activity">
-    <div class="container">
-        <div class="map-header">
-            <div>
-                <span class="eyebrow">Latest Flights</span>
-                <h2>Recent <span>Activity.</span></h2>
-                <p>The latest completed flights imported from linked Echo Air Group pilot accounts.</p>
-            </div>
-            <a class="newsky-button" href="routes.html#recent-flights">All recent flights ↗</a>
-        </div>
-        <div class="home-flight-grid" id="eagHomeRecentFlights" aria-live="polite">
-            <div class="home-data-state">Loading recent completed flights…</div>
-        </div>
-        <p class="home-data-note">Activity is updated from completed NewSky flight records after they are imported. Planned flights are not counted as completed activity.</p>
-    </div>
 </section>
 
 <!-- ============================================================
      OPERATIONS
      ============================================================ -->
 
-<section class="operations-section home-live-operations reveal" id="operations">
+<section class="operations-section reveal" id="operations">
+
     <div class="container">
+
         <div class="map-header">
+
             <div>
-                <span class="eyebrow">Echo Air Group · Operations</span>
+                <span class="eyebrow">Flight Operations</span>
                 <h2>Live <span>Operations.</span></h2>
-                <p>Explore the routes our pilots have completed over the last 30 days.</p>
+                <p>Follow Echo Air Group operations through NewSky.</p>
             </div>
-            <a class="newsky-button" href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky live map ↗</a>
+
+            <a
+                class="newsky-button"
+                href="https://newsky.app/map"
+                target="_blank"
+                rel="noopener"
+            >Open NewSky Map</a>
+
         </div>
-        <div class="home-operations-map-card">
-            <div class="home-operations-map-heading">
-                <div>
-                    <strong>Recent flight activity</strong>
-                    <span>Completed Echo Air Group flights · Last 30 days</span>
-                </div>
-                <span class="home-map-status" id="eagHomeMapStatus" role="status" aria-live="polite">Loading flight history…</span>
-            </div>
-            <div id="eagHomeRecentRoutesMap" class="home-recent-routes-map" role="region" aria-label="Map of Echo Air Group routes completed in the last 30 days">
-                <div class="home-map-message">Loading recent flight routes…</div>
-            </div>
-            <p class="home-map-note">This interactive map uses real airport coordinates and OpenStreetMap tiles. Routes show completed NewSky flight history, not live aircraft positions. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Map data © OpenStreetMap contributors</a>. For current traffic, open the <a href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">NewSky live map</a>.</p>
+
+        <div class="newsky-map">
+            <iframe
+                src="https://newsky.app/map"
+                title="Echo Air Group NewSky Live Map"
+                loading="lazy"
+                allowfullscreen
+            ></iframe>
         </div>
-        <div class="home-section-actions">
-            <a class="btn btn-outline-dark" href="routes.html#recent-flights">Explore full flight history</a>
-            <a class="btn btn-outline-dark" href="operations-center.html">Open Operations Center</a>
-        </div>
+
     </div>
+
 </section>
 
 <!-- ============================================================
@@ -3148,7 +3156,7 @@ footer p {
                 <div class="team-info">
                     <div class="team-role">Owner</div>
                     <h3>Eliaz Törnqvist</h3>
-                    <p>Oversees the airline’s direction, planning and overall management.</p>
+                    <p>Is the owner of the airline, he manages all the important things.</p>
                 </div>
             </article>
 
@@ -3192,7 +3200,8 @@ footer p {
             <span class="eyebrow">Inside The Skies</span>
             <h2>Flight <span>Gallery.</span></h2>
             <p>
-                A selection of flight-simulation moments from the Echo Air Group community.
+                Replace these images with screenshots from your own
+                Microsoft Flight Simulator or X-Plane flights.
             </p>
         </div>
 
@@ -3200,22 +3209,22 @@ footer p {
 
             <div class="gallery-item large">
                 <img
-                    src="assets/homepage/gallery-long-haul.jpg" class="homepage-photo" decoding="async"
-                    alt="Commercial jetliner flying above the clouds"
-                   
-                 loading="lazy">
+                    src="https://media.discordapp.net/attachments/1270478011413696543/1515065368601821294/Gemini_Generated_Image_g6w87ug6w87ug6w8.png?ex=6a7d68d4&is=6a7c1754&hm=016c3e2158a7c4e65d78c9eec38a79bf7751e6c7e8301ad60ce10241a5569acb&=&format=webp&quality=lossless&width=640&height=400"
+                    alt="Airliner in the sky"
+                    loading="lazy"
+                >
                 <div class="gallery-overlay">
                     <strong>Long Haul Operations</strong>
-                    <span>View from a long-haul flight</span>
+                    <span>Add your own flight screenshot here</span>
                 </div>
             </div>
 
             <div class="gallery-item">
                 <img
-                    src="assets/homepage/gallery-wing-view.jpg" class="homepage-photo" decoding="async"
-                    alt="Airplane wing above the clouds"
-                   
-                 loading="lazy">
+                    src="https://media.discordapp.net/attachments/1270478011413696543/1534287402661576784/image.png?ex=6a7d773e&is=6a7c25be&hm=a02d1d42c869163e081b441009fe5cc5688e558e8ee48e4cac0b4c566632b405&=&format=webp&quality=lossless&width=1280&height=800"
+                    alt="Aircraft wing"
+                    loading="lazy"
+                >
                 <div class="gallery-overlay">
                     <strong>Wing View</strong>
                     <span>Flight simulation moments</span>
@@ -3224,10 +3233,10 @@ footer p {
 
             <div class="gallery-item">
                 <img
-                    src="assets/homepage/gallery-cockpit.jpg" class="homepage-photo" decoding="async"
-                    alt="Pilots in a flight simulator cockpit"
-                   
-                 loading="lazy">
+                    src="https://cdn.discordapp.com/attachments/1270478011413696543/1534289193730183259/image.png?ex=6a7d78e9&is=6a7c2769&hm=cb1274737b1c096c90fdd339c43c2d4d039ec7f8c0eb633c0f60ccf3c3796777&"
+                    alt="Aircraft cockpit"
+                    loading="lazy"
+                >
                 <div class="gallery-overlay">
                     <strong>Cockpit</strong>
                     <span>Ready for departure</span>
@@ -3236,10 +3245,10 @@ footer p {
 
             <div class="gallery-item">
                 <img
-                    src="assets/homepage/gallery-airport-night.jpg" class="homepage-photo" decoding="async"
-                    alt="Airport runway at night"
-                   
-                 loading="lazy">
+                    src="https://media.discordapp.net/attachments/1270478011413696543/1531406470057300038/image.png?ex=6a7cdf6a&is=6a7b8dea&hm=e078ef530b096cca279b5cd633f5afc0d65c3a5801ea3bd75bd3a6636c2bf92d&=&format=webp&quality=lossless&width=640&height=400"
+                    alt="Airport at night"
+                    loading="lazy"
+                >
                 <div class="gallery-overlay">
                     <strong>Airport Operations</strong>
                     <span>Night flying</span>
@@ -3248,10 +3257,10 @@ footer p {
 
             <div class="gallery-item">
                 <img
-                    src="assets/homepage/gallery-above-clouds.jpg" class="homepage-photo" decoding="async"
-                    alt="Passenger aircraft flying above clouds"
-                   
-                 loading="lazy">
+                    src="https://media.discordapp.net/attachments/1270478011413696543/1493296980309573712/image.png?ex=6a7d5170&is=6a7bfff0&hm=3b9a9acdd1f6fb509e3fb80b4f6494d20239d4d24fc1c8bb26b23818a5806c27&=&format=webp&quality=lossless&width=640&height=400"
+                    alt="Airliner above clouds"
+                    loading="lazy"
+                >
                 <div class="gallery-overlay">
                     <strong>Above The Clouds</strong>
                     <span>ECV network</span>
@@ -3260,24 +3269,79 @@ footer p {
 
         </div>
 
-        <details class="gallery-photo-credits">
-            <summary>Gallery photo credits</summary>
-            <ul>
-                <li><strong>Long Haul Operations</strong> — Lukas Souza · <a href="https://unsplash.com/photos/a-large-jetliner-flying-through-a-cloudy-sky-uQwSG21HiXs" target="_blank" rel="noopener noreferrer">Original photo</a></li>
-                <li><strong>Wing View</strong> — Spencer Plouzek · <a href="https://unsplash.com/photos/airplane-wing-flying-over-clouds-aHPoUBaY0A4" target="_blank" rel="noopener noreferrer">Original photo</a></li>
-                <li><strong>Cockpit</strong> — Jan Huber · <a href="https://unsplash.com/photos/two-men-sitting-on-aircraft-control-panel-0xNbk7D_s6U" target="_blank" rel="noopener noreferrer">Original simulator photo</a></li>
-                <li><strong>Airport Operations</strong> — Sugarman Joe · <a href="https://unsplash.com/photos/an-airport-at-night-with-lights-on-the-runway-w7y8UP-t3aM" target="_blank" rel="noopener noreferrer">Original photo</a></li>
-                <li><strong>Above The Clouds</strong> — Alexander Ruiz · <a href="https://unsplash.com/photos/airplane-flying-in-the-sky-above-clouds-_Y1TKLvtZ_0" target="_blank" rel="noopener noreferrer">Original photo</a></li>
-                <li><strong>Story image</strong> — Joe Ng · <a href="https://unsplash.com/photos/airplane-parked-at-the-airport-terminal-gate-NQ40d55BaUk" target="_blank" rel="noopener noreferrer">Original photo</a></li>
-            </ul>
-            <p>Photos are used under the Unsplash License. All are also stored locally with the website so the page does not depend on live image hotlinks.</p>
-        </details>
-
     </div>
 
 </section>
 
+<!-- ============================================================
+     TESTIMONIALS
+     ============================================================ -->
 
+<section class="testimonial-section reveal">
+
+    <div class="container">
+
+        <div class="section-head center">
+            <span class="eyebrow">Pilot Community</span>
+            <h2>Made for <span>pilots.</span></h2>
+            <p>
+                Example testimonials you can replace with real feedback
+                from Echo Air Group members.
+            </p>
+        </div>
+
+        <div class="testimonial-grid">
+
+            <article class="testimonial">
+                <div class="stars">★★★★★</div>
+                <p>
+                    “A simple place to enjoy flight simulation while still
+                    feeling like you are part of an airline.”
+                </p>
+                <div class="testimonial-author">
+                    <div class="author-avatar">P</div>
+                    <div class="author-info">
+                        <strong>Example Pilot</strong>
+                        <span>Echo Air Group</span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="testimonial">
+                <div class="stars">★★★★★</div>
+                <p>
+                    “The combination of routes, aircraft and community makes
+                    every flight feel a little more meaningful.”
+                </p>
+                <div class="testimonial-author">
+                    <div class="author-avatar">A</div>
+                    <div class="author-info">
+                        <strong>Example Pilot</strong>
+                        <span>Virtual Aviation</span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="testimonial">
+                <div class="stars">★★★★★</div>
+                <p>
+                    “Pick a destination, start the simulator and fly. That is
+                    exactly the kind of virtual airline experience I wanted.”
+                </p>
+                <div class="testimonial-author">
+                    <div class="author-avatar">E</div>
+                    <div class="author-info">
+                        <strong>Example Pilot</strong>
+                        <span>ECV Network</span>
+                    </div>
+                </div>
+            </article>
+
+        </div>
+
+    </div>
+
+</section>
 
 <!-- ============================================================
      FAQ
@@ -3426,8 +3490,8 @@ footer p {
                 aria-label="Join Echo Air Group on Discord"
             >
                 <img
-                    src="assets/homepage/discord-icon.svg" alt="" aria-hidden="true"
-                    
+                    src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL3851zWBAakGfTIxIoavLpD9xempKolcjVkbw-HmqvrpX_orWo4J7FMgr84kloUD2WyNy33gU7V6uQoLq3_g3esyH0N_u-oEsU5-w8CCR&s=10"
+                    alt="Discord"
                 >
                 <span>Discord</span>
             </a>
@@ -3440,8 +3504,8 @@ footer p {
                 aria-label="Follow Echo Air Group on TikTok"
             >
                 <img
-                    src="assets/homepage/tiktok-icon.svg" alt="" aria-hidden="true"
-                    
+                    src="https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png"
+                    alt="TikTok"
                 >
                 <span>TikTok</span>
             </a>
@@ -3468,7 +3532,7 @@ footer p {
 
                     <img
                         class="brand-logo"
-                        src="brand-mark.svg"
+                        src="https://media.discordapp.net/attachments/1535409438683439314/1535737684818006096/Full_Logo_White_1.png?ex=6a78daac&is=6a77892c&hm=101b0167be79e5d76583ad0d1ed08fb313fc8bef82d875871fa81643e0f811fc&=&format=webp&quality=lossless&width=768&height=768"
                         alt="Echo Air Group Logo"
                     >
 
@@ -3494,8 +3558,8 @@ footer p {
                         aria-label="Discord"
                     >
                         <img
-                            src="assets/homepage/discord-icon.svg" alt="" aria-hidden="true"
-                            
+                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL3851zWBAakGfTIxIoavLpD9xempKolcjVkbw-HmqvrpX_orWo4J7FMgr84kloUD2WyNy33gU7V6uQoLq3_g3esyH0N_u-oEsU5-w8CCR&s=10"
+                            alt="Discord"
                         >
                     </a>
 
@@ -3506,8 +3570,8 @@ footer p {
                         aria-label="TikTok"
                     >
                         <img
-                            src="assets/homepage/tiktok-icon.svg" alt="" aria-hidden="true"
-                            
+                            src="https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png"
+                            alt="TikTok"
                         >
                     </a>
 
@@ -3530,7 +3594,10 @@ footer p {
             <a href="ranking.html">Pilot Dashboard</a>
                 <a href="booking.html">Book a flight</a>
                 <a href="join.html">Register</a>
-                <a href="#operations">Operations</a>
+                <a href="operations-center.html">Operations</a>
+                <a href="community.html">Community</a>
+                <a href="privacy.html">Privacy Policy</a>
+                <a href="legal.html">Legal Notice</a>
                 <a href="#faq">FAQ</a>
 
             </div>
@@ -4067,38 +4134,36 @@ document
 document
     .querySelectorAll("img")
     .forEach(image => {
+
         image.addEventListener(
             "error",
             () => {
-                const parent = image.parentElement;
 
-                // Retry a failed fleet photo with the repository-hosted SVG.
-                // The fallback is only attempted once to avoid an error loop.
+                image.style.display =
+                    "none";
+
+                const parent =
+                    image.parentElement;
+
                 if (
-                    (image.classList.contains("fcard-plane-img") ||
-                        image.classList.contains("homepage-photo")) &&
-                    image.dataset.fallbackApplied !== "true"
+                    parent &&
+                    parent.classList.contains(
+                        "fcard-visual"
+                    )
                 ) {
-                    image.dataset.fallbackApplied = "true";
-                    image.src = "aircraft-fallback.svg";
-                    image.alt = image.classList.contains("fcard-plane-img")
-                        ? "Aircraft illustration"
-                        : "Aviation image illustration";
-                    return;
-                }
 
-                image.style.display = "none";
-
-                if (parent && parent.classList.contains("fcard-visual")) {
                     parent.style.background =
                         "linear-gradient(135deg,#eef6df,#f8faf6)";
+
                     parent.insertAdjacentHTML(
                         "beforeend",
                         '<span style="color:#6e9c1e;font-weight:800;font-size:13px;">Aircraft image unavailable</span>'
                     );
                 }
             },
-            { once: true }
+            {
+                once: true
+            }
         );
     });
 
@@ -4246,9 +4311,6 @@ console.log(
 
     <script src="site-content.js"></script>
     <script src="platform-live-status.js"></script>
-    <script src="site-shell.js?v=20261217-goatcounter"></script>
-<script src="flown-routes.js?v=20261215-4"></script>
-<script src="homepage-data.js?v=20261215-3"></script>
 
 </body>
 </html>

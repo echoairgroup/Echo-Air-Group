@@ -108,21 +108,3 @@
 @media(max-width:600px){.ops-hero{padding-top:76px}.ops-container{width:min(100% - 28px,1160px)}.ops-hero-inner{min-height:0;padding:52px 0}.ops-hero-mark{display:none}.ops-hero h1{font-size:43px}.ops-main{padding:35px 0 55px}.ops-section-heading,.ops-card-heading{align-items:flex-start;flex-direction:column}.ops-updated{white-space:normal}.ops-stats{gap:9px}.ops-stat{padding:14px}.ops-stat strong{font-size:25px}.ops-stat span{font-size:8px}.ops-side-stack{grid-template-columns:1fr}.ops-card{padding:16px}.ops-flight-item{grid-template-columns:1fr}.ops-flight-actions{text-align:left;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ops-actual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-form-grid{grid-template-columns:1fr}.ops-form-grid label.full{grid-column:auto}.ops-staff-card{padding:15px}.ops-footer-inner{align-items:flex-start;flex-direction:column}.ops-footer-links{gap:12px}}
 
 .ops-spotlight-placeholder{font-size:10px;color:#76846d}
-
-
-/* Operations-verified aircraft station management */
-.ops-aircraft-stations{margin-top:26px;padding-top:25px;border-top:1px solid #dfe8d6}
-.ops-aircraft-stations .ops-card-heading{margin-bottom:15px}
-.ops-aircraft-stations .ops-staff-layout{align-items:start}
-.ops-aircraft-state{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e8eee4}
-.ops-aircraft-state:last-child{border-bottom:0}
-.ops-aircraft-state-details{min-width:0;display:grid;gap:4px}
-.ops-aircraft-state-details strong{color:#2c3b21;font-size:10px}
-.ops-aircraft-state-details small{color:#87917f;font-size:9px;line-height:1.45}
-.ops-aircraft-state button{flex:0 0 auto;border:1px solid #dbe5d3;background:#f8faf6;color:#53654a;border-radius:7px;padding:7px 9px;font-size:9px;font-weight:900;cursor:pointer}
-.ops-aircraft-state button:disabled{opacity:.55;cursor:not-allowed}
-@media(max-width:600px){.ops-aircraft-state{align-items:flex-start;flex-direction:column}.ops-aircraft-state button{width:100%}}
-
-.ops-aircraft-station-summary{margin:5px 0 12px;color:#77846f;font-size:10px;line-height:1.6}
-.ops-aircraft-state-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
-@media(max-width:600px){.ops-aircraft-state-actions{width:100%}.ops-aircraft-state-actions button{flex:1 1 100%;width:100%}}

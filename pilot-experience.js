@@ -38,6 +38,7 @@ function normalizeSavedRoute(value) {
         const departure = normalizeIcao(raw && raw.departure);
         const arrival = normalizeIcao(raw && raw.arrival);
         if (!departure || !arrival || departure === arrival) return null;
+        if (legs.length && legs[legs.length - 1].arrival !== departure) return null;
 
         const durationMinutes = Number(raw.durationMinutes);
         const distanceNm = Number(raw.distanceNm);

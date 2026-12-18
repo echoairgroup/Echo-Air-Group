@@ -207,8 +207,7 @@
     }
 
     async function loadPublicItems() {
-        // Route Centre is an operational workspace; do not inject admin-managed image/content cards into its map layout.
-        if (pageName === "admin.html" || pageName === "route-centre.html") return;
+        if (pageName === "admin.html") return;
 
         try {
             const response = await fetch(

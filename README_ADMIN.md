@@ -1,21 +1,5 @@
 # Echo Air Group Admin & Platform
 
-## Production hardening and operations
-
-- The API requires `JWT_SECRET`; it will not start with a built-in fallback. Keep the existing secret in Render and never commit it.
-- Browser API access defaults to the production GitHub Pages origin, `https://echoairgroup.github.io`. Set `CORS_ALLOWED_ORIGINS` in Render only when adding another trusted website origin; separate origins with commas.
-- Login and registration requests are limited to 15 attempts per IP in a 15-minute window. This limiter is per running API process; use an edge or shared-store limiter before scaling to multiple instances.
-- API responses include baseline browser security headers. PostgreSQL TLS certificate validation is enabled.
-- `GET /api/health` checks both API readiness and a live database query. Configure this path as the Render web service health-check path in the Render Dashboard.
-- Backend CI refreshes the npm lockfile on direct branch pushes, installs with `npm ci`, checks JavaScript syntax, and runs the backend and website regression tests.
-
-### Storage and backups
-
-- Livery downloads remain on GitHub Releases; the Neon database stores their metadata rather than the multi-gigabyte files.
-- Website-content images and pilot avatars are currently stored in PostgreSQL `bytea` columns. Keep these uploads small. Neon Object Storage is available on the production branch but no bucket is currently configured; a migration to object storage needs bucket credentials, a tested upload/download path and a backfill plan before it can replace the existing storage.
-- The production Neon branch could not be protected because branch protection is not available on the current Neon plan. Treat schema changes as reviewed migrations and maintain an external backup before running risky changes. A six-hour database history window is not a substitute for an independent backup.
-
-
 The admin dashboard is available at `admin.html`. It uses the same Echo Air Group pilot login as the Pilot Dashboard.
 
 ## Root administrator setup
@@ -48,8 +32,7 @@ The root username allowlist is the bootstrap mechanism. Do not remove the final 
 - **Live system status:** backend process, Neon database, Discord bot and NewSky synchronization status.
 - **Fleet intelligence:** aircraft seen in imported NewSky flight records. Registration and activity are automatically derived. Home base is inferred from the most frequent departure airport in the last 180 days.
 - **Pilot activity:** shows each pilot's imported flight count, most recent flight and whether they flew during the last 30 days.
-- **Routes flown:** historical map and flight list for imported flights in the last 30 days. The homepage and Routes page use real airport coordinates from the API and OpenStreetMap tiles; the maps show completed flight history, not live aircraft positions. OpenStreetMap attribution is displayed on the map.
-- **Discord status:** the homepage reflects the live Discord Gateway connection. If Discord rate-limits the Render server, the status reports the cooldown and keeps automatic reconnection enabled; it is not shown as connected until the Gateway READY event is received.
+- **Routes flown:** historical map and flight list for imported flights in the last 30 days.
 - **Audit log:** records successful administrator changes, actor, action and timestamp. It avoids storing passwords or applicant form contents.
 - **Notifications:** lets administrators create and manage operational notices.
 - **Pilot profiles:** pilots can edit their public display name, profile photo and short bio. Flight totals, rank and achievements are calculated from imported NewSky records and cannot be edited manually.
@@ -74,11 +57,7 @@ The website now includes two linked modules, available from the shared navigatio
 - **Announcements:** the Community page displays only explicitly published News and Announcement website items. Internal administrator notifications remain private.
 - **Pilot spotlight:** a top-three snapshot is calculated from imported completed flights over the last 30 days. It is not manually editable.
 
-Route Centre's aircraft selector is sourced from the 13 aircraft variants published in `fleet.html`. The selected ICAO type is used for SimBrief dispatch. By default, route candidates use all completed Echo Air Group airport pairs. Pilots can optionally enable **Only generate from airports with an available aircraft**; when enabled, the generator only uses a departure airport with an aircraft whose Operations station was explicitly confirmed in the last 24 hours. The generated result includes the exact registration, aircraft model, airport and verification timestamp, and the SimBrief aircraft type is preselected from that aircraft.
-
-Authorised Operations staff manage these station checks in the **Aircraft stations** section of Operations Center. Only aircraft registrations observed in imported NewSky flight records can be selected. Mark an aircraft as available only after checking its actual current airport; the position automatically stops qualifying after 24 hours. This is a manual Operations verification, not live tracking, and it does not reserve the aircraft or confirm that it is physically present.
-
-NewSky's published API scope table lists `flights` for flight-related endpoints and `map` for the live map; its `fleet` scope is currently marked as not used. The completed-flight sync uses NewSky's `flights/bydate` endpoint, but this does not provide a structured parked-aircraft position feed. The official ECV live map remains available at `https://newsky.app/map/ecv`; Route Centre does not infer a parked location from historical flights or an airborne destination.
+Live aircraft positions are intentionally marked unavailable until a real telemetry provider is configured. The connected NewSky sync currently supplies completed flight records, not live coordinates. The Operations Center never invents positions or treats planned flights as active flights.
 
 ## Website content management
 
@@ -122,4 +101,4 @@ Only submissions made after the Forminit and inbox integration is deployed are c
 
 Supported categories: `news`, `aircraft`, `route`, `team`, `announcement`, `gallery`, `other`.
 
-Supported display targets include `all`, `index.html`, `about.html`, `fleet.html`, `routes.html`, `team.html`, `join.html`, `manual.html`, `contact.html`, `booking.html`, `ranking.html`, `pilot.html`, `manager.html`, `server.html`, `legal.html`, `privacy.html`, `operations-center.html` and `community.html`.
+Supported display targets include `all`, `index.html`, `about.html`, `fleet.html`, `routes.html`, `team.html`, `join.html`, `manual.html`, `contact.html`, `booking.html`, `ranking.html`, `pilot.html`, `manager.html`, `legal.html`, `privacy.html`, `operations-center.html` and `community.html`.

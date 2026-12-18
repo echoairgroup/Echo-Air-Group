@@ -34,7 +34,8 @@ test("rejects malformed or disconnected routes", () => {
     assert.equal(normalizeSavedRoute(null), null);
     assert.equal(normalizeSavedRoute({ legs: [] }), null);
     assert.equal(normalizeSavedRoute({ legs: [{ departure: "EDDL", arrival: "EDDL" }] }), null);
-    assert.equal(normalizeSavedRoute({ legs: [{ departure: "EDDL", arrival: "EHAM" }, { departure: "EGKK", arrival: "LFPG" }] }).routeCode, "EDDL-EHAM-EGKK-LFPG");
+    assert.equal(normalizeSavedRoute({ legs: [{ departure: "EDDL", arrival: "EHAM" }, { departure: "EGKK", arrival: "LFPG" }] }), null);
+    assert.equal(normalizeSavedRoute({ legs: [{ departure: "EDDL", arrival: "EHAM" }, { departure: "EHAM", arrival: "LFPG" }] }).routeCode, "EDDL-EHAM-LFPG");
     assert.equal(normalizeSavedRoute({ legs: new Array(4).fill({ departure: "EDDL", arrival: "EHAM" }) }), null);
 });
 
