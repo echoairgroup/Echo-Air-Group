@@ -74,6 +74,22 @@
     ensureRouteCentreLink(document.querySelector("#siteHeader .navlinks"));
     ensureRouteCentreLink(document.querySelector("#siteHeader #mobileNav .container"));
     ensureRouteCentreLink(document.querySelector("footer .foot-links"));
+ 
+    // Keep My EAG available from the shared desktop, mobile and footer navigation.
+    function ensureMyEagLink(container) {
+        if (!container || container.querySelector('a[href="my-eag.html"]')) return;
+        const link = document.createElement("a");
+        link.href = "my-eag.html";
+        link.textContent = "My EAG";
+        const pilotLink = Array.from(container.querySelectorAll("a"))
+            .find(item => (item.getAttribute("href") || "").split("#")[0] === "ranking.html");
+        if (pilotLink) pilotLink.insertAdjacentElement("afterend", link);
+        else container.appendChild(link);
+    }
+    ensureMyEagLink(document.querySelector("#siteHeader .navlinks"));
+    ensureMyEagLink(document.querySelector("#siteHeader #mobileNav .container"));
+    ensureMyEagLink(document.querySelector("footer .foot-links"));
+
 
     // Homepage section links should work from every page.
     if (pageName !== "index.html") {

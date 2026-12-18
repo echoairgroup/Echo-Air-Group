@@ -225,10 +225,24 @@
 
       <section class="rc-library-section" aria-labelledby="rcLibraryTitle">
         <div class="rc-library-heading">
-          <div><span class="rc-eyebrow">03 · YOUR COLLECTION</span><h3 id="rcLibraryTitle">Saved routes.</h3><p>Saved locally in this browser on this device.</p></div>
+          <div><span class="rc-eyebrow">03 · YOUR COLLECTION</span><h3 id="rcLibraryTitle">Saved routes.</h3><p>Save routes to your pilot account, organise them into collections and share read-only links.</p></div>
           <span id="rcSavedCount" class="rc-saved-count" aria-label="Saved route count">0</span>
         </div>
-        <div id="rcSavedRoutes" class="rc-saved-routes" aria-live="polite"><div class="rc-library-empty">Loading saved routes…</div></div>
+        <div class="rc-library-tools">
+          <label for="rcCollectionFilter">Show collection
+            <select id="rcCollectionFilter"><option value="all">All saved routes</option></select>
+          </label>
+          <label for="rcSaveCollection">Save new routes to
+            <select id="rcSaveCollection"><option value="">Unsorted routes</option></select>
+          </label>
+          <form id="rcNewCollectionForm" class="rc-new-collection-form">
+            <label for="rcNewCollectionName">New collection</label>
+            <div class="rc-new-collection-row"><input id="rcNewCollectionName" type="text" maxlength="48" minlength="2" placeholder="e.g. European routes" required><button class="rc-small-action" type="submit">Create</button></div>
+          </form>
+          <button id="rcDeleteCollection" class="rc-small-action danger" type="button" disabled>Delete selected collection</button>
+        </div>
+        <div id="rcSavedRoutes" class="rc-saved-routes" aria-live="polite"><div class="rc-library-empty">Sign in to load your cloud route library.</div></div>
+        <p id="rcLibraryFeedback" class="rc-feedback" role="status" aria-live="polite"></p>
       </section>
 
       <div class="rc-ops-note" id="routeData">
@@ -329,7 +343,7 @@
     </div>
 
 </footer>
-<script src="site-shell.js?v=20261217-goatcounter"></script>
+<script src="site-shell.js?v=20261218-my-eag"></script>
 <script src="site-content.js?v=20261215-route-centre-content-fix"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="route-centre-ui.js?v=20261217-aircraft-first-rebuild3"></script>
