@@ -2274,6 +2274,20 @@ app.get(
 // HEALTH
 // ============================================================
 
+// Lightweight process liveness check for scheduled uptime monitoring.
+// Deliberately does not query Postgres, so monitoring cannot keep Neon compute awake.
+app.get(
+    "/api/liveness",
+    (req, res) => {
+        res.set("Cache-Control", "no-store");
+        return res.json({
+            status: "ok",
+            uptimeSeconds: Math.floor(process.uptime()),
+            time: new Date().toISOString()
+        });
+    }
+);
+
 app.get(
     "/api/health",
     async (req, res) => {
