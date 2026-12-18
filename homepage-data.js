@@ -266,7 +266,7 @@
     if (refreshTimer) window.clearInterval(refreshTimer);
     refreshTimer = window.setInterval(() => {
       if (document.visibilityState === "visible") loadOverview();
-    }, 60000);
+    }, 15 * 60 * 1000);
   }
 
   loadOverview();
