@@ -102,5 +102,5 @@
  $("#eagRouteSearch").addEventListener("input",()=>{routeLimit=18;renderNetwork();});
  $("#eagRouteFilter").addEventListener("change",()=>{routeLimit=18;renderNetwork();});
  $("#eagRouteMoreRoutes").addEventListener("click",()=>{routeLimit+=18;renderNetwork();});
- load();window.setInterval(()=>{if(document.visibilityState==="visible")load();},60000);
+ load();window.setInterval(()=>{if(document.visibilityState==="visible")load();},15 * 60 * 1000);
 })();
