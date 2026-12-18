@@ -9,13 +9,19 @@ const dur=v=>{const n=Math.max(0,Math.round(Number(v)||0)),h=Math.floor(n/60),m=
 function state(title,body){const box=el("section","px-state");box.append(el("h3","",title),el("p","",body));const a=el("a","px-button primary","Open Pilot Dashboard");a.href="ranking.html";box.append(a);root.replaceChildren(box);}
 async function load(){
  if(!token){state("Sign in to My EAG","Your personal statistics are connected to your Echo Air Group pilot account. Sign in through the Pilot Dashboard to continue.");return;}
- try{const r=await fetch(API+"/pilot/dashboard",{headers:{Accept:"application/json",Authorization:"Bearer "+token},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Dashboard request failed.");render(d);}
+ try{const headers={Accept:"application/json",Authorization:"Bearer "+token};const [r,p]=await Promise.all([fetch(API+"/pilot/dashboard",{headers,cache:"no-store"}),fetch(API+"/platform/pilot/profile",{headers,cache:"no-store"}).catch(()=>null)]);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Dashboard request failed.");let profile=null;if(p&&p.ok){const profileData=await p.json().catch(()=>({}));profile=profileData.pilot||null;}render(d,profile);}
  catch(e){const box=el("section","px-state");box.append(el("h3","","Dashboard unavailable"),el("p","",e.message||"Try again later."));const b=el("button","px-button primary","Try again");b.addEventListener("click",load);box.append(b);root.replaceChildren(box);}
 }
-function render(d){
- const p=d.pilot||{},s=d.stats||{},welcome=el("div","px-welcome"),left=el("div","");
- left.append(el("h2","","Welcome back, "+(p.displayName||p.username||"pilot")+"."),el("p","","Verified figures from completed flights imported for your linked NewSky account."));
- welcome.append(left,el("span","px-kicker",p.passportPublic?"FLIGHT PASSPORT · PUBLIC":"FLIGHT PASSPORT · PRIVATE"));
+function render(d,profile){
+ const p=d.pilot||{},person=profile||{},s=d.stats||{},welcome=el("div","px-welcome"),main=el("div","px-welcome-main"),avatar=el("div","px-profile-avatar"),left=el("div","px-welcome-copy");
+ const display=person.displayName||p.displayName||p.username||"pilot";
+ if(person.avatarUrl){const image=el("img","");image.src=(API.endsWith("/api")?API.slice(0,-4):API)+person.avatarUrl;image.alt="Profile photo of "+display;image.loading="lazy";avatar.append(image);}else avatar.textContent=display.slice(0,2).toUpperCase();
+ left.append(el("h2","", "Welcome back, "+display+"."),el("p","",person.bio||"Your verified flying record, statistics and personal tools in one place."));
+ main.append(avatar,left);
+ const tools=el("div","px-welcome-tools");
+ tools.append(el("span","px-kicker",p.passportPublic?"FLIGHT PASSPORT · PUBLIC":"FLIGHT PASSPORT · PRIVATE"));
+ const edit=el("a","px-button","Edit profile ↗");edit.href="ranking.html#pilot-profile-settings";tools.append(edit);
+ welcome.append(main,tools);
  const metrics=el("div","px-stats");
  [["Flights",fmt(s.flights)],["Flight hours",fmt(s.flightHours)+" h"],["Distance flown",fmt(s.distanceKm)+" km"],["Airports",fmt(s.airports)],["Unique routes",fmt(s.routes)],["Aircraft registrations",fmt(s.registrations)]].forEach(([a,b])=>{const x=el("article","px-stat");x.append(el("span","",a),el("strong","",b));metrics.append(x);});
  const head=el("div","px-section-head"),copy=el("div","");copy.append(el("h2","","Recent flights"),el("p","","Latest completed flights linked to your NewSky pilot account."));

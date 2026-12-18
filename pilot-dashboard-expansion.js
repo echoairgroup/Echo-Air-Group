@@ -41,7 +41,7 @@
   async function mount(){
     if(mountStarted)return;mountStarted=true;
     const dashboard=$("#dashboard");if(!dashboard)return;
-    const section=node("section","pilot-profile-settings");
+    const section=node("section","pilot-profile-settings");section.id="pilot-profile-settings";
     section.appendChild(node("div","pilot-profile-settings-head"));
     const head=section.querySelector(".pilot-profile-settings-head");
     const intro=node("div","");
@@ -67,6 +67,7 @@
     form.append(photoBox,fields);
     section.appendChild(form);
     dashboard.appendChild(section);
+    if(location.hash==="#pilot-profile-settings")window.requestAnimationFrame(()=>section.scrollIntoView({behavior:"smooth",block:"start"}));
     file.addEventListener("change",async()=>{
       const selected=file.files&&file.files[0];if(!selected)return;
       if(!["image/jpeg","image/png","image/webp"].includes(selected.type)){status.textContent="Choose a JPG, PNG or WebP image.";file.value="";return;}

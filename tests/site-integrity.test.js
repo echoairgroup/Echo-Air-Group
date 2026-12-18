@@ -504,3 +504,20 @@ test("Route Centre saves routes to the pilot account with collections and revoca
     assert.ok(css.includes(".rc-library-tools"));
     assert.doesNotMatch(html, /Saved locally in this browser on this device/);
 });
+
+
+test("My EAG displays the saved pilot profile and links to the existing profile editor", () => {
+    const page = read("my-eag.html");
+    const script = read("my-eag.js");
+    const profileEditor = read("pilot-dashboard-expansion.js");
+    const styles = read("pilot-experience.css");
+
+    assert.match(page, /id="myEagRoot"/);
+    assert.ok(script.includes("/platform/pilot/profile"));
+    assert.ok(script.includes("person.avatarUrl"));
+    assert.ok(script.includes("person.bio"));
+    assert.ok(script.includes("ranking.html#pilot-profile-settings"));
+    assert.ok(profileEditor.includes('section.id="pilot-profile-settings"'));
+    assert.ok(profileEditor.includes('scrollIntoView'));
+    assert.ok(styles.includes(".px-profile-avatar"));
+});
