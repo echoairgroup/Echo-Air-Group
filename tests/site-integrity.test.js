@@ -214,7 +214,8 @@ test("Route Centre treats recent aircraft as a preference and always falls back 
     const ui = read("route-centre-ui.js");
 
     assert.match(html, /Every aircraft\.<br><span>Every next route\.<\/span>/);
-    assert.match(html, /No 72-hour cutoff and no historical-only fallback/i);
+    assert.match(html, /Older last-known stations remain visible in the register, but they are not proof that an aircraft is still parked there/i);
+    assert.match(html, /Only a fresh Operations verification is labelled as confirmed availability/i);
     assert.match(routeCentre, /buildAircraftBasedRouteCandidates\(routeResult\.rows,aircraft/);
     assert.match(routeCentre, /Route Centre will not invent a route or start it at an airport without a matching aircraft/);
     assert.match(ui, /data\.message \|\| "The route has been matched to a recorded aircraft station\."/);
@@ -247,12 +248,24 @@ test("team page lists the current published Echo Air Group team", () => {
     }
 });
 
-test("boarding pass does not show sample booking information before a booking is confirmed", () => {
+test("the original Booking experience remains unchanged by the website redesign", () => {
     const html = read("booking.html");
     for (const sample of ["EAG123ABC", "ECV000", "11 Aug 2026", "12A", "30 minutes before departure"]) {
         assert.equal(html.includes(sample), false, "Sample boarding-pass value remains: " + sample);
     }
+    assert.match(html, /<title>Book a Flight — Echo Air Group<\/title>/);
     assert.match(html, /id="passBooking">—<\/strong>/);
+    assert.match(html, /id="cardNumber"/);
+    assert.doesNotMatch(html, /Flight Planner|booking-planner\.js/);
+});
+
+test("redesign preserves the original header and excludes Booking from redesign styles", () => {
+    const shell = read("site-shell.js");
+    const styles = read("site-redesign.css");
+    assert.match(shell, /primaryBrandLogo = "https:\/\/lh3\.googleusercontent\.com\/d\/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ/);
+    assert.match(shell, /pageName !== "booking\.html"/);
+    assert.doesNotMatch(shell, /nav-more|Flight Planner|groupSecondaryNavigation/);
+    assert.doesNotMatch(styles.replaceAll(".container:not(#siteHeader .container)", ""), /#siteHeader|\.nav-more/);
 });
 
 test("robots.txt points crawlers to the public sitemap and excludes admin pages", () => {
@@ -421,7 +434,27 @@ test("all visible homepage images are self-hosted and have local source files", 
     assert.match(html, /homepage-photo/);
     assert.ok(ciWorkflow.includes("python3 scripts/vendor-homepage-assets.py"));
     assert.ok(vendorWorkflow.includes("pages build and deployment"));
-    assert.ok(vendorWorkflow.includes("branches: [main]"), "Image vendoring must also support a direct main-branch trigger");
+    assert.match(vendorWorkflow, /branches:\s*\n\s*- main/, "Image vendoring must also support a direct main-branch trigger");
     assert.ok(vendorWorkflow.includes("github.event_name == 'push'"), "A main push must be able to start the first local image upload");
     assert.ok(vendorWorkflow.includes("actions/deploy-pages@v5"));
+});
+
+
+test("redesign uses live homepage metrics while preserving the original Booking and header", () => {
+    const home = read("index.html");
+    const booking = read("booking.html");
+    const shell = read("site-shell.js");
+    const design = read("site-redesign.css");
+
+    for (const metric of ["aircraft", "routes", "flights", "sync"]) {
+        assert.ok(home.includes('data-home-stat="' + metric + '"' ), "Homepage is missing dynamic " + metric + " metric");
+    }
+    assert.doesNotMatch(home, /data-target="100"/);
+    assert.match(booking, /<title>Book a Flight — Echo Air Group<\/title>/);
+    assert.match(booking, /id="cardNumber"/);
+    assert.doesNotMatch(booking, /Flight Planner|booking-planner\.js/);
+    assert.match(shell, /primaryBrandLogo = "https:\/\/lh3\.googleusercontent\.com\/d\/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ/);
+    assert.match(shell, /pageName !== "booking\.html"/);
+    assert.doesNotMatch(shell, /nav-more|Flight Planner|groupSecondaryNavigation/);
+    assert.doesNotMatch(design.replaceAll(".container:not(#siteHeader .container)", ""), /#siteHeader|\.nav-more/);
 });

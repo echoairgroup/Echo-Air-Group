@@ -6,6 +6,15 @@
     const mobileNav = document.getElementById("mobileNav");
     const menuButton = document.getElementById("menuButton");
     const pageName = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
+    const isPreviewHost = /\.onrender\.com$/i.test(window.location.hostname);
+
+    // Apply the shared redesign to every public page except the original Booking experience.
+    if (pageName !== "booking.html") {
+        const redesignStyles = document.createElement("link");
+        redesignStyles.rel = "stylesheet";
+        redesignStyles.href = "site-redesign.css?v=20261218-full-preview";
+        document.head.appendChild(redesignStyles);
+    }
 
     // Use the original photo logo supplied by the site owner.
     // The local wordmark remains only as a fallback if Google rejects the image request.
@@ -138,49 +147,71 @@
     }, { passive: true });
     updateHeader();
 
-    // Install the shared WebControl tracker on every page that uses this site shell.
-    // The homepage has a static copy as a fallback; this check prevents duplicate loading.
-    const webControlSiteId = "12700946-2cf0-4a24-9d0f-f0fa1e719d7f";
-    const webControlSiteKey = "fTb4Bh6XGwu__sPhSwlJ36WIt1MuQTBe";
-    if (!document.querySelector('script[data-site-id="' + webControlSiteId + '"][src*="webcontrol-api.onrender.com/tracker.js"]')) {
-        const trackerScript = document.createElement("script");
-        trackerScript.src = "https://webcontrol-api.onrender.com/tracker.js";
-        trackerScript.async = false;
-        trackerScript.dataset.siteId = webControlSiteId;
-        trackerScript.dataset.siteKey = webControlSiteKey;
-        trackerScript.dataset.consentManaged = "external";
-        trackerScript.dataset.webcontrolTracker = "true";
-        document.body.appendChild(trackerScript);
+    // Production analytics and consent are preserved; preview sessions are not tracked.
+    if (!isPreviewHost) {
+        // Install the shared WebControl tracker on every page that uses this site shell.
+        // The homepage has a static copy as a fallback; this check prevents duplicate loading.
+        const webControlSiteId = "12700946-2cf0-4a24-9d0f-f0fa1e719d7f";
+        const webControlSiteKey = "fTb4Bh6XGwu__sPhSwlJ36WIt1MuQTBe";
+        if (!document.querySelector('script[data-site-id="' + webControlSiteId + '"][src*="webcontrol-api.onrender.com/tracker.js"]')) {
+            const trackerScript = document.createElement("script");
+            trackerScript.src = "https://webcontrol-api.onrender.com/tracker.js";
+            trackerScript.async = false;
+            trackerScript.dataset.siteId = webControlSiteId;
+            trackerScript.dataset.siteKey = webControlSiteKey;
+            trackerScript.dataset.consentManaged = "external";
+            trackerScript.dataset.webcontrolTracker = "true";
+            document.body.appendChild(trackerScript);
+        }
+    
+        // GoatCounter provides basic page-view statistics without cookies or a persistent browser ID.
+        // Install it through the shared shell so every Echo Air Group page is counted consistently.
+        const goatCounterEndpoint = "https://christianohms.goatcounter.com/count";
+        if (
+            !document.querySelector('script[data-eag-goatcounter="true"]') &&
+            !document.querySelector('script[data-goatcounter="' + goatCounterEndpoint + '"]')
+        ) {
+            const goatCounterScript = document.createElement("script");
+            goatCounterScript.src = "https://gc.zgo.at/count.js";
+            goatCounterScript.async = true;
+            goatCounterScript.dataset.goatcounter = goatCounterEndpoint;
+            goatCounterScript.dataset.eagGoatcounter = "true";
+            document.head.appendChild(goatCounterScript);
+        }
+    
+        // Load shared privacy controls only when they are not already present on the page.
+        if (!document.querySelector('link[data-eag-cookie-styles], link[href$="cookie-consent.css"]')) {
+            const consentStyles = document.createElement("link");
+            consentStyles.rel = "stylesheet";
+            consentStyles.href = "cookie-consent.css";
+            consentStyles.dataset.eagCookieStyles = "true";
+            document.head.appendChild(consentStyles);
+        }
+    
+        if (!document.querySelector('script[data-eag-cookie-script], script[src$="cookie-consent.js"]')) {
+            const consentScript = document.createElement("script");
+            consentScript.src = "cookie-consent.js";
+            consentScript.dataset.eagCookieScript = "true";
+            document.body.appendChild(consentScript);
+        }
+    
     }
 
-    // GoatCounter provides basic page-view statistics without cookies or a persistent browser ID.
-    // Install it through the shared shell so every Echo Air Group page is counted consistently.
-    const goatCounterEndpoint = "https://christianohms.goatcounter.com/count";
-    if (
-        !document.querySelector('script[data-eag-goatcounter="true"]') &&
-        !document.querySelector('script[data-goatcounter="' + goatCounterEndpoint + '"]')
-    ) {
-        const goatCounterScript = document.createElement("script");
-        goatCounterScript.src = "https://gc.zgo.at/count.js";
-        goatCounterScript.async = true;
-        goatCounterScript.dataset.goatcounter = goatCounterEndpoint;
-        goatCounterScript.dataset.eagGoatcounter = "true";
-        document.head.appendChild(goatCounterScript);
-    }
-
-    // Load shared privacy controls only when they are not already present on the page.
-    if (!document.querySelector('link[data-eag-cookie-styles], link[href$="cookie-consent.css"]')) {
-        const consentStyles = document.createElement("link");
-        consentStyles.rel = "stylesheet";
-        consentStyles.href = "cookie-consent.css";
-        consentStyles.dataset.eagCookieStyles = "true";
-        document.head.appendChild(consentStyles);
-    }
-
-    if (!document.querySelector('script[data-eag-cookie-script], script[src$="cookie-consent.js"]')) {
-        const consentScript = document.createElement("script");
-        consentScript.src = "cookie-consent.js";
-        consentScript.dataset.eagCookieScript = "true";
-        document.body.appendChild(consentScript);
+    // Prevent test deployments from sending real application or contact submissions.
+    if (isPreviewHost) {
+        document.querySelectorAll('form[action^="https://formsubmit.co"], form[action*="forminit"]').forEach((form) => {
+            form.addEventListener("submit", (event) => {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                let note = form.querySelector(".eag-preview-form-note");
+                if (!note) {
+                    note = document.createElement("p");
+                    note.className = "eag-preview-form-note";
+                    note.setAttribute("role", "status");
+                    form.appendChild(note);
+                }
+                note.textContent = "Form submissions are disabled in this preview. Use the live website for real applications and messages.";
+            }, true);
+        });
     }
 })();
