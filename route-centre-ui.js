@@ -1,11 +1,7 @@
 (() => {
 "use strict";
 
-const isPreviewHost = /\.onrender\.com$/i.test(window.location.hostname);
-const routeCentreApi = isPreviewHost
-  ? "https://echo-air-group-route-centre-api-preview.onrender.com/api"
-  : (window.ECHO_API_URL || "https://echo-air-group-api.onrender.com/api");
-const API = routeCentreApi.replace(/\/$/, "");
+const API = (window.ECHO_API_URL || "https://echo-air-group-api.onrender.com/api").replace(/\/$/, "");
 const STORAGE_KEY = "echo-air-group.route-centre.saved.v1";
 const $ = id => document.getElementById(id);
 const number = value => Number(value || 0).toLocaleString("en-GB");
