@@ -76,11 +76,21 @@ test("shared Routes map renderer works without the Routes page DOM", async () =>
     const airportCsv = [
         '"1","Amsterdam Airport Schiphol","Amsterdam","Netherlands","AMS","EHAM",52.3086,4.7639',
         '"2","Heathrow Airport","London","United Kingdom","LHR","EGLL",51.4700,-0.4543'
-    ].join("\n");
+    ].join("\\n");
+    const ourAirportsCsv = [
+        "id,ident,type,name,latitude_deg,longitude_deg,elevation_ft,continent,iso_country,iso_region,municipality,gps_code,iata_code,local_code,home_link,wikipedia_link,keywords,icao_code",
+        "1,EHAM,large_airport,Amsterdam Airport Schiphol,52.3086,4.7639,-11,EU,NL,NL-NH,Amsterdam,EHAM,AMS,,,,,EHAM",
+        "2,EGLL,large_airport,Heathrow Airport,51.47,-0.4543,83,EU,GB,GB-ENG,London,EGLL,LHR,,,,,EGLL"
+    ].join("\\n");
     const context = {
         window,
         document,
-        fetch: async () => ({ ok: true, text: async () => airportCsv }),
+        fetch: async url => ({
+            ok: true,
+            text: async () => String(url).includes("ourairports-data")
+                ? ourAirportsCsv
+                : airportCsv
+        }),
         setTimeout(callback) { callback(); }
     };
 
