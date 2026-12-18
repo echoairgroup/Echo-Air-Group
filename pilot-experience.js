@@ -187,14 +187,76 @@ function registerPilotExperienceRoutes(app, { query, authenticate }) {
     }
 
     async function passportResponse(user, limit, offset, includePrivate) {
-        const count = await query(
-            "SELECT COUNT(*)::INTEGER AS count FROM flights WHERE user_id = $1 " +
+        const validFlightWhere =
+            "user_id = $1 " +
             "AND UPPER(BTRIM(COALESCE(dep_icao,''))) ~ '^[A-Z0-9]{4}$' " +
             "AND UPPER(BTRIM(COALESCE(arr_icao,''))) ~ '^[A-Z0-9]{4}$' " +
-            "AND UPPER(BTRIM(dep_icao)) <> UPPER(BTRIM(arr_icao))",
-            [user.id]
-        );
-        const flights = await passportFlights(user.id, limit, offset);
+            "AND UPPER(BTRIM(dep_icao)) <> UPPER(BTRIM(arr_icao))";
+
+        const [statsResult, flights, airports, routes, aircraft, months] = await Promise.all([
+            query(
+                "SELECT COUNT(*)::INTEGER AS flight_count, " +
+                "COALESCE(SUM(GREATEST(duration,0)),0)::DOUBLE PRECISION AS total_duration_minutes, " +
+                "COALESCE(SUM(GREATEST(distance,0)),0)::DOUBLE PRECISION AS total_distance_nm, " +
+                "COALESCE(ROUND(AVG(NULLIF(duration,0))::numeric,1),0) AS average_duration_minutes, " +
+                "COALESCE(ROUND(AVG(NULLIF(distance,0))::numeric),0) AS average_distance_nm, " +
+                "COALESCE(MAX(NULLIF(duration,0)),0)::DOUBLE PRECISION AS longest_duration_minutes, " +
+                "COALESCE(MAX(NULLIF(distance,0)),0)::DOUBLE PRECISION AS longest_distance_nm, " +
+                "COUNT(DISTINCT NULLIF(UPPER(BTRIM(aircraft_type)),''))::INTEGER AS aircraft_types, " +
+                "COUNT(DISTINCT NULLIF(UPPER(BTRIM(aircraft_registration)),''))::INTEGER AS registrations, " +
+                "COUNT(DISTINCT (UPPER(BTRIM(dep_icao)) || '>' || UPPER(BTRIM(arr_icao))))::INTEGER AS unique_routes, " +
+                "COUNT(DISTINCT LEFT(BTRIM(dep_time),10)) FILTER (WHERE BTRIM(COALESCE(dep_time,'')) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}')::INTEGER AS active_days, " +
+                "COUNT(DISTINCT LEFT(BTRIM(dep_time),7)) FILTER (WHERE BTRIM(COALESCE(dep_time,'')) ~ '^[0-9]{4}-[0-9]{2}')::INTEGER AS active_months, " +
+                "MIN(NULLIF(BTRIM(dep_time),'')) AS first_flight, MAX(NULLIF(BTRIM(dep_time),'')) AS last_flight, " +
+                "COALESCE(ROUND(AVG(NULLIF(rating,0))::numeric,2),0) AS average_rating " +
+                "FROM flights WHERE " + validFlightWhere,
+                [user.id]
+            ),
+            passportFlights(user.id, limit, offset),
+            query(
+                "SELECT airport, SUM(departures)::INTEGER AS departures, SUM(arrivals)::INTEGER AS arrivals, " +
+                "COUNT(*)::INTEGER AS movements FROM (" +
+                "SELECT UPPER(BTRIM(dep_icao)) AS airport, 1 AS departures, 0 AS arrivals FROM flights WHERE " + validFlightWhere +
+                " UNION ALL SELECT UPPER(BTRIM(arr_icao)) AS airport, 0 AS departures, 1 AS arrivals FROM flights WHERE " + validFlightWhere +
+                ") AS airport_visits GROUP BY airport ORDER BY movements DESC, airport ASC",
+                [user.id]
+            ),
+            query(
+                "SELECT UPPER(BTRIM(dep_icao)) AS departure, UPPER(BTRIM(arr_icao)) AS arrival, " +
+                "COUNT(*)::INTEGER AS flights, COALESCE(SUM(GREATEST(duration,0)),0)::DOUBLE PRECISION AS duration_minutes, " +
+                "COALESCE(SUM(GREATEST(distance,0)),0)::DOUBLE PRECISION AS distance_nm " +
+                "FROM flights WHERE " + validFlightWhere +
+                " GROUP BY UPPER(BTRIM(dep_icao)), UPPER(BTRIM(arr_icao)) " +
+                "ORDER BY flights DESC, departure ASC, arrival ASC LIMIT 350",
+                [user.id]
+            ),
+            query(
+                "SELECT COALESCE(NULLIF(BTRIM(aircraft_type),''), NULLIF(BTRIM(aircraft),''), 'Aircraft not supplied') AS name, " +
+                "COUNT(*)::INTEGER AS flights, " +
+                "COUNT(DISTINCT NULLIF(UPPER(BTRIM(aircraft_registration)),''))::INTEGER AS registrations, " +
+                "COALESCE(SUM(GREATEST(duration,0)),0)::DOUBLE PRECISION AS duration_minutes " +
+                "FROM flights WHERE " + validFlightWhere +
+                " GROUP BY 1 ORDER BY flights DESC, name ASC LIMIT 12",
+                [user.id]
+            ),
+            query(
+                "SELECT LEFT(BTRIM(dep_time),7) AS month, COUNT(*)::INTEGER AS flights " +
+                "FROM flights WHERE " + validFlightWhere +
+                " AND BTRIM(COALESCE(dep_time,'')) ~ '^[0-9]{4}-[0-9]{2}' " +
+                "GROUP BY LEFT(BTRIM(dep_time),7) ORDER BY month ASC",
+                [user.id]
+            )
+        ]);
+
+        const totals = statsResult.rows[0] || {};
+        const flightCount = Number(totals.flight_count || 0);
+        const airportRows = airports.rows.map(row => ({
+            code: row.airport,
+            departures: Number(row.departures || 0),
+            arrivals: Number(row.arrivals || 0),
+            movements: Number(row.movements || 0)
+        }));
+
         return {
             pilot: {
                 username: user.username,
@@ -203,11 +265,49 @@ function registerPilotExperienceRoutes(app, { query, authenticate }) {
                 createdAt: user.created_at
             },
             isPublic: Boolean(user.flight_passport_public),
-            count: Number(count.rows[0] && count.rows[0].count || 0),
+            count: flightCount,
             limit,
             offset,
-            hasMore: offset + flights.length < Number(count.rows[0] && count.rows[0].count || 0),
-            flights
+            hasMore: offset + flights.length < flightCount,
+            flights,
+            stats: {
+                flights: flightCount,
+                flightHours: Math.round(Number(totals.total_duration_minutes || 0) / 60 * 10) / 10,
+                durationMinutes: Math.round(Number(totals.total_duration_minutes || 0)),
+                distanceNm: Math.round(Number(totals.total_distance_nm || 0)),
+                distanceKm: Math.round(Number(totals.total_distance_nm || 0) * 1.852),
+                averageDurationMinutes: Number(totals.average_duration_minutes || 0),
+                averageDistanceNm: Number(totals.average_distance_nm || 0),
+                longestDurationMinutes: Number(totals.longest_duration_minutes || 0),
+                longestDistanceNm: Number(totals.longest_distance_nm || 0),
+                airports: airportRows.length,
+                routes: Number(totals.unique_routes || 0),
+                aircraftTypes: Number(totals.aircraft_types || 0),
+                registrations: Number(totals.registrations || 0),
+                activeDays: Number(totals.active_days || 0),
+                activeMonths: Number(totals.active_months || 0),
+                averageRating: Number(totals.average_rating || 0),
+                firstFlight: totals.first_flight || null,
+                lastFlight: totals.last_flight || null
+            },
+            airports: airportRows,
+            routes: routes.rows.map(row => ({
+                departure: row.departure,
+                arrival: row.arrival,
+                flights: Number(row.flights || 0),
+                durationMinutes: Math.round(Number(row.duration_minutes || 0)),
+                distanceNm: Math.round(Number(row.distance_nm || 0))
+            })),
+            aircraft: aircraft.rows.map(row => ({
+                name: row.name,
+                flights: Number(row.flights || 0),
+                registrations: Number(row.registrations || 0),
+                durationMinutes: Math.round(Number(row.duration_minutes || 0))
+            })),
+            months: months.rows.map(row => ({
+                month: row.month,
+                flights: Number(row.flights || 0)
+            }))
         };
     }
 

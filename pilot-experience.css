@@ -90,3 +90,44 @@
 .px-welcome-copy{min-width:0}
 .px-welcome-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:700px){.px-welcome{align-items:flex-start}.px-welcome-tools{justify-content:flex-start}.px-welcome-main{align-items:flex-start}.px-profile-avatar{flex-basis:54px;width:54px;height:54px}}
+
+
+/* Flight Passport — complete career analytics and airport directory */
+.px-passport-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.px-passport-stat{min-width:0}
+.px-stat-detail{display:block;margin-top:5px;color:var(--px-muted);font-size:9px;line-height:1.45}
+.px-passport-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 22px}
+.px-passport-detail-grid .px-passport-stat{padding:13px 14px}
+.px-passport-detail-grid .px-passport-stat strong{font-size:18px}
+.px-passport-breakdowns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.px-bars{display:grid;gap:12px;padding:15px 16px}
+.px-bar-row{display:grid;gap:6px;min-width:0}
+.px-bar-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0}
+.px-bar-top strong{overflow:hidden;color:#263326;font-size:10px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.px-bar-top span{flex:0 0 auto;color:#758272;font-size:9px;font-weight:700}
+.px-bar-track{height:6px;overflow:hidden;border-radius:20px;background:#edf2e9}
+.px-bar-fill{display:block;height:100%;border-radius:20px;background:#79a82c}
+.px-empty{margin:0;padding:16px;color:var(--px-muted);font-size:10px;line-height:1.6}
+.px-airport-directory-panel{margin:15px 0}
+.px-airport-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:510px;overflow:auto}
+.px-airport-row{display:flex;width:100%;flex-direction:column;gap:6px;padding:12px 15px;border:0;border-bottom:1px solid #edf1eb;background:#fff;text-align:left;cursor:pointer;transition:background .15s ease}
+.px-airport-row:hover{background:#f5f8f1}
+.px-airport-main,.px-airport-details{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.px-airport-main strong{flex:0 0 auto;color:#537b1d;font-size:12px;font-weight:900;letter-spacing:.04em}
+.px-airport-main span{overflow:hidden;color:#263326;font-size:10px;font-weight:750;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.px-airport-details{color:#7b8778;font-size:9px;line-height:1.5}
+.px-airport-details span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-airport-details span:last-child{flex:0 0 auto}
+.px-airport-tooltip{border:1px solid #dfe8d8;border-radius:6px;background:#fff;color:#233021;font-size:10px;font-weight:800;box-shadow:0 4px 14px #1824131a}
+#flightPassportMap .leaflet-popup-content{margin:10px 12px;font-size:10px;line-height:1.6}
+#flightPassportMap .leaflet-popup-content strong{display:block;margin-bottom:3px;color:#557d20;font-size:13px}
+@media(max-width:850px){
+ .px-passport-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .px-passport-breakdowns{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+ .px-passport-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .px-passport-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .px-airport-directory{grid-template-columns:1fr;max-height:420px}
+ .px-airport-main span{max-width:65%}
+}
