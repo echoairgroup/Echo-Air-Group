@@ -88,7 +88,7 @@
       <div class="rc-hero-copy">
         <span class="rc-kicker"><i></i> ECHO AIR GROUP · OPERATIONS INTELLIGENCE</span>
         <h1>Every aircraft.<br><span>Every next route.</span></h1>
-        <p>One aircraft register built from the full imported NewSky flight history and Operations records. Route suggestions start at a recorded aircraft station — never at a random airport.</p>
+        <p>One aircraft register built from the full imported NewSky flight history and Operations records. Route suggestions are built from real aircraft records and completed NewSky routes. Recorded arrivals are clearly distinguished from Operations-confirmed availability.</p>
         <div class="rc-hero-actions">
           <a class="rc-button rc-button-light" href="#generator">Build a route <span>↗</span></a>
           <a class="rc-text-link" href="#fleet">Explore the aircraft register ↓</a>
@@ -97,7 +97,7 @@
       <aside class="rc-hero-status" aria-live="polite">
         <div class="rc-live-heading"><span class="rc-pulse"></span> AIRLINE DATA CONNECTION</div>
         <strong id="rcConnectionStatus">Connecting to Echo Air Group data…</strong>
-        <p id="rcSyncStatus">Loading imported NewSky records and Operations locations.</p>
+        <p id="rcSyncStatus">Loading the aircraft register, imported flight history and Operations verification.</p>
         <div class="rc-hero-metrics">
           <div><strong id="rcAircraftCount">—</strong><span>Registrations</span></div>
           <div><strong id="rcScheduleCount">—</strong><span>Imported flights</span></div>
@@ -203,7 +203,7 @@
 
             <div class="rc-generator-assurance">
               <span class="rc-assurance-icon">✓</span>
-              <div><strong>Aircraft location is always used</strong><p>No 72-hour cutoff and no historical-only fallback. If no real aircraft and matching flown route exist, the generator explains why.</p></div>
+              <div><strong>Every location is clearly qualified</strong><p>Older last-known stations remain visible in the register, but they are not proof that an aircraft is still parked there. Only a fresh Operations verification is labelled as confirmed availability. Check NewSky before departure.</p></div>
             </div>
 
             <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate route</span><b>↗</b></button>
