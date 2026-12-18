@@ -5693,7 +5693,63 @@ registerPlatformRoutes(app, {
     }
 });
 
+
 registerOperationsRoutes(app, { query, pool, authenticate });
+
+// Preview-only Route Centre bridge. The upstream endpoints are public reads;
+// POST /generate only calculates a suggestion and performs no database writes.
+// Never forward admin, fleet-state, assignment, or other mutating endpoints.
+const routeCentreReadUpstream = "https://echo-air-group-api.onrender.com/api";
+async function forwardRouteCentreRead(req, res, upstreamPath, body) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+        const options = {
+            method: req.method,
+            headers: { Accept: "application/json" },
+            signal: controller.signal,
+            cache: "no-store"
+        };
+        if (req.method === "POST") {
+            options.headers["Content-Type"] = "application/json";
+            options.body = JSON.stringify(body);
+        }
+        const upstream = await fetch(routeCentreReadUpstream + upstreamPath, options);
+        const responseBody = await upstream.text();
+        res.set("Cache-Control", "no-store");
+        const contentType = upstream.headers.get("content-type");
+        if (contentType) res.set("Content-Type", contentType);
+        return res.status(upstream.status).send(responseBody);
+    } catch (error) {
+        console.error("Preview Route Centre read proxy failed:", error.message);
+        return res.status(503).json({
+            error: "The Route Centre data service is temporarily unavailable."
+        });
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+app.get("/api/operations/route-centre", (req, res) =>
+    forwardRouteCentreRead(req, res, "/operations/route-centre")
+);
+app.get("/api/operations/route-centre/aircraft", (req, res) =>
+    forwardRouteCentreRead(req, res, "/operations/route-centre/aircraft")
+);
+app.post("/api/operations/route-centre/generate", (req, res) => {
+    const input = req.body || {};
+    const body = {
+        region: input.region === "europe" ? "europe" : "all",
+        maxDurationMinutes: Number(input.maxDurationMinutes),
+        legs: Number(input.legs),
+        aircraftType: String(input.aircraftType || "").slice(0, 20),
+        excludeRoutes: Array.isArray(input.excludeRoutes)
+            ? input.excludeRoutes.slice(0, 30).map(value => String(value).slice(0, 40))
+            : []
+    };
+    return forwardRouteCentreRead(req, res, "/operations/route-centre/generate", body);
+});
+
 
 // ============================================================
 // 404
