@@ -528,8 +528,13 @@ test("Flight Passport privacy and aircraft detail records use imported NewSky da
     assert.match(passportPage, /flown-routes\.js/);
     assert.ok(passportScript.includes("window.EAGFlownRouteMap"));
     assert.ok(passportScript.includes("renderer.render"));
+    assert.ok(passportScript.includes("const routeRecords=routeStats.map"));
+    assert.ok(passportScript.includes("mappedRoutes+\" of \"+totalRoutes"));
     assert.ok(sharedRouteMap.includes("loadAirports:codes"));
     assert.ok(sharedRouteMap.includes("bindTooltip(code+"));
+    assert.ok(sharedRouteMap.includes("ourairports-data/main/airports.csv"));
+    assert.ok(sharedRouteMap.includes("openflights/master/data/airports.dat"));
+    assert.ok(sharedRouteMap.includes("unmappedRoutes:pairs.size-mappedRoutes"));
     assert.ok(passportScript.includes("passportAirportDirectory"));
     assert.ok(passportScript.includes("passportDetailMetrics"));
     assert.ok(passportScript.includes("renderAnalytics"));
@@ -537,6 +542,7 @@ test("Flight Passport privacy and aircraft detail records use imported NewSky da
     assert.ok(experienceApi.includes("averageDistanceNm"));
     assert.ok(experienceApi.includes("airports: airportRows"));
     assert.ok(experienceApi.includes("routes: routes.rows"));
+    assert.doesNotMatch(experienceApi, /LIMIT 350/);
     assert.ok(airportApi.includes("municipality"));
     assert.ok(airportApi.includes("country:"));
     assert.match(aircraftPage, /id="aircraftHistory"/);
