@@ -219,7 +219,7 @@ function registerPilotExperienceRoutes(app, { query, authenticate }) {
                 "SELECT UPPER(BTRIM(dep_icao)) AS airport, 1 AS departures, 0 AS arrivals FROM flights WHERE " + validFlightWhere +
                 " UNION ALL SELECT UPPER(BTRIM(arr_icao)) AS airport, 0 AS departures, 1 AS arrivals FROM flights WHERE " + validFlightWhere +
                 ") AS airport_visits GROUP BY airport ORDER BY movements DESC, airport ASC",
-                [user.id, user.id]
+                [user.id]
             ),
             query(
                 "SELECT UPPER(BTRIM(dep_icao)) AS departure, UPPER(BTRIM(arr_icao)) AS arrival, " +
