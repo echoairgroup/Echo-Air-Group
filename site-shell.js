@@ -8,14 +8,18 @@
     const pageName = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
     const isPreviewHost = /\.onrender\.com$/i.test(window.location.hostname);
 
-    const redesignStyles = document.createElement("link");
-    redesignStyles.rel = "stylesheet";
-    redesignStyles.href = "site-redesign.css?v=20261218-full-preview";
-    document.head.appendChild(redesignStyles);
+    // Apply the shared redesign to every public page except the original Booking experience.
+    if (pageName !== "booking.html") {
+        const redesignStyles = document.createElement("link");
+        redesignStyles.rel = "stylesheet";
+        redesignStyles.href = "site-redesign.css?v=20261218-full-preview";
+        document.head.appendChild(redesignStyles);
+    }
 
-    // Keep site branding self-hosted so headers and footers do not depend on temporary image hosts.
-    const primaryBrandLogo = "brand-mark.svg";
-    const fallbackBrandLogo = "echo-air-group-logo.svg";
+    // Use the original photo logo supplied by the site owner.
+    // The local wordmark remains only as a fallback if Google rejects the image request.
+    const primaryBrandLogo = "https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913";
+    const fallbackBrandLogo = "echo-air-group-logo.svg?v=20261101-7";
 
     document.querySelectorAll("#siteHeader .brand-logo, footer .brand-logo").forEach((image) => {
         image.alt = "Echo Air Group logo";
@@ -25,20 +29,6 @@
             image.src = fallbackBrandLogo;
         };
         image.src = primaryBrandLogo;
-    });
-
-    document.querySelectorAll('link[rel~="icon"]').forEach((iconLink) => {
-        iconLink.href = "brand-mark.svg";
-        iconLink.type = "image/svg+xml";
-    });
-
-    document.querySelectorAll("footer .footer-social a").forEach((link) => {
-        const image = link.querySelector("img");
-        if (!image) return;
-        const href = (link.href || "").toLowerCase();
-        if (href.includes("discord")) image.src = "assets/homepage/discord-icon.svg";
-        if (href.includes("tiktok")) image.src = "assets/homepage/tiktok-icon.svg";
-        image.alt = "";
     });
 
     const activePage = {
@@ -91,38 +81,6 @@
             link.setAttribute("href", "index.html" + link.getAttribute("href"));
         });
     }
-
-
-    // Keep the main navigation focused. Secondary destinations live in one accessible More menu.
-    function groupSecondaryNavigation(container) {
-        if (!container || container.querySelector(".nav-more")) return;
-        const secondaryPages = new Set([
-            "team.html", "join.html", "manual.html", "contact.html",
-            "academy.html", "ranking.html", "booking.html"
-        ]);
-        const secondaryLinks = Array.from(container.querySelectorAll(":scope > a")).filter((link) => {
-            const href = (link.getAttribute("href") || "").split("#")[0].toLowerCase();
-            return secondaryPages.has(href);
-        });
-        if (!secondaryLinks.length) return;
-
-        const details = document.createElement("details");
-        details.className = "nav-more";
-        const summary = document.createElement("summary");
-        summary.innerHTML = '<span>More</span><span class="nav-more-chevron" aria-hidden="true">⌄</span>';
-        const panel = document.createElement("div");
-        panel.className = "nav-more-panel";
-        secondaryLinks.forEach((link) => panel.appendChild(link));
-        details.append(summary, panel);
-        container.appendChild(details);
-    }
-
-    groupSecondaryNavigation(document.querySelector("#siteHeader .navlinks"));
-
-    // This page plans from real flown routes; it does not sell tickets.
-    document.querySelectorAll('a[href="booking.html"]').forEach((link) => {
-        link.textContent = "Flight Planner";
-    });
 
     // Keep desktop and mobile navigation in sync, including assistive technology.
     document.querySelectorAll("#siteHeader .navlinks a, #siteHeader #mobileNav a").forEach((link) => {
@@ -189,55 +147,57 @@
     }, { passive: true });
     updateHeader();
 
-    // Tracking and consent tools are intentionally disabled on the isolated preview host.
+    // Production analytics and consent are preserved; preview sessions are not tracked.
     if (!isPreviewHost) {
-    // Install the shared WebControl tracker on every page that uses this site shell.
-    // The homepage has a static copy as a fallback; this check prevents duplicate loading.
-    const webControlSiteId = "12700946-2cf0-4a24-9d0f-f0fa1e719d7f";
-    const webControlSiteKey = "fTb4Bh6XGwu__sPhSwlJ36WIt1MuQTBe";
-    if (!document.querySelector('script[data-site-id="' + webControlSiteId + '"][src*="webcontrol-api.onrender.com/tracker.js"]')) {
-        const trackerScript = document.createElement("script");
-        trackerScript.src = "https://webcontrol-api.onrender.com/tracker.js";
-        trackerScript.async = false;
-        trackerScript.dataset.siteId = webControlSiteId;
-        trackerScript.dataset.siteKey = webControlSiteKey;
-        trackerScript.dataset.consentManaged = "external";
-        trackerScript.dataset.webcontrolTracker = "true";
-        document.body.appendChild(trackerScript);
+        // Install the shared WebControl tracker on every page that uses this site shell.
+        // The homepage has a static copy as a fallback; this check prevents duplicate loading.
+        const webControlSiteId = "12700946-2cf0-4a24-9d0f-f0fa1e719d7f";
+        const webControlSiteKey = "fTb4Bh6XGwu__sPhSwlJ36WIt1MuQTBe";
+        if (!document.querySelector('script[data-site-id="' + webControlSiteId + '"][src*="webcontrol-api.onrender.com/tracker.js"]')) {
+            const trackerScript = document.createElement("script");
+            trackerScript.src = "https://webcontrol-api.onrender.com/tracker.js";
+            trackerScript.async = false;
+            trackerScript.dataset.siteId = webControlSiteId;
+            trackerScript.dataset.siteKey = webControlSiteKey;
+            trackerScript.dataset.consentManaged = "external";
+            trackerScript.dataset.webcontrolTracker = "true";
+            document.body.appendChild(trackerScript);
+        }
+    
+        // GoatCounter provides basic page-view statistics without cookies or a persistent browser ID.
+        // Install it through the shared shell so every Echo Air Group page is counted consistently.
+        const goatCounterEndpoint = "https://christianohms.goatcounter.com/count";
+        if (
+            !document.querySelector('script[data-eag-goatcounter="true"]') &&
+            !document.querySelector('script[data-goatcounter="' + goatCounterEndpoint + '"]')
+        ) {
+            const goatCounterScript = document.createElement("script");
+            goatCounterScript.src = "https://gc.zgo.at/count.js";
+            goatCounterScript.async = true;
+            goatCounterScript.dataset.goatcounter = goatCounterEndpoint;
+            goatCounterScript.dataset.eagGoatcounter = "true";
+            document.head.appendChild(goatCounterScript);
+        }
+    
+        // Load shared privacy controls only when they are not already present on the page.
+        if (!document.querySelector('link[data-eag-cookie-styles], link[href$="cookie-consent.css"]')) {
+            const consentStyles = document.createElement("link");
+            consentStyles.rel = "stylesheet";
+            consentStyles.href = "cookie-consent.css";
+            consentStyles.dataset.eagCookieStyles = "true";
+            document.head.appendChild(consentStyles);
+        }
+    
+        if (!document.querySelector('script[data-eag-cookie-script], script[src$="cookie-consent.js"]')) {
+            const consentScript = document.createElement("script");
+            consentScript.src = "cookie-consent.js";
+            consentScript.dataset.eagCookieScript = "true";
+            document.body.appendChild(consentScript);
+        }
+    
     }
 
-    // GoatCounter provides basic page-view statistics without cookies or a persistent browser ID.
-    // Install it through the shared shell so every Echo Air Group page is counted consistently.
-    const goatCounterEndpoint = "https://christianohms.goatcounter.com/count";
-    if (
-        !document.querySelector('script[data-eag-goatcounter="true"]') &&
-        !document.querySelector('script[data-goatcounter="' + goatCounterEndpoint + '"]')
-    ) {
-        const goatCounterScript = document.createElement("script");
-        goatCounterScript.src = "https://gc.zgo.at/count.js";
-        goatCounterScript.async = true;
-        goatCounterScript.dataset.goatcounter = goatCounterEndpoint;
-        goatCounterScript.dataset.eagGoatcounter = "true";
-        document.head.appendChild(goatCounterScript);
-    }
-
-    // Load shared privacy controls only when they are not already present on the page.
-    if (!document.querySelector('link[data-eag-cookie-styles], link[href$="cookie-consent.css"]')) {
-        const consentStyles = document.createElement("link");
-        consentStyles.rel = "stylesheet";
-        consentStyles.href = "cookie-consent.css";
-        consentStyles.dataset.eagCookieStyles = "true";
-        document.head.appendChild(consentStyles);
-    }
-
-    if (!document.querySelector('script[data-eag-cookie-script], script[src$="cookie-consent.js"]')) {
-        const consentScript = document.createElement("script");
-        consentScript.src = "cookie-consent.js";
-        consentScript.dataset.eagCookieScript = "true";
-        document.body.appendChild(consentScript);
-    }
-    }
-
+    // Prevent test deployments from sending real application or contact submissions.
     if (isPreviewHost) {
         document.querySelectorAll('form[action^="https://formsubmit.co"], form[action*="forminit"]').forEach((form) => {
             form.addEventListener("submit", (event) => {
