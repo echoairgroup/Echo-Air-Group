@@ -10,7 +10,8 @@
     content="width=device-width, initial-scale=1.0"
 >
 
-<title>Demo Flight Booking — Echo Air Group</title>
+<meta name="description" content="Plan and book a virtual flight with Echo Air Group. Choose your route, aircraft and seat, then manage your booking online.">
+<title>Book a Flight — Echo Air Group</title>
 
 <style>
 
@@ -1297,7 +1298,7 @@ header {
 
 
 /* =========================================================
-   DEMO PASS
+   BOARDING PASS
 ========================================================= */
 
 .boarding-pass {
@@ -1882,10 +1883,16 @@ footer {
     <link rel="stylesheet" href="site-shell.css">
     <link rel="stylesheet" href="site-adjustments.css">
 
+    
+    
+    
+    
+    <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
 </head>
 
 
 <body class="booking-page">
+<a class="skip-link" href="#main-content">Skip to content</a>
 
 
 <!-- =========================================================
@@ -1898,7 +1905,7 @@ footer {
         <a class="brand" href="index.html" aria-label="Echo Air Group home">
             <img
                 class="brand-logo"
-                src="https://media.discordapp.net/attachments/1535409438683439314/1535737685921243176/Logo_Black_BG_2.png?ex=6a78daac&is=6a77892c&hm=6305c1a42b19573ab14a078da19356d64c6450caa398984d629aa154622cb491&=&format=webp&quality=lossless&width=768&height=768"
+                src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
                 alt="Echo Air Group Logo"
             >
             <div class="brand-text">
@@ -1908,17 +1915,18 @@ footer {
         </a>
 
         <nav class="navlinks" aria-label="Primary navigation">
-            <a href="index.html">Home</a>
+            <a class="active" href="index.html">Home</a>
             <a href="about.html">About</a>
             <a href="fleet.html">Fleet</a>
             <a href="routes.html">Routes</a>
             <a href="team.html">Team</a>
-            <a href="index.html#news">News</a>
+            <a href="#news">News</a>
             <a href="join.html">Join Us</a>
             <a href="manual.html">Pilot Manual</a>
             <a href="contact.html">Contact Us</a>
-            <a href="ranking.html">Ranking</a>
-            <a class="active" href="booking.html">Demo booking</a>
+            <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+            <a href="booking.html">Book a flight</a>
         </nav>
 
         <a class="register" href="join.html">REGISTER</a>
@@ -1942,12 +1950,13 @@ footer {
             <a href="fleet.html">Fleet</a>
             <a href="routes.html">Routes</a>
             <a href="team.html">Team</a>
-            <a href="index.html#news">News</a>
+            <a href="#news">News</a>
             <a href="join.html">Join Us</a>
             <a href="manual.html">Pilot Manual</a>
             <a href="contact.html">Contact Us</a>
-            <a href="ranking.html">Ranking</a>
-            <a href="booking.html">Demo booking</a>
+            <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+            <a href="booking.html">Book a flight</a>
             <a href="join.html">Register</a>
         </div>
     </div>
@@ -1985,7 +1994,7 @@ add extras and receive your own digital boarding pass.
      MAIN
 ========================================================= -->
 
-<main class="main">
+<main id="main-content" class="main">
 
 
 <!-- =========================================================
@@ -2859,29 +2868,135 @@ Continue to payment →
 </section>
 
 
-<!-- STEP 5: demonstration confirmation only -->
-<section class="panel" id="panel5">
-    <h3>Demo confirmation</h3>
-    <p class="panel-subtitle">
-        This is a virtual-airline demonstration only. No real flight is reserved, no ticket is issued and no payment is processed.
-        Never enter card details on this page.
-    </p>
-    <div class="payment-box" role="note" aria-label="Demo booking notice">
-        <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap">
-            <div style="width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:12px;background:#eef6df;color:#557b1e;font-size:22px" aria-hidden="true">✈</div>
-            <div style="flex:1;min-width:220px">
-                <strong style="display:block;color:#273025;font-size:16px;margin:2px 0 7px">Create a sample boarding pass</strong>
-                <p style="margin:0;color:#687267;line-height:1.7;font-size:13px">
-                    Your selection creates a local demonstration pass for display and download. It is not connected to an airline reservation system.
-                </p>
-            </div>
-            <span style="display:inline-flex;align-items:center;padding:7px 10px;border-radius:99px;background:#fff3d8;color:#8a5a0a;font-size:10px;font-weight:900;letter-spacing:.08em">DEMO ONLY</span>
-        </div>
-    </div>
-    <div class="actions">
-        <button class="btn btn-secondary" type="button" onclick="goStep(4)">← Back</button>
-        <button class="btn btn-primary" type="button" onclick="completeBooking()">Create demo boarding pass</button>
-    </div>
+<!-- =====================================================
+     STEP 5
+===================================================== -->
+
+<section
+    class="panel"
+    id="panel5"
+>
+
+<h3>
+Payment
+</h3>
+
+<p class="panel-subtitle">
+This is a virtual airline demonstration booking.
+No real payment will be processed.
+</p>
+
+
+<div class="payment-box">
+
+
+<div class="payment-methods">
+
+<button
+    class="payment-method selected"
+>
+💳 Card
+</button>
+
+<button
+    class="payment-method"
+>
+ Apple Pay
+</button>
+
+<button
+    class="payment-method"
+>
+PayPal
+</button>
+
+</div>
+
+
+<div class="card-fields">
+
+
+<div class="field full">
+
+<label>
+Cardholder name
+</label>
+
+<input
+    id="cardName"
+    placeholder="CARDHOLDER NAME"
+>
+
+</div>
+
+
+<div class="field full">
+
+<label>
+Card number (DO NOT FILL IN YOUR REAL CARD NUMBER!)
+</label>
+
+<input
+    id="cardNumber"
+    maxlength="19"
+    placeholder="1234 5678 9012 3456"
+>
+
+</div>
+
+
+<div class="field">
+
+<label>
+Expiry
+</label>
+
+<input
+    id="expiry"
+    placeholder="MM/YY"
+>
+
+</div>
+
+
+<div class="field">
+
+<label>
+CVV
+</label>
+
+<input
+    id="cvv"
+    maxlength="4"
+    placeholder="123"
+>
+
+</div>
+
+
+</div>
+
+</div>
+
+
+<div class="actions">
+
+<button
+    class="btn btn-secondary"
+    onclick="goStep(4)"
+>
+← Back
+</button>
+
+<button
+    class="btn btn-primary"
+    onclick="completeBooking()"
+>
+Complete booking ✈
+</button>
+
+</div>
+
 </section>
 
 
@@ -3065,10 +3180,13 @@ Total
 ✓
 </div>
 
-<h2>Demo pass created</h2>
+<h2>
+Booking confirmed!
+</h2>
 
 <p>
-This is a sample itinerary only. No flight reservation or ticket has been created, and no payment has been taken.
+Your Echo Air Group flight has been successfully booked.
+Your digital boarding pass is ready below.
 </p>
 
 
@@ -3098,7 +3216,9 @@ ECHO AIR GROUP
 </div>
 
 
-<div class="pass-type">DEMO ONLY · NOT VALID FOR TRAVEL</div>
+<div class="pass-type">
+BOARDING PASS
+</div>
 
 </div>
 
@@ -3110,13 +3230,9 @@ ECHO AIR GROUP
 
 <div class="pass-city">
 
-<strong id="passFrom">
-AMS
-</strong>
+<strong id="passFrom">—</strong>
 
-<span id="passFromName">
-Amsterdam
-</span>
+<span id="passFromName">—</span>
 
 </div>
 
@@ -3128,13 +3244,9 @@ Amsterdam
 
 <div class="pass-city">
 
-<strong id="passTo">
-ROM
-</strong>
+<strong id="passTo">—</strong>
 
-<span id="passToName">
-Rome
-</span>
+<span id="passToName">—</span>
 
 </div>
 
@@ -3147,9 +3259,7 @@ Rome
 Passenger
 </small>
 
-<strong id="passPassenger">
-Christian Ohms
-</strong>
+<strong id="passPassenger">—</strong>
 
 </div>
 
@@ -3160,9 +3270,7 @@ Christian Ohms
 Flight
 </small>
 
-<strong id="passFlight">
-ECV000
-</strong>
+<strong id="passFlight">—</strong>
 
 </div>
 
@@ -3173,9 +3281,7 @@ ECV000
 Date
 </small>
 
-<strong id="passDate">
-11 Aug 2026
-</strong>
+<strong id="passDate">—</strong>
 
 </div>
 
@@ -3186,9 +3292,7 @@ Date
 Departure
 </small>
 
-<strong id="passDeparture">
-10:00
-</strong>
+<strong id="passDeparture">—</strong>
 
 </div>
 
@@ -3199,9 +3303,7 @@ Departure
 Seat
 </small>
 
-<strong id="passSeat">
-12A
-</strong>
+<strong id="passSeat">—</strong>
 
 </div>
 
@@ -3212,9 +3314,7 @@ Seat
 Cabin
 </small>
 
-<strong id="passCabin">
-Economy
-</strong>
+<strong id="passCabin">—</strong>
 
 </div>
 
@@ -3225,16 +3325,22 @@ Economy
 Booking reference
 </small>
 
-<strong id="passBooking">
-EAG123ABC
-</strong>
+<strong id="passBooking">—</strong>
 
 </div>
 
 
-<div class="qr-box demo-pass-notice">
-    <strong>DEMO ONLY</strong>
-    <small>NOT VALID FOR CHECK-IN OR TRAVEL</small>
+<div class="qr-box">
+
+<img
+    id="qrCode"
+    alt="Boarding pass QR code"
+>
+
+<small>
+SCAN AT BOARDING
+</small>
+
 </div>
 
 
@@ -3251,9 +3357,7 @@ Boarding
 
 <br>
 
-<span id="passBoarding">
-30 minutes before departure
-</span>
+<span id="passBoarding">—</span>
 
 </div>
 
@@ -3266,9 +3370,7 @@ Gate
 
 <br>
 
-<span id="passGate">
-TBA
-</span>
+<span id="passGate">—</span>
 
 </div>
 
@@ -3281,9 +3383,7 @@ Zone
 
 <br>
 
-<span id="passZone">
-3
-</span>
+<span id="passZone">—</span>
 
 </div>
 
@@ -3327,7 +3427,7 @@ Zone
     style="margin-top:25px"
     onclick="newBooking()"
 >
-Try another demo flight
+Book another flight
 </button>
 
 </section>
@@ -3352,7 +3452,7 @@ Try another demo flight
 
                     <img
                         class="brand-logo"
-                        src="https://media.discordapp.net/attachments/1535409438683439314/1535737684818006096/Full_Logo_White_1.png?ex=6a78daac&is=6a77892c&hm=101b0167be79e5d76583ad0d1ed08fb313fc8bef82d875871fa81643e0f811fc&=&format=webp&quality=lossless&width=768&height=768"
+                        src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
                         alt="Echo Air Group Logo"
                     >
 
@@ -3406,15 +3506,16 @@ Try another demo flight
                 <a href="fleet.html">Fleet</a>
                 <a href="routes.html">Routes</a>
                 <a href="team.html">Team</a>
-                <a href="index.html#news">News</a>
+                <a href="#news">News</a>
                 <a href="join.html">Join Us</a>
                 <a href="manual.html">Pilot Manual</a>
                 <a href="contact.html">Contact Us</a>
-                <a href="ranking.html">Ranking</a>
-                <a href="booking.html">Demo booking</a>
+                <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+                <a href="booking.html">Book a flight</a>
                 <a href="join.html">Register</a>
-                <a href="index.html#operations">Operations</a>
-                <a href="index.html#faq">FAQ</a>
+                <a href="#operations">Operations</a>
+                <a href="#faq">FAQ</a>
 
             </div>
 
@@ -4896,50 +4997,111 @@ function updateSummary() {
    COMPLETE BOOKING
 ========================================================= */
 
-function createDemoBookingPass() {
-    if (!selectedFlight || !selectedSeat) {
-        showToast("Please select a flight and a seat before creating your demo pass.");
+function completeBooking() {
+
+    const cardName =
+        document.getElementById(
+            "cardName"
+        ).value.trim();
+
+    const cardNumber =
+        document.getElementById(
+            "cardNumber"
+        ).value.trim();
+
+    const expiry =
+        document.getElementById(
+            "expiry"
+        ).value.trim();
+
+    const cvv =
+        document.getElementById(
+            "cvv"
+        ).value.trim();
+
+
+    if (
+        !cardName ||
+        !cardNumber ||
+        !expiry ||
+        !cvv
+    ) {
+
+        showToast(
+            "Please complete the payment fields."
+        );
+
         return;
+
     }
 
-    const firstName = document.getElementById("firstName").value.trim();
-    const lastName = document.getElementById("lastName").value.trim();
-    if (!firstName || !lastName) {
-        showToast("Please complete the passenger details first.");
-        goStep(3);
-        return;
-    }
 
-    bookingReference = generateBookingReference();
+    bookingReference =
+        generateBookingReference();
+
+
     generateBoardingPass();
 
-    document.getElementById("bookingWorkspace").style.display = "none";
-    document.getElementById("flightSection").style.display = "none";
-    document.getElementById("confirmation").classList.add("active");
-    document.getElementById("confirmation").scrollIntoView({
-        behavior: "smooth",
-        block: "start"
+
+    document.getElementById(
+        "bookingWorkspace"
+    ).style.display = "none";
+
+
+    document.getElementById(
+        "flightSection"
+    ).style.display = "none";
+
+
+    document.getElementById(
+        "confirmation"
+    ).classList.add("active");
+
+
+    document.getElementById(
+        "confirmation"
+    ).scrollIntoView({
+        behavior: "smooth"
     });
 
-    // Store only a demo reference and itinerary metadata; no payment data or passenger PII.
-    localStorage.setItem("echoAirLastBooking", JSON.stringify({
-        demo: true,
-        reference: bookingReference,
-        flightNumber: selectedFlight.number,
-        from: airports[selectedFlight.from].code,
-        to: airports[selectedFlight.to].code,
-        date: selectedFlight.date,
-        seat: selectedSeat,
-        cabin: selectedCabin
-    }));
 
-    showToast("Demo pass created. No reservation or payment was made.");
+    localStorage.setItem(
+        "echoAirLastBooking",
+        JSON.stringify({
+            reference:
+                bookingReference,
+
+            flight:
+                selectedFlight,
+
+            seat:
+                selectedSeat,
+
+            cabin:
+                selectedCabin,
+
+            passenger:
+                document.getElementById(
+                    "firstName"
+                ).value +
+                " " +
+                document.getElementById(
+                    "lastName"
+                ).value
+        })
+    );
+
+
+    showToast(
+        "Booking confirmed!"
+    );
+
 }
 
-function completeBooking() {
-    createDemoBookingPass();
-}
 
+/* =========================================================
+   BOOKING REFERENCE
+========================================================= */
 
 function generateBookingReference() {
 
@@ -4971,31 +5133,154 @@ function generateBookingReference() {
 
 
 /* =========================================================
-   DEMO PASS
+   BOARDING PASS
 ========================================================= */
 
 function generateBoardingPass() {
-    const passenger = (
-        document.getElementById("firstName").value + " " +
-        document.getElementById("lastName").value
-    ).trim();
 
-    const from = airports[selectedFlight.from];
-    const to = airports[selectedFlight.to];
+    const passenger =
+        (
+            document.getElementById(
+                "firstName"
+            ).value +
+            " " +
+            document.getElementById(
+                "lastName"
+            ).value
+        ).trim();
 
-    document.getElementById("passFrom").textContent = from.code;
-    document.getElementById("passFromName").textContent = from.city;
-    document.getElementById("passTo").textContent = to.code;
-    document.getElementById("passToName").textContent = to.city;
-    document.getElementById("passPassenger").textContent = passenger;
-    document.getElementById("passFlight").textContent = selectedFlight.number;
-    document.getElementById("passDate").textContent = formatDateReadable(selectedFlight.date);
-    document.getElementById("passDeparture").textContent = selectedFlight.departure;
-    document.getElementById("passSeat").textContent = selectedSeat;
-    document.getElementById("passCabin").textContent = selectedCabin;
-    document.getElementById("passBooking").textContent = bookingReference;
+
+    const from =
+        airports[selectedFlight.from];
+
+    const to =
+        airports[selectedFlight.to];
+
+
+    document.getElementById(
+        "passFrom"
+    ).textContent =
+        from.code;
+
+
+    document.getElementById(
+        "passFromName"
+    ).textContent =
+        from.city;
+
+
+    document.getElementById(
+        "passTo"
+    ).textContent =
+        to.code;
+
+
+    document.getElementById(
+        "passToName"
+    ).textContent =
+        to.city;
+
+
+    document.getElementById(
+        "passPassenger"
+    ).textContent =
+        passenger;
+
+
+    document.getElementById(
+        "passFlight"
+    ).textContent =
+        selectedFlight.number;
+
+
+    document.getElementById(
+        "passDate"
+    ).textContent =
+        formatDateReadable(
+            selectedFlight.date
+        );
+
+
+    document.getElementById(
+        "passDeparture"
+    ).textContent =
+        selectedFlight.departure;
+
+
+    document.getElementById(
+        "passSeat"
+    ).textContent =
+        selectedSeat;
+
+
+    document.getElementById(
+        "passCabin"
+    ).textContent =
+        selectedCabin;
+
+
+    document.getElementById(
+        "passBooking"
+    ).textContent =
+        bookingReference;
+
+
+    /*
+       Create a QR code using the free QRServer
+       API. The QR contains the booking information.
+    */
+
+    const qrData =
+        JSON.stringify({
+
+            airline:
+                "Echo Air Group",
+
+            booking:
+                bookingReference,
+
+            flight:
+                selectedFlight.number,
+
+            from:
+                from.code,
+
+            to:
+                to.code,
+
+            date:
+                selectedFlight.date,
+
+            departure:
+                selectedFlight.departure,
+
+            seat:
+                selectedSeat,
+
+            cabin:
+                selectedCabin,
+
+            passenger:
+                passenger
+
+        });
+
+
+    const qr =
+        "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https://cdn.discordapp.com/attachments/1535409438683439314/1540047293410181190/https_discord_gg_e7ePxYA24-removebg-preview.png?ex=6a88884f&is=6a8736cf&hm=a22b7d85d3be83b1c5b06fb69067a6fe844151f51c66ad68729ee832ee443b5e&" +
+        encodeURIComponent(qrData);
+
+
+    document.getElementById(
+        "qrCode"
+    ).src = qr;
+
 }
 
+
+/* =========================================================
+   DOWNLOAD BOARDING PASS
+========================================================= */
 
 function downloadBoardingPass() {
 
@@ -5067,7 +5352,7 @@ h1 {
 <div class="pass">
 
 <div class="top">
-ECHO AIR GROUP · DEMO PASS
+ECHO AIR GROUP · BOARDING PASS
 </div>
 
 <div class="main">
@@ -5107,7 +5392,7 @@ ${pass.innerHTML}
     link.href = url;
 
     link.download =
-        `Echo-Air-Group-Demo-${bookingReference}.html`;
+        `Echo-Air-Group-${bookingReference}.html`;
 
     link.click();
 
@@ -5418,6 +5703,40 @@ document
 
 
 /* =========================================================
+   CARD NUMBER FORMAT
+========================================================= */
+
+document
+    .getElementById(
+        "cardNumber"
+    )
+    .addEventListener(
+        "input",
+        function() {
+
+            let value =
+                this.value
+                    .replace(
+                        /\D/g,
+                        ""
+                    )
+                    .substring(
+                        0,
+                        16
+                    );
+
+
+            this.value =
+                value.replace(
+                    /(.{4})/g,
+                    "$1 "
+                ).trim();
+
+        }
+    );
+
+
+/* =========================================================
    MOBILE MENU
 ========================================================= */
 
@@ -5438,7 +5757,7 @@ calculateTotal();
 
 </script>
 
-    <script src="site-shell.js"></script>
+    <script src="site-shell.js?v=20261217-goatcounter"></script>
     <script src="site-content.js"></script>
 
 </body>

@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Pool } = require("pg");
 const { initializePlatformSchema, registerPlatformRoutes } = require("./platform-extension");
+const { initializePilotExperienceSchema, registerPilotExperienceRoutes } = require("./pilot-experience");
 const { initializeOperationsSchema, registerOperationsRoutes } = require("./platform-operations");
 
 const {
@@ -5695,6 +5696,7 @@ registerPlatformRoutes(app, {
 
 
 registerOperationsRoutes(app, { query, pool, authenticate });
+registerPilotExperienceRoutes(app, { query, authenticate });
 
 // Preview-only Route Centre bridge. The upstream endpoints are public reads;
 // POST /generate only calculates a suggestion and performs no database writes.
@@ -5842,6 +5844,7 @@ async function initializeBackend() {
             await initializeDatabase();
             await initializePlatformSchema(query);
             await initializeOperationsSchema(query);
+            await initializePilotExperienceSchema(query);
             databaseReady = true;
             databaseInitError = null;
 

@@ -1,8 +1,8 @@
 (() => {
  "use strict";
  const API=(window.ECHO_API_URL||"https://echo-air-group-api.onrender.com/api").replace(/\/$/,"");
- const root=document.getElementById("eagRoutesPage");if(!root)return;
- const $=s=>root.querySelector(s);
+ const root=document.getElementById("eagRoutesPage");
+ const $=s=>root ? root.querySelector(s) : document.querySelector(s);
  let routes=[],map=null,airportPromise=null,loading=false,routeLimit=18;
  const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const fmtDate=v=>{if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});};
@@ -52,8 +52,10 @@
    const s=document.createElement("script");s.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";s.async=true;s.dataset.eagLeaflet="true";s.onload=resolve;s.onerror=()=>reject(new Error("Map library could not be loaded."));document.head.appendChild(s);
   });
  }
- async function renderMap(flights){
-  const target=$("#eagFlownRoutesMap");if(map){map.remove();map=null;}target.replaceChildren();
+ async function renderMap(flights,mapTarget){
+  const target=mapTarget||$("#eagFlownRoutesMap");
+  if(!target)throw new Error("Map target is missing.");
+  if(map){map.remove();map=null;}target.replaceChildren();
   if(!flights.length){target.appendChild(node("div","route-map-loading","No completed flights with both airport codes were recorded during the last 30 days."));return;}
   await leaflet();const airports=await loadAirports();
   map=window.L.map(target,{scrollWheelZoom:false,worldCopyJump:true});
@@ -94,6 +96,8 @@
    $("#eagFlownRoutesMap").replaceChildren(node("div","route-map-loading","Route map is unavailable while the NewSky data service is offline."));
   }finally{loading=false;}
  }
+ window.EAGFlownRouteMap=Object.freeze({render:(target,flights)=>renderMap(Array.isArray(flights)?flights:[],target)});
+ if(!root)return;
  const cssLink=document.createElement("link");cssLink.rel="stylesheet";cssLink.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(cssLink);
  $("#eagRouteSearch").addEventListener("input",()=>{routeLimit=18;renderNetwork();});
  $("#eagRouteFilter").addEventListener("change",()=>{routeLimit=18;renderNetwork();});

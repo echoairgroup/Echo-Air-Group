@@ -10,27 +10,79 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="site-shell.css">
-    <link rel="stylesheet" href="operations-center.css">
+    <link rel="stylesheet" href="operations-center.css?v=20261215-actual-station-selection">
+    
+    
+    
+    
+    <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
 </head>
 <body class="eag-operations-page">
+<a class="skip-link" href="#main-content">Skip to content</a>
 <header id="siteHeader">
     <div class="container nav">
+
         <a class="brand" href="index.html" aria-label="Echo Air Group home">
-            <img class="brand-logo" src="https://media.discordapp.net/attachments/1535409438683439314/1535737685921243176/Logo_Black_BG_2.png?ex=6a78daac&is=6a77892c&hm=6305c1a42b19573ab14a078da19356d64c6450caa398984d629aa154622cb491&=&format=webp&quality=lossless&width=768&height=768" alt="Echo Air Group Logo">
-            <div class="brand-text">ECHO AIR GROUP<small>6L · ECV · CLOVER</small></div>
+            <img
+                class="brand-logo"
+                src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
+                alt="Echo Air Group Logo"
+            >
+            <div class="brand-text">
+                ECHO AIR GROUP
+                <small>6L · ECV · CLOVER</small>
+            </div>
         </a>
+
         <nav class="navlinks" aria-label="Primary navigation">
-            <a href="index.html">Home</a><a href="about.html">About</a><a href="fleet.html">Fleet</a><a href="routes.html">Routes</a><a href="team.html">Team</a><a href="index.html#news">News</a><a href="join.html">Join Us</a><a href="manual.html">Pilot Manual</a><a href="contact.html">Contact</a><a href="ranking.html">Pilot Dashboard</a><a href="booking.html">Book a flight</a>
+            <a class="active" href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="fleet.html">Fleet</a>
+            <a href="routes.html">Routes</a>
+            <a href="team.html">Team</a>
+            <a href="#news">News</a>
+            <a href="join.html">Join Us</a>
+            <a href="manual.html">Pilot Manual</a>
+            <a href="contact.html">Contact Us</a>
+            <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+            <a href="booking.html">Book a flight</a>
         </nav>
+
         <a class="register" href="join.html">REGISTER</a>
-        <button class="menu" id="menuButton" onclick="toggleMenu()" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileNav">☰</button>
+
+        <button
+            class="menu"
+            id="menuButton"
+            onclick="toggleMenu()"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileNav"
+        >☰</button>
+
     </div>
-    <div id="mobileNav" class="mobileNav"><div class="container">
-        <a href="index.html">Home</a><a href="about.html">About</a><a href="fleet.html">Fleet</a><a href="routes.html">Routes</a><a href="team.html">Team</a><a href="index.html#news">News</a><a href="join.html">Join Us</a><a href="manual.html">Pilot Manual</a><a href="contact.html">Contact</a><a href="ranking.html">Pilot Dashboard</a><a href="booking.html">Book a flight</a><a href="join.html">Register</a>
-    </div></div>
+
+    <div id="mobileNav" class="mobileNav">
+        <div class="container">
+            <a href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="fleet.html">Fleet</a>
+            <a href="routes.html">Routes</a>
+            <a href="team.html">Team</a>
+            <a href="#news">News</a>
+            <a href="join.html">Join Us</a>
+            <a href="manual.html">Pilot Manual</a>
+            <a href="contact.html">Contact Us</a>
+            <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+            <a href="booking.html">Book a flight</a>
+            <a href="join.html">Register</a>
+        </div>
+    </div>
 </header>
 
-<main>
+<main id="main-content">
     <section class="ops-hero">
         <div class="ops-container ops-hero-inner">
             <div>
@@ -94,6 +146,7 @@
                     <div class="ops-form-grid">
                         <label>Flight number<input name="flightNumber" maxlength="16" placeholder="EAG601" required></label>
                         <label>Aircraft<input name="aircraft" maxlength="100" placeholder="Airbus A320neo"></label>
+                        <label>Assigned aircraft registration<select name="aircraftRegistration"><option value="">Not bound — excluded from generated assignments</option></select></label>
                         <label>Departure ICAO<input name="departureIcao" maxlength="4" pattern="[A-Za-z0-9]{4}" placeholder="EHAM" required></label>
                         <label>Arrival ICAO<input name="arrivalIcao" maxlength="4" pattern="[A-Za-z0-9]{4}" placeholder="EGLL" required></label>
                         <label>Scheduled departure<input name="scheduledDeparture" type="datetime-local" required></label>
@@ -110,20 +163,163 @@
                 </form>
                 <div class="ops-staff-list-wrap"><h3>Manage published plans</h3><div id="staffPlanList"><div class="ops-loading">Loading staff schedule…</div></div></div>
             </div>
+
+            <section class="ops-aircraft-stations" aria-labelledby="aircraftStationsTitle">
+                <div class="ops-card-heading">
+                    <div><span class="ops-kicker">AIRCRAFT AVAILABILITY</span><h2 id="aircraftStationsTitle">Aircraft stations</h2><p>Confirm the airport and exact aircraft that are currently available to pilots using the Route Centre filter.</p></div>
+                    <button id="refreshAircraftStations" class="ops-small-button" type="button">Refresh aircraft</button>
+                </div>
+                <div class="ops-staff-layout">
+                    <form id="aircraftStationForm" class="ops-form">
+                        <h3>Verify an aircraft station</h3>
+                        <div class="ops-form-grid">
+                            <label>Aircraft registration<select name="registration" required><option value="">Loading observed aircraft…</option></select></label>
+                            <label>Aircraft type
+                                <select name="aircraftType">
+                                    <option value="">Choose aircraft type</option>
+                                    <option value="A21N">Airbus A321neo · A21N</option>
+                                    <option value="A320">Airbus A320 · A320</option>
+                                    <option value="A319">Airbus A319 · A319</option>
+                                    <option value="B737">Boeing 737-700 · B737</option>
+                                    <option value="B738">Boeing 737-800 · B738</option>
+                                    <option value="B38M">Boeing 737 MAX 8 · B38M</option>
+                                    <option value="B788">Boeing 787-8 · B788</option>
+                                    <option value="A20N">Airbus A320neo · A20N</option>
+                                    <option value="B77W">Boeing 777-300ER · B77W</option>
+                                    <option value="A388">Airbus A380-800 · A388</option>
+                                    <option value="B772">Boeing 777-200 · B772</option>
+                                    <option value="B77L">Boeing 777-200LR · B77L</option>
+                                    <option value="A359">Airbus A350-900 · A359</option>
+                                    <option value="A333">Airbus A330-300 · A333</option>
+                                    <option value="A339">Airbus A330-900neo · A339</option>
+                                    <option value="A321">Airbus A321 · A321</option>
+                                    <option value="B752">Boeing 757-200 · B752</option>
+                                    <option value="B789">Boeing 787-9 · B789</option>
+                                    <option value="CRJ7">Bombardier CRJ-700 · CRJ7</option>
+                                    <option value="E190">Embraer E190 · E190</option>
+                                    <option value="SF34">Saab 340B · SF34</option>
+                                </select>
+                            </label>
+                            <label>Current airport
+                                <select name="currentIcao"><option value="">Choose airport</option></select>
+                            </label>
+                            <label>Availability
+                                <select name="status" required>
+                                    <option value="unverified">Not verified</option>
+                                    <option value="available">Available at this airport</option>
+                                    <option value="maintenance">Maintenance</option>
+                                    <option value="unavailable">Unavailable</option>
+                                </select>
+                            </label>
+                            <label class="full">Operations note<textarea name="notes" maxlength="500" rows="3" placeholder="Optional note for Operations staff."></textarea></label>
+                        </div>
+                        <p class="ops-form-note">The last completed NewSky arrival is shown as a suggestion only; it is not proof of the aircraft's current location. Check the aircraft's actual station before choosing Available. Each Operations verification expires after 24 hours. <a href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open the NewSky map</a>.</p>
+                        <div class="ops-form-actions"><button id="saveAircraftStationButton" class="ops-button primary" type="submit">Save aircraft station</button></div>
+                        <p id="aircraftStationStatus" class="ops-form-status" role="status" aria-live="polite"></p>
+                    </form>
+                    <div class="ops-staff-list-wrap">
+                        <h3>Observed aircraft stations</h3>
+                        <p id="aircraftStationSummary" class="ops-aircraft-station-summary">Loading station verification status…</p>
+                        <div id="aircraftStationList" aria-live="polite"><div class="ops-loading">Loading aircraft stations…</div></div>
+                    </div>
+                </div>
+            </section>
         </section>
 
-        <div class="ops-disclaimer"><strong>Data integrity:</strong> planned departures, manual planning statuses and NewSky-imported completed flights are separate records. Echo Air Group does not currently display live aircraft coordinates because the configured integration does not provide a live telemetry feed.</div>
+        <div class="ops-disclaimer"><strong>Data integrity:</strong> planned departures, manual Operations station checks and NewSky-imported completed flights are separate records. Route Centre only uses a station check for 24 hours; this does not represent live NewSky telemetry or precise aircraft coordinates.</div>
     </section>
 </main>
 
-<footer class="ops-footer">
-    <div class="ops-container ops-footer-inner">
-        <a class="brand" href="index.html"><img class="brand-logo" src="https://media.discordapp.net/attachments/1535409438683439314/1535737685921243176/Logo_Black_BG_2.png?ex=6a78daac&is=6a77892c&hm=6305c1a42b19573ab14a078da19356d64c6450caa398984d629aa154622cb491&=&format=webp&quality=lossless&width=768&height=768" alt=""><div class="brand-text">ECHO AIR GROUP<small>VIRTUAL AVIATION · REAL PASSION</small></div></a>
-        <div class="ops-footer-links"><a href="community.html">Community</a><a href="academy.html">Academy</a><a href="ranking.html">Pilot Dashboard</a><a href="contact.html">Contact</a></div>
-        <p>© 2026 Echo Air Group. Virtual airline. Not affiliated with any real-world airline.</p>
+<footer>
+
+    <div class="container">
+
+        <div class="foot-top">
+
+            <div>
+
+                <a class="brand" href="index.html">
+
+                    <img
+                        class="brand-logo"
+                        src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
+                        alt="Echo Air Group Logo"
+                    >
+
+                    <div class="brand-text">
+                        ECHO AIR GROUP
+                        <small>6L · ECV · CLOVER</small>
+                    </div>
+
+                </a>
+
+                <p style="max-width:450px">
+                    Virtual aviation. Real passion.
+                    A community built for pilots who love
+                    the world of flight simulation.
+                </p>
+
+                <div class="footer-social">
+
+                    <a
+                        href="https://discord.gg/e7ePxYA24"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Discord"
+                    >
+                        <img
+                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL3851zWBAakGfTIxIoavLpD9xempKolcjVkbw-HmqvrpX_orWo4J7FMgr84kloUD2WyNy33gU7V6uQoLq3_g3esyH0N_u-oEsU5-w8CCR&s=10"
+                            alt="Discord"
+                        >
+                    </a>
+
+                    <a
+                        href="https://www.tiktok.com/@echoairgroup"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="TikTok"
+                    >
+                        <img
+                            src="https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png"
+                            alt="TikTok"
+                        >
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="foot-links">
+
+                <a href="index.html">Home</a>
+                <a href="about.html">About</a>
+                <a href="fleet.html">Fleet</a>
+                <a href="routes.html">Routes</a>
+                <a href="team.html">Team</a>
+                <a href="#news">News</a>
+                <a href="join.html">Join Us</a>
+                <a href="manual.html">Pilot Manual</a>
+                <a href="contact.html">Contact Us</a>
+                <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+                <a href="booking.html">Book a flight</a>
+                <a href="join.html">Register</a>
+                <a href="#operations">Operations</a>
+                <a href="#faq">FAQ</a>
+
+            </div>
+
+        </div>
+
+        <div class="copy">
+            <span>© 2026 Echo Air Group. Virtual airline.</span>
+            <span>Not affiliated with any real-world airline.</span>
+        </div>
+
     </div>
+
 </footer>
-<script src="site-shell.js"></script>
-<script src="operations-center.js"></script>
+<script src="site-shell.js?v=20261217-goatcounter"></script>
+<script src="operations-center.js?v=20261217-dynamic-types"></script>
 </body>
 </html>

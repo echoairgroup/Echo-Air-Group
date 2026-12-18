@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101410">
+  <meta name="description" content="Discover and save Echo Air Group flight routes built from real completed NewSky flight history.">
+  <title>Route Centre — Echo Air Group</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="site-shell.css">
+  <link rel="stylesheet" href="route-centre.css?v=20261217-aircraft-first-rebuild">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="icon" href="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913?v=20261102-1">
+</head>
+<body>
+<a class="skip-link" href="#routeCentreMain">Skip to content</a>
+<header id="siteHeader">
+    <div class="container nav">
+
+        <a class="brand" href="index.html" aria-label="Echo Air Group home">
+            <img
+                class="brand-logo"
+                src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
+                alt="Echo Air Group Logo"
+            >
+            <div class="brand-text">
+                ECHO AIR GROUP
+                <small>6L · ECV · CLOVER</small>
+            </div>
+        </a>
+
+        <nav class="navlinks" aria-label="Primary navigation">
+            <a href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="fleet.html">Fleet</a>
+            <a class="active" href="route-centre.html" aria-current="page">Route Centre</a>
+            <a href="routes.html">Routes</a>
+            <a href="team.html">Team</a>
+            <a href="#news">News</a>
+            <a href="join.html">Join Us</a>
+            <a href="manual.html">Pilot Manual</a>
+            <a href="contact.html">Contact Us</a>
+            <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+            <a href="booking.html">Book a flight</a>
+        </nav>
+
+        <a class="register" href="join.html">REGISTER</a>
+
+        <button
+            class="menu"
+            id="menuButton"
+            onclick="toggleMenu()"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileNav"
+        >☰</button>
+
+    </div>
+
+    <div id="mobileNav" class="mobileNav">
+        <div class="container">
+            <a href="index.html">Home</a>
+            <a href="about.html">About</a>
+            <a href="fleet.html">Fleet</a>
+            <a href="route-centre.html">Route Centre</a>
+            <a href="routes.html">Routes</a>
+            <a href="team.html">Team</a>
+            <a href="#news">News</a>
+            <a href="join.html">Join Us</a>
+            <a href="manual.html">Pilot Manual</a>
+            <a href="contact.html">Contact Us</a>
+            <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+            <a href="booking.html">Book a flight</a>
+            <a href="join.html">Register</a>
+        </div>
+    </div>
+</header>
+
+<main id="routeCentreMain">
+  <section class="rc-hero">
+    <div class="container rc-hero-inner">
+      <div class="rc-hero-copy">
+        <span class="rc-kicker"><i></i> ECHO AIR GROUP · OPERATIONS INTELLIGENCE</span>
+        <h1>Every aircraft.<br><span>Every next route.</span></h1>
+        <p>One aircraft register built from the full imported NewSky flight history and Operations records. Route suggestions are built from real aircraft records and completed NewSky routes. Recorded arrivals are clearly distinguished from Operations-confirmed availability.</p>
+        <div class="rc-hero-actions">
+          <a class="rc-button rc-button-light" href="#generator">Build a route <span>↗</span></a>
+          <a class="rc-text-link" href="#fleet">Explore the aircraft register ↓</a>
+        </div>
+      </div>
+      <aside class="rc-hero-status" aria-live="polite">
+        <div class="rc-live-heading"><span class="rc-pulse"></span> AIRLINE DATA CONNECTION</div>
+        <strong id="rcConnectionStatus">Connecting to Echo Air Group data…</strong>
+        <p id="rcSyncStatus">Loading the aircraft register, imported flight history and Operations verification.</p>
+        <div class="rc-hero-metrics">
+          <div><strong id="rcAircraftCount">—</strong><span>Registrations</span></div>
+          <div><strong id="rcScheduleCount">—</strong><span>Imported flights</span></div>
+          <div><strong id="rcAirportCount">—</strong><span>Airports in network</span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="rc-page-section">
+    <div class="container">
+      <section class="rc-fleet-section" id="fleet" aria-labelledby="rcFleetTitle">
+        <div class="rc-section-heading">
+          <div>
+            <span class="rc-eyebrow">01 · AIRCRAFT POSITION REGISTER</span>
+            <h2 id="rcFleetTitle">Know your <span>fleet.</span></h2>
+            <p>Every registration found in the complete imported airline history is listed — including aircraft whose last recorded flight was a long time ago.</p>
+          </div>
+          <div class="rc-heading-actions">
+            <a class="rc-button rc-button-dark" href="https://newsky.app/map/ecv" target="_blank" rel="noopener noreferrer">Open NewSky live map ↗</a>
+            <button id="rcRefreshData" class="rc-button rc-button-outline" type="button">↻ Refresh data</button>
+          </div>
+        </div>
+
+        <div class="rc-fleet-summary" aria-live="polite">
+          <article class="rc-fleet-stat"><span class="rc-stat-icon">✈</span><strong id="rcFleetAircraftCount">—</strong><span>Aircraft in register</span></article>
+          <article class="rc-fleet-stat"><span class="rc-stat-icon">⌖</span><strong id="rcFleetLocatedCount">—</strong><span>With a known station</span></article>
+          <article class="rc-fleet-stat"><span class="rc-stat-icon">●</span><strong id="rcFleetRecentCount">—</strong><span>Position updated ≤ 72h</span></article>
+          <article class="rc-fleet-stat"><span class="rc-stat-icon">◷</span><strong id="rcFleetOlderCount">—</strong><span>Older recorded positions</span></article>
+        </div>
+
+        <div class="rc-position-note">
+          <strong>How aircraft locations are determined</strong>
+          <p>For each registration, Route Centre uses its latest completed NewSky arrival. A newer Operations-verified station takes priority. Older positions are kept visible instead of being deleted. A recorded airport is not live GPS or proof that an aircraft is still parked there; check NewSky’s live map before departure.</p>
+        </div>
+
+        <div class="rc-fleet-layout">
+          <section class="rc-map-panel" aria-label="Map of last recorded aircraft stations">
+            <div class="rc-panel-heading">
+              <div><span class="rc-eyebrow">RECORDED AIRCRAFT STATIONS</span><strong>Aircraft by airport</strong></div>
+              <span class="rc-map-legend"><i></i> Last known station</span>
+            </div>
+            <div id="rcFleetMap" class="rc-fleet-map"><div class="rc-map-placeholder">Loading airport positions…</div></div>
+            <p id="rcFleetMapStatus" class="rc-map-status">Loading real airport coordinates from the Echo Air Group airport reference.</p>
+          </section>
+
+          <section class="rc-register-panel" aria-label="Aircraft register">
+            <div class="rc-register-toolbar">
+              <label class="rc-search-field">
+                <span class="sr-only">Search aircraft</span>
+                <span aria-hidden="true">⌕</span>
+                <input id="rcFleetSearch" type="search" placeholder="Search registration, type or airport…" autocomplete="off">
+              </label>
+              <label class="sr-only" for="rcFleetTypeFilter">Filter aircraft type</label>
+              <select id="rcFleetTypeFilter"><option value="">All aircraft types</option></select>
+            </div>
+            <div class="rc-register-heading"><strong>Aircraft</strong><span id="rcFleetResultCount">Loading register…</span></div>
+            <div id="rcFleetList" class="rc-fleet-list" aria-live="polite">
+              <div class="rc-register-empty">Loading all recorded aircraft…</div>
+            </div>
+          </section>
+        </div>
+        <p id="rcFleetUpdated" class="rc-data-footnote">Waiting for the latest database response.</p>
+      </section>
+
+      <section class="rc-generator-section" id="generator" aria-labelledby="rcGeneratorTitle">
+        <div class="rc-section-heading">
+          <div>
+            <span class="rc-eyebrow">02 · AIRCRAFT-BASED ROUTE GENERATOR</span>
+            <h2 id="rcGeneratorTitle">Start where an aircraft <span>is recorded.</span></h2>
+            <p>Choose your preferences. Route Centre checks the aircraft register, finds a real flown route from that station for the same aircraft type and builds a connected journey from imported NewSky flights.</p>
+          </div>
+          <span class="rc-data-tag"><i></i> Aircraft-first generation</span>
+        </div>
+
+        <div class="rc-generator-layout">
+          <form id="rcGeneratorForm" class="rc-filter-panel">
+            <div class="rc-panel-title"><span>ROUTE PREFERENCES</span><span class="rc-panel-index">02 / 03</span></div>
+
+            <label for="rcRegion">Coverage area</label>
+            <div class="rc-range-control">
+              <input id="rcRegion" name="region" type="range" min="0" max="1" step="1" value="1" aria-valuetext="Worldwide">
+              <div class="rc-range-meta"><span>Europe</span><output id="rcRegionValue" for="rcRegion">Worldwide</output><span>Worldwide</span></div>
+            </div>
+
+            <label for="rcDuration">Maximum total airborne time</label>
+            <div class="rc-range-control">
+              <input id="rcDuration" name="maxDuration" type="range" min="1" max="12" step="0.5" value="6" aria-valuetext="Up to 6 h">
+              <div class="rc-range-meta"><span>1 h</span><output id="rcDurationValue" for="rcDuration">Up to 6 h</output><span>12 h</span></div>
+            </div>
+
+            <label for="rcLegs">Number of route legs</label>
+            <div class="rc-range-control">
+              <input id="rcLegs" name="legs" type="range" min="1" max="3" step="1" value="1" aria-valuetext="1 leg">
+              <div class="rc-range-meta"><span>1 leg</span><output id="rcLegsValue" for="rcLegs">1 leg</output><span>3 legs</span></div>
+            </div>
+
+            <div class="rc-aircraft-type-field">
+              <label for="rcAircraftType">Aircraft type</label>
+              <select id="rcAircraftType" name="aircraftType"><option value="">Any aircraft with a recorded station</option></select>
+              <p class="rc-field-note">Route history and the aircraft at the departure airport must match the same type.</p>
+            </div>
+
+            <div class="rc-generator-assurance">
+              <span class="rc-assurance-icon">✓</span>
+              <div><strong>Every location is clearly qualified</strong><p>Older last-known stations remain visible in the register, but they are not proof that an aircraft is still parked there. Only a fresh Operations verification is labelled as confirmed availability. Check NewSky before departure.</p></div>
+            </div>
+
+            <button id="rcGenerateButton" class="rc-button rc-button-green" type="submit"><span>Generate route</span><b>↗</b></button>
+            <p class="rc-form-footnote">Routes are suggestions only. A last-known station must be checked before flying.</p>
+          </form>
+
+          <section class="rc-result-panel" aria-live="polite">
+            <div class="rc-result-header">
+              <div><span class="rc-eyebrow">YOUR SUGGESTED ROUTE</span><h3 id="rcResultTitle">Preparing an aircraft-based route…</h3></div>
+              <span id="rcResultBadge" class="rc-result-badge">LOADING</span>
+            </div>
+            <div id="rcResultContent" class="rc-result-content">
+              <div class="rc-empty-result"><div class="rc-compass-mark">✳</div><strong>Finding an aircraft and a real route.</strong><p>Matching current register entries to completed NewSky route history.</p></div>
+            </div>
+            <p id="rcResultMessage" class="rc-feedback" role="status" aria-live="polite"></p>
+          </section>
+        </div>
+      </section>
+
+      <section class="rc-library-section" aria-labelledby="rcLibraryTitle">
+        <div class="rc-library-heading">
+          <div><span class="rc-eyebrow">03 · YOUR COLLECTION</span><h3 id="rcLibraryTitle">Saved routes.</h3><p>Saved locally in this browser on this device.</p></div>
+          <span id="rcSavedCount" class="rc-saved-count" aria-label="Saved route count">0</span>
+        </div>
+        <div id="rcSavedRoutes" class="rc-saved-routes" aria-live="polite"><div class="rc-library-empty">Loading saved routes…</div></div>
+      </section>
+
+      <div class="rc-ops-note" id="routeData">
+        <strong>Real data, clearly labelled</strong>
+        <span>Aircraft stations come from the newest usable Operations verification or completed NewSky arrival for each registration. Route legs come from actual completed NewSky flights of the same aircraft type. Position age is shown; the route generator does not claim that a historical arrival is live telemetry.</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+
+    <div class="container">
+
+        <div class="foot-top">
+
+            <div>
+
+                <a class="brand" href="index.html">
+
+                    <img
+                        class="brand-logo"
+                        src="https://lh3.googleusercontent.com/d/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913"
+                        alt="Echo Air Group Logo"
+                    >
+
+                    <div class="brand-text">
+                        ECHO AIR GROUP
+                        <small>6L · ECV · CLOVER</small>
+                    </div>
+
+                </a>
+
+                <p style="max-width:450px">
+                    Virtual aviation. Real passion.
+                    A community built for pilots who love
+                    the world of flight simulation.
+                </p>
+
+                <div class="footer-social">
+
+                    <a
+                        href="https://discord.gg/e7ePxYA24"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Discord"
+                    >
+                        <img
+                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL3851zWBAakGfTIxIoavLpD9xempKolcjVkbw-HmqvrpX_orWo4J7FMgr84kloUD2WyNy33gU7V6uQoLq3_g3esyH0N_u-oEsU5-w8CCR&s=10"
+                            alt="Discord"
+                        >
+                    </a>
+
+                    <a
+                        href="https://www.tiktok.com/@echoairgroup"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="TikTok"
+                    >
+                        <img
+                            src="https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png"
+                            alt="TikTok"
+                        >
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="foot-links">
+
+                <a href="index.html">Home</a>
+                <a href="about.html">About</a>
+                <a href="fleet.html">Fleet</a>
+                <a href="route-centre.html">Route Centre</a>
+                <a href="routes.html">Routes</a>
+                <a href="team.html">Team</a>
+                <a href="#news">News</a>
+                <a href="join.html">Join Us</a>
+                <a href="manual.html">Pilot Manual</a>
+                <a href="contact.html">Contact Us</a>
+                <a href="academy.html">Aviation Academy</a>
+            <a href="ranking.html">Pilot Dashboard</a>
+                <a href="booking.html">Book a flight</a>
+                <a href="join.html">Register</a>
+                <a href="#operations">Operations</a>
+                <a href="#faq">FAQ</a>
+
+            </div>
+
+        </div>
+
+        <div class="copy">
+            <span>© 2026 Echo Air Group. Virtual airline.</span>
+            <span>Not affiliated with any real-world airline.</span>
+        </div>
+
+    </div>
+
+</footer>
+<script src="site-shell.js?v=20261217-goatcounter"></script>
+<script src="site-content.js?v=20261215-route-centre-content-fix"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="route-centre-ui.js?v=20261217-aircraft-first-rebuild3"></script>
+</body>
+</html>

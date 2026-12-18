@@ -1,0 +1,93 @@
+name: Backend and website validation
+
+on:
+  push:
+    branches:
+      - main
+      - "codex/**"
+      - "feature/**"
+      - "production/**"
+      - "optimize/**"
+    paths:
+      - "**/*.js"
+      - "**/*.css"
+      - "**/*.html"
+      - "**/*.svg"
+      - "tests/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "sitemap.xml"
+      - "robots.txt"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.js"
+      - "**/*.css"
+      - "**/*.html"
+      - "**/*.svg"
+      - "tests/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "sitemap.xml"
+      - "robots.txt"
+      - ".github/workflows/backend-ci.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eag-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate backend, website and dependency lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Reconcile the lockfile with package.json
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install exact locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Download and verify local homepage image assets
+        run: python3 scripts/vendor-homepage-assets.py
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find . -path './node_modules' -prune -o -type f -name '*.js' -print0)
+
+      - name: Run automated backend and website tests
+        run: npm test
+
+      - name: Commit refreshed lockfile on branch pushes
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: synchronize npm lockfile"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
