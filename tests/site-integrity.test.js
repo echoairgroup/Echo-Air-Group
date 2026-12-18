@@ -517,6 +517,7 @@ test("Flight Passport privacy and aircraft detail records use imported NewSky da
     const aircraftScript = read("aircraft.js");
     const fleetScript = read("fleet-center.js");
     const experienceApi = read("pilot-experience.js");
+    const airportApi = read("platform-extension.js");
     const server = read("server.js");
 
     assert.match(passportPage, /id="flightPassportMap"/);
@@ -524,6 +525,15 @@ test("Flight Passport privacy and aircraft detail records use imported NewSky da
     assert.ok(passportScript.includes("/pilot/passport"));
     assert.ok(passportScript.includes("/pilot/passport/visibility"));
     assert.ok(passportScript.includes("/platform/airport-coordinates"));
+    assert.ok(passportScript.includes("passportAirportDirectory"));
+    assert.ok(passportScript.includes("passportDetailMetrics"));
+    assert.ok(passportScript.includes("renderAnalytics"));
+    assert.ok(experienceApi.includes("averageDurationMinutes"));
+    assert.ok(experienceApi.includes("averageDistanceNm"));
+    assert.ok(experienceApi.includes("airports: airportRows"));
+    assert.ok(experienceApi.includes("routes: routes.rows"));
+    assert.ok(airportApi.includes("municipality"));
+    assert.ok(airportApi.includes("country:"));
     assert.match(aircraftPage, /id="aircraftHistory"/);
     assert.ok(aircraftScript.includes("/platform/fleet/"));
     assert.ok(aircraftScript.includes("positionNotice"));
