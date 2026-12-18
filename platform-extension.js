@@ -485,10 +485,10 @@ function registerPlatformRoutes(app, dependencies) {
                                 airports.set(icao, {
                                     latitude,
                                     longitude,
-                                    name: String((nameIndex >= 0 && fields[nameIndex]) || "").trim(),
-                                    municipality: String((municipalityIndex >= 0 && fields[municipalityIndex]) || "").trim(),
-                                    country: String((countryIndex >= 0 && fields[countryIndex]) || "").trim(),
-                                    type: String((typeIndex >= 0 && fields[typeIndex]) || "Airport").trim()
+                                    name: String(fields[1] || "").trim(),
+                                    municipality: String(fields[2] || "").trim(),
+                                    country: String(fields[3] || "").trim(),
+                                    type: "Airport"
                                 });
                             }
                         });
@@ -528,7 +528,14 @@ function registerPlatformRoutes(app, dependencies) {
                             const longitude = Number(longitudeText);
                             if (Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
                                 Number.isFinite(longitude) && longitude >= -180 && longitude <= 180) {
-                                airports.set(icao, { latitude, longitude });
+                                airports.set(icao, {
+                                    latitude,
+                                    longitude,
+                                    name: String((nameIndex >= 0 && fields[nameIndex]) || "").trim(),
+                                    municipality: String((municipalityIndex >= 0 && fields[municipalityIndex]) || "").trim(),
+                                    country: String((countryIndex >= 0 && fields[countryIndex]) || "").trim(),
+                                    type: String((typeIndex >= 0 && fields[typeIndex]) || "Airport").trim()
+                                });
                             }
                         });
                         return airports;
