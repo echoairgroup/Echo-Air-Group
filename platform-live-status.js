@@ -59,5 +59,5 @@
     }
   }
   load();
-  window.setInterval(load, 60000);
+  window.setInterval(load, 15 * 60 * 1000);
 })();
