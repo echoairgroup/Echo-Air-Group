@@ -458,3 +458,49 @@ test("redesign uses live homepage metrics while preserving the original Booking 
     assert.doesNotMatch(shell, /nav-more|Flight Planner|groupSecondaryNavigation/);
     assert.doesNotMatch(design.replaceAll(".container:not(#siteHeader .container)", ""), /#siteHeader|\.nav-more/);
 });
+
+
+test("My EAG dashboard, private Flight Passport, and aircraft records use real imported data", () => {
+    const myPage = read("my-eag.html");
+    const myScript = read("my-eag.js");
+    const passportPage = read("flight-passport.html");
+    const passportScript = read("flight-passport.js");
+    const aircraftPage = read("aircraft.html");
+    const aircraftScript = read("aircraft.js");
+    const fleetScript = read("fleet-center.js");
+    const shell = read("site-shell.js");
+
+    assert.match(myPage, /id="myEagRoot"/);
+    assert.ok(myScript.includes("/pilot/dashboard"));
+    assert.ok(myScript.includes("echo_token"));
+    assert.match(passportPage, /id="flightPassportMap"/);
+    assert.ok(passportScript.includes("/pilot/passport"));
+    assert.ok(passportScript.includes("/pilot/passport/visibility"));
+    assert.ok(passportScript.includes("/platform/airport-coordinates"));
+    assert.match(aircraftPage, /id="aircraftHistory"/);
+    assert.ok(aircraftScript.includes("/platform/fleet/"));
+    assert.ok(aircraftScript.includes("positionNotice"));
+    assert.ok(fleetScript.includes('aircraft.html?registration='));
+    assert.ok(shell.includes('link.href = "my-eag.html"'));
+});
+
+test("Route Centre saves routes to the pilot account with collections and revocable share links", () => {
+    const html = read("route-centre.html");
+    const script = read("route-centre-ui.js");
+    const sharedPage = read("saved-route.html");
+    const sharedScript = read("shared-route.js");
+    const css = read("route-centre.css");
+
+    assert.match(html, /id="rcCollectionFilter"/);
+    assert.match(html, /id="rcSaveCollection"/);
+    assert.match(html, /id="rcNewCollectionForm"/);
+    assert.ok(script.includes("/pilot/route-library"));
+    assert.ok(script.includes("/pilot/saved-routes"));
+    assert.ok(script.includes("/pilot/route-collections"));
+    assert.ok(script.includes("Disable link"));
+    assert.ok(script.includes("saved-route.html?share="));
+    assert.match(sharedPage, /id="sharedRouteLegs"/);
+    assert.ok(sharedScript.includes("/shared/routes/"));
+    assert.ok(css.includes(".rc-library-tools"));
+    assert.doesNotMatch(html, /Saved locally in this browser on this device/);
+});

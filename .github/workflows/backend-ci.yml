@@ -8,6 +8,7 @@ on:
       - "feature/**"
       - "production/**"
       - "optimize/**"
+      - "site-redesign-preview"
     paths:
       - "**/*.js"
       - "**/*.css"

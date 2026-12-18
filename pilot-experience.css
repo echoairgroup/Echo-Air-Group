@@ -1,0 +1,84 @@
+
+:root{--px-green:#ace336;--px-ink:#152017;--px-muted:#718070;--px-line:#e0e7dc;--px-paper:#f4f7f2}
+.px-page{min-height:75vh;background:var(--px-paper);color:var(--px-ink)}
+.px-hero{padding:130px 0 56px;background:radial-gradient(ellipse at 82% 18%,rgba(172,227,54,.16),transparent 30%),linear-gradient(125deg,#09120d,#1b2a1e 58%,#0b130e);color:#fff}
+.px-container{width:min(1240px,calc(100% - 48px));margin-inline:auto}
+.px-kicker{color:var(--px-green);font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+.px-hero h1{margin:17px 0 10px;font-size:clamp(44px,7vw,76px);line-height:1;letter-spacing:-.07em}
+.px-hero h1 span{color:var(--px-green)}
+.px-hero p{max-width:700px;color:#c4d0c3;font-size:14px;line-height:1.75}
+.px-content{padding:38px 0 78px}
+.px-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 15px;border:1px solid #d5dfd1;border-radius:9px;background:#fff;color:#253322;text-decoration:none;font-size:10px;font-weight:850;cursor:pointer}
+.px-button.primary{border-color:var(--px-green);background:var(--px-green);color:#15200f}
+.px-button:disabled{opacity:.55;cursor:wait}
+.px-state{padding:25px;border:1px dashed #d1dccd;border-radius:14px;background:#fff;color:#6e7c6d}
+.px-state h3{margin:0 0 6px;color:#1b281d;font-size:18px}
+.px-state p{margin:0 0 15px;font-size:11px;line-height:1.7}
+.px-welcome{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}
+.px-welcome h2{margin:0;color:#172319;font-size:clamp(22px,3vw,30px);letter-spacing:-.04em}
+.px-welcome p{margin:4px 0 0;color:var(--px-muted);font-size:11px}
+.px-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.px-stat{padding:18px 15px;border:1px solid var(--px-line);border-radius:14px;background:#fff;box-shadow:0 12px 30px #11200c08}
+.px-stat span{display:block;color:#788575;font-size:9px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
+.px-stat strong{display:block;margin-top:8px;color:#172319;font-size:clamp(21px,2.4vw,30px);letter-spacing:-.05em}
+.px-section-head{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:36px 0 14px}
+.px-section-head h2{margin:0;font-size:21px;letter-spacing:-.04em}
+.px-section-head p{margin:4px 0 0;color:var(--px-muted);font-size:10px}
+.px-flight-list{display:grid;gap:8px}
+.px-flight{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:12px;padding:15px 17px;border:1px solid var(--px-line);border-radius:12px;background:#fff}
+.px-flight-route{display:flex;align-items:center;gap:9px;min-width:0}
+.px-flight-route strong{font-size:15px;letter-spacing:.02em}
+.px-flight-route span{color:#8b9788}
+.px-flight-meta,.px-flight-date{color:#788476;font-size:10px}
+.px-flight-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px-flight-date{text-align:right}
+.px-quicklinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:25px}
+.px-quicklink{display:grid;gap:7px;padding:19px;border:1px solid var(--px-line);border-radius:14px;background:#fff;color:#172319;text-decoration:none;transition:transform .18s ease,border-color .18s ease}
+.px-quicklink:hover{transform:translateY(-2px);border-color:#a6cd5b}
+.px-quicklink b{font-size:14px}.px-quicklink span{color:var(--px-muted);font-size:10px;line-height:1.6}.px-quicklink em{color:#5a831d;font-size:10px;font-style:normal;font-weight:900}
+.px-passport-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.px-passport-stat{padding:15px;border:1px solid var(--px-line);border-radius:12px;background:#fff}
+.px-passport-stat span{display:block;color:#788575;font-size:9px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
+.px-passport-stat strong{display:block;margin-top:7px;font-size:21px;letter-spacing:-.04em}
+.px-privacy{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:17px 0;padding:16px;border:1px solid var(--px-line);border-radius:13px;background:#fff}
+.px-privacy strong{display:block;font-size:12px}.px-privacy p{margin:3px 0 0;color:var(--px-muted);font-size:10px;line-height:1.55}
+.px-privacy label{display:flex;align-items:center;gap:8px;color:#526250;font-size:10px;font-weight:850;white-space:nowrap}
+.px-privacy input{width:18px;height:18px;accent-color:#6e9a23}
+.px-map-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:15px;align-items:start}
+.px-panel{border:1px solid var(--px-line);border-radius:15px;background:#fff;overflow:hidden;box-shadow:0 12px 30px #11200c08}
+.px-panel-head{display:flex;justify-content:space-between;gap:12px;padding:15px 17px;border-bottom:1px solid #edf1eb}
+.px-panel-head strong{font-size:12px}.px-panel-head span{color:var(--px-muted);font-size:9px}
+#flightPassportMap{height:470px;background:#e8eee6}
+.px-map-foot{padding:10px 13px;border-top:1px solid #edf1eb;color:var(--px-muted);font-size:9px;line-height:1.6}
+.px-history{display:grid;max-height:470px;overflow:auto}
+.px-history-item{display:grid;gap:6px;padding:12px 14px;border-bottom:1px solid #edf1eb}
+.px-history-item:last-child{border-bottom:0}
+.px-history-pair{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:900}
+.px-history-pair span{color:#94a08f;font-weight:500}
+.px-history-meta{color:var(--px-muted);font-size:9px;line-height:1.5}
+.px-loadmore{display:flex;justify-content:center;margin-top:15px}
+.px-note{margin-top:15px;padding:13px 15px;border-left:3px solid var(--px-green);border-radius:0 9px 9px 0;background:#eaf1e4;color:#687767;font-size:10px;line-height:1.65}
+.px-aircraft-overview{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:15px}
+.px-photo{display:grid;place-items:center;min-height:230px;overflow:hidden;border:1px solid var(--px-line);border-radius:15px;background:#e8eee6}
+.px-photo img{width:100%;height:100%;max-height:300px;object-fit:cover}
+.px-photo p{padding:18px;color:var(--px-muted);font-size:10px;text-align:center}
+.px-aircraft-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.px-aircraft-stat{display:flex;flex-direction:column;justify-content:center;padding:16px;border:1px solid var(--px-line);border-radius:12px;background:#fff}
+.px-aircraft-stat span{color:#788575;font-size:9px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
+.px-aircraft-stat strong{margin-top:7px;font-size:21px;letter-spacing:-.04em}
+.px-subsection{margin-top:30px}.px-subsection h2{margin:0 0 11px;font-size:22px;letter-spacing:-.04em}
+.px-last{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.px-last>div{padding:15px;border:1px solid var(--px-line);border-radius:12px;background:#fff}
+.px-last span{display:block;color:#788575;font-size:9px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
+.px-last strong{display:block;margin-top:7px;font-size:16px}
+.px-history-table{display:grid;gap:7px}
+.px-history-row{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;align-items:center;gap:10px;padding:13px 15px;border:1px solid var(--px-line);border-radius:11px;background:#fff}
+.px-history-row strong{font-size:12px}.px-history-row span{color:var(--px-muted);font-size:9px}
+.px-share-leg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:17px 0;border-bottom:1px solid #edf1eb}
+.px-share-leg:last-child{border-bottom:0}
+.px-share-leg strong{font-size:18px;letter-spacing:.03em}.px-share-leg span{display:block;color:var(--px-muted);font-size:9px}
+.px-share-leg>div:last-child{text-align:right}
+@media(max-width:1050px){.px-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){.px-map-layout{grid-template-columns:1fr}.px-history{max-height:350px}.px-aircraft-overview{grid-template-columns:1fr}.px-photo{min-height:180px}}
+@media(max-width:650px){.px-container{width:calc(100% - 28px)}.px-hero{padding:105px 0 44px}.px-welcome,.px-privacy{align-items:flex-start;flex-direction:column}.px-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.px-flight{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.px-flight-meta{grid-column:1}.px-flight-date{grid-column:2;grid-row:1/3}.px-quicklinks{grid-template-columns:1fr}.px-passport-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#flightPassportMap{height:340px}.px-section-head{align-items:flex-start;flex-direction:column}.px-last{grid-template-columns:1fr}.px-history-row{grid-template-columns:1fr auto}.px-history-row span:nth-child(2){grid-column:1}.px-history-row span:nth-child(3){grid-column:2;grid-row:1}.px-history-row span:last-child{grid-column:1;grid-row:3}}
+@media(prefers-reduced-motion:reduce){.px-quicklink{transition:none}}
