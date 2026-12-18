@@ -460,3 +460,31 @@ test("redesign uses live homepage metrics while preserving the original Booking 
     assert.doesNotMatch(shell, /nav-more|Flight Planner|groupSecondaryNavigation/);
     assert.doesNotMatch(design.replaceAll(".container:not(#siteHeader .container)", ""), /#siteHeader|\.nav-more/);
 });
+
+test("Neon scale-to-zero is not defeated by frequent health checks or minute polling", () => {
+    const server = read("server.js");
+    const healthWorkflow = read(".github/workflows/backend-health-check.yml");
+    const liveStatus = read("platform-live-status.js");
+    const homepageData = read("homepage-data.js");
+    const flownRoutes = read("flown-routes.js");
+
+    const livenessStart = server.indexOf('app.get(\n    "/api/liveness"');
+    const healthStart = server.indexOf('app.get(\n    "/api/health"', livenessStart);
+    assert.ok(livenessStart >= 0 && healthStart > livenessStart, "A dedicated liveness route must exist before database health");
+    const livenessRoute = server.slice(livenessStart, healthStart);
+    assert.match(livenessRoute, /process\.uptime\(\)/);
+    assert.doesNotMatch(livenessRoute, /await query|pool\.query|SELECT 1/i, "Liveness must not connect to Neon");
+
+    assert.match(healthWorkflow, /cron:\s*"17 \*\/6 \* \* \*"/);
+    assert.match(healthWorkflow, /\/api\/liveness/);
+    assert.doesNotMatch(healthWorkflow, /\/api\/health/);
+
+    for (const [name, source] of [
+        ["platform-live-status.js", liveStatus],
+        ["homepage-data.js", homepageData],
+        ["flown-routes.js", flownRoutes]
+    ]) {
+        assert.match(source, /15\s*\*\s*60\s*\*\s*1000/, name + " should refresh no more often than every 15 minutes");
+        assert.doesNotMatch(source, /setInterval\([^;]*,\s*60000\s*\)/, name + " must not poll the API every minute");
+    }
+});
