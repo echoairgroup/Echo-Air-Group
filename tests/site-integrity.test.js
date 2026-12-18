@@ -440,10 +440,9 @@ test("all visible homepage images are self-hosted and have local source files", 
 });
 
 
-test("redesign uses live homepage metrics and a real-history Flight Planner instead of fake bookings", () => {
+test("redesign uses live homepage metrics while preserving the original Booking and header", () => {
     const home = read("index.html");
     const booking = read("booking.html");
-    const planner = read("booking-planner.js");
     const shell = read("site-shell.js");
     const design = read("site-redesign.css");
 
@@ -451,12 +450,11 @@ test("redesign uses live homepage metrics and a real-history Flight Planner inst
         assert.ok(home.includes('data-home-stat="' + metric + '"' ), "Homepage is missing dynamic " + metric + " metric");
     }
     assert.doesNotMatch(home, /data-target="100"/);
-    assert.ok(booking.includes("booking-planner.js"));
-    assert.ok(planner.includes("/platform/route-network"));
-    assert.ok(planner.includes("/platform/routes?days=30"));
-    assert.doesNotMatch(booking, /cardNumber|cardName|CVV|Google Wallet|flightDatabase|generateBookingReference/);
-    assert.doesNotMatch(planner, /price|payment|bookings|localStorage/i);
-    assert.ok(shell.includes('const primaryBrandLogo = "brand-mark.svg"'));
-    assert.ok(shell.includes("groupSecondaryNavigation"));
-    assert.ok(design.includes(".nav-more-panel"));
+    assert.match(booking, /<title>Book a Flight — Echo Air Group<\/title>/);
+    assert.match(booking, /id="cardNumber"/);
+    assert.doesNotMatch(booking, /Flight Planner|booking-planner\.js/);
+    assert.match(shell, /primaryBrandLogo = "https:\/\/lh3\.googleusercontent\.com\/d\/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ/);
+    assert.match(shell, /pageName !== "booking\.html"/);
+    assert.doesNotMatch(shell, /nav-more|Flight Planner|groupSecondaryNavigation/);
+    assert.doesNotMatch(design.replaceAll(".container:not(#siteHeader .container)", ""), /#siteHeader|\.nav-more/);
 });
