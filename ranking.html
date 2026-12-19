@@ -2970,6 +2970,11 @@ async function api(
 
         token = null;
 
+        if (String(data.error || '').toLowerCase() === 'user not found') {
+            throw new Error(
+                'Your Echo pilot account is not present in the newly connected database yet. Your previous account and personal flight history have not been restored. Please do not create a replacement account if you want to keep your original pilot profile.'
+            );
+        }
 
         throw new Error(
             'Your login session has expired or is invalid. Please sign in again.'
