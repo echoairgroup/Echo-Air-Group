@@ -8,8 +8,8 @@ on:
       - "server.js"
       - "platform-extension.js"
   schedule:
-    # One incremental sync every 15 minutes, staggered to reduce queueing and DB load.
-    - cron: "7,22,37,52 * * * *"
+    # Hourly incremental sync to preserve the Neon Free compute allowance.
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
