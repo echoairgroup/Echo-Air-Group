@@ -429,7 +429,7 @@ test("all visible homepage images are self-hosted and have local source files", 
     }
 
     assert.equal(fs.existsSync(path.join(ROOT, "brand-mark.svg")), true);
-    assert.match(html, /<link rel="icon" href="https:\/\/lh3\.googleusercontent\.com\/d\/1pPTawjq1pNmovHej7om3OaZUZgRXScBQ=w1920-h913\?v=20261218-2">/);
+    assert.match(html, /<link rel="icon" type="image\/png" sizes="96x96" href="https:\/\/echoairgroup\.github\.io\/favicon\.png">/);
     assert.doesNotMatch(html, /<link rel="icon"[^>]+brand-mark\.svg/);
     assert.equal(fs.existsSync(path.join(ROOT, "assets", "homepage", "discord-icon.svg")), true);
     assert.equal(fs.existsSync(path.join(ROOT, "assets", "homepage", "tiktok-icon.svg")), true);
