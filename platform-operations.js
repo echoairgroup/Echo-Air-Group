@@ -504,7 +504,7 @@ function registerOperationsRoutes(app, dependencies) {
         try {
             await client.query("BEGIN");
             const planResult = await client.query(
-                "SELECT id, capacity, status, published, scheduled_departure FROM operations_flight_plans WHERE id=$1 FOR UPDATE",
+                "SELECT id, flight_number, departure_icao, arrival_icao, capacity, status, published, scheduled_departure FROM operations_flight_plans WHERE id=$1 FOR UPDATE",
                 [id]
             );
             const plan = planResult.rows[0];
@@ -537,6 +537,11 @@ function registerOperationsRoutes(app, dependencies) {
                 "UPDATE operations_flight_plans SET pilot_user_id=COALESCE(pilot_user_id,$1),updated_at=CURRENT_TIMESTAMP WHERE id=$2",
                 [req.user.id, id]
             );
+            const flightLabel = [plan.flight_number, plan.departure_icao + " → " + plan.arrival_icao].filter(Boolean).join(" · ");
+            await client.query(
+                "INSERT INTO pilot_notifications (user_id,title,message,level,link_url) VALUES ($1,$2,$3,'success','operations-center.html')",
+                [req.user.id, "Flight assignment confirmed", "You have been assigned to " + (flightLabel || "the selected flight plan") + "."]
+            );
             await client.query("COMMIT");
             await writeAudit(req, "operations.flight_plan.claim", "flight_plan", id, { pilotId: req.user.id });
             return res.json({ assigned: true, id, remainingSlots: Math.max(0, Number(plan.capacity) - assignedCount - 1) });
@@ -556,7 +561,7 @@ function registerOperationsRoutes(app, dependencies) {
         try {
             await client.query("BEGIN");
             const planResult = await client.query(
-                "SELECT id,status FROM operations_flight_plans WHERE id=$1 FOR UPDATE",
+                "SELECT id,flight_number,departure_icao,arrival_icao,status FROM operations_flight_plans WHERE id=$1 FOR UPDATE",
                 [id]
             );
             if (!planResult.rows.length || planResult.rows[0].status !== "planned") {
@@ -574,6 +579,11 @@ function registerOperationsRoutes(app, dependencies) {
             await client.query(
                 "UPDATE operations_flight_plans SET pilot_user_id=(SELECT user_id FROM operations_flight_plan_pilots WHERE plan_id=$1 ORDER BY created_at ASC LIMIT 1),updated_at=CURRENT_TIMESTAMP WHERE id=$1",
                 [id]
+            );
+            const flightLabel = [planResult.rows[0].flight_number, planResult.rows[0].departure_icao + " → " + planResult.rows[0].arrival_icao].filter(Boolean).join(" · ");
+            await client.query(
+                "INSERT INTO pilot_notifications (user_id,title,message,level,link_url) VALUES ($1,$2,$3,'info','operations-center.html')",
+                [req.user.id, "Flight assignment released", "Your assignment for " + (flightLabel || "the selected flight plan") + " has been released."]
             );
             await client.query("COMMIT");
             await writeAudit(req, "operations.flight_plan.unclaim", "flight_plan", id, { pilotId: req.user.id });
@@ -685,7 +695,7 @@ function registerOperationsRoutes(app, dependencies) {
         try {
             await client.query("BEGIN");
             const eventResult = await client.query(
-                "SELECT id, capacity, starts_at FROM community_events WHERE id=$1 AND published=TRUE FOR UPDATE",
+                "SELECT id, title, capacity, starts_at FROM community_events WHERE id=$1 AND published=TRUE FOR UPDATE",
                 [id]
             );
             const event = eventResult.rows[0];
@@ -707,11 +717,26 @@ function registerOperationsRoutes(app, dependencies) {
                     return res.status(409).json({ error: "This event has reached its attendance capacity." });
                 }
             }
+            const previousRsvp = await client.query(
+                "SELECT status FROM community_event_rsvps WHERE event_id=$1 AND user_id=$2",
+                [id, req.user.id]
+            );
             await client.query(
                 "INSERT INTO community_event_rsvps (event_id,user_id,status) VALUES ($1,$2,$3) " +
                 "ON CONFLICT (event_id,user_id) DO UPDATE SET status=EXCLUDED.status,updated_at=CURRENT_TIMESTAMP",
                 [id, req.user.id, status]
             );
+            if (!previousRsvp.rows[0] || previousRsvp.rows[0].status !== status) {
+                const eventTitle = String(event.title || "Community event");
+                const notificationTitle = status === "attending" ? "Event registration confirmed" : "Event marked as interested";
+                const notificationMessage = status === "attending"
+                    ? "Your place for " + eventTitle + " has been registered."
+                    : "You are now marked as interested in " + eventTitle + ".";
+                await client.query(
+                    "INSERT INTO pilot_notifications (user_id,title,message,level,link_url) VALUES ($1,$2,$3,'success','community.html')",
+                    [req.user.id, notificationTitle, notificationMessage]
+                );
+            }
             await client.query("COMMIT");
             return res.json({ registered: true, eventId: id, status });
         } catch (error) {
@@ -727,9 +752,20 @@ function registerOperationsRoutes(app, dependencies) {
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid event ID." });
         try {
-            await query("DELETE FROM community_event_rsvps WHERE event_id=$1 AND user_id=$2", [id, req.user.id]);
+            const removed = await query(
+                "DELETE FROM community_event_rsvps r USING community_events e " +
+                "WHERE r.event_id=$1 AND r.user_id=$2 AND e.id=r.event_id RETURNING e.title",
+                [id, req.user.id]
+            );
+            if (removed.rows[0]) {
+                await query(
+                    "INSERT INTO pilot_notifications (user_id,title,message,level,link_url) VALUES ($1,$2,$3,'info','community.html')",
+                    [req.user.id, "Event registration cancelled", "Your registration for " + String(removed.rows[0].title || "the event") + " has been cancelled."]
+                );
+            }
             return res.json({ cancelled: true, eventId: id });
         } catch (error) {
+            console.error("Community RSVP cancellation failed:", error.message);
             return res.status(500).json({ error: "Unable to cancel your event registration." });
         }
     });
