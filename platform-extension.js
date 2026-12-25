@@ -347,6 +347,9 @@ async function initializePlatformSchema(query) {
         "CREATE TABLE IF NOT EXISTS platform_route_overrides (departure_icao TEXT NOT NULL, arrival_icao TEXT NOT NULL, archived BOOLEAN NOT NULL DEFAULT FALSE, reason TEXT NOT NULL DEFAULT '', changed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, changed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (departure_icao, arrival_icao))",
         "CREATE TABLE IF NOT EXISTS platform_notifications (id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, message TEXT NOT NULL, level TEXT NOT NULL DEFAULT 'info' CHECK (level IN ('info','success','warning','critical')), created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, expires_at TIMESTAMPTZ)",
         "CREATE INDEX IF NOT EXISTS platform_notifications_created_idx ON platform_notifications (created_at DESC)",
+        "CREATE TABLE IF NOT EXISTS pilot_notifications (id BIGSERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120), message TEXT NOT NULL CHECK (char_length(message) BETWEEN 1 AND 2000), level TEXT NOT NULL DEFAULT 'info' CHECK (level IN ('info','success','warning')), link_url TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, read_at TIMESTAMPTZ)",
+        "CREATE INDEX IF NOT EXISTS pilot_notifications_user_created_idx ON pilot_notifications (user_id, created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS pilot_notifications_unread_idx ON pilot_notifications (user_id, created_at DESC) WHERE read_at IS NULL",
         "CREATE TABLE IF NOT EXISTS academy_courses (id SERIAL PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT 'General', level TEXT NOT NULL DEFAULT 'Beginner', duration_minutes INTEGER NOT NULL DEFAULT 30, published BOOLEAN NOT NULL DEFAULT TRUE, created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
         "CREATE TABLE IF NOT EXISTS academy_lessons (id SERIAL PRIMARY KEY, course_id INTEGER NOT NULL REFERENCES academy_courses(id) ON DELETE CASCADE, title TEXT NOT NULL, lesson_body TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, estimated_minutes INTEGER NOT NULL DEFAULT 10, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(course_id, sort_order))",
         "CREATE TABLE IF NOT EXISTS academy_quizzes (id SERIAL PRIMARY KEY, course_id INTEGER NOT NULL UNIQUE REFERENCES academy_courses(id) ON DELETE CASCADE, title TEXT NOT NULL, pass_percent INTEGER NOT NULL DEFAULT 75 CHECK (pass_percent BETWEEN 1 AND 100), created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
@@ -1234,6 +1237,47 @@ function registerPlatformRoutes(app, dependencies) {
             return res.json({ entries: result.rows });
         } catch (error) {
             return res.status(500).json({ error: "Unable to load audit history." });
+        }
+    });
+
+    app.get("/api/pilot/notifications", authenticate, async (req, res) => {
+        try {
+            const limit = clamp(req.query.limit || 50, 1, 100);
+            const [items, unread] = await Promise.all([
+                query(
+                    "SELECT id, title, message, level, link_url, created_at, read_at, (read_at IS NOT NULL) AS is_read " +
+                    "FROM pilot_notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2",
+                    [req.user.id, limit]
+                ),
+                query(
+                    "SELECT COUNT(*)::INTEGER AS count FROM pilot_notifications WHERE user_id = $1 AND read_at IS NULL",
+                    [req.user.id]
+                )
+            ]);
+            return res.json({
+                notifications: items.rows,
+                unreadCount: Number(unread.rows[0] && unread.rows[0].count || 0)
+            });
+        } catch (error) {
+            console.error("Pilot notification inbox failed:", error.message);
+            return res.status(500).json({ error: "Unable to load your notification inbox." });
+        }
+    });
+
+    app.post("/api/pilot/notifications/:id/read", authenticate, async (req, res) => {
+        const id = Number.parseInt(req.params.id, 10);
+        if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid notification ID." });
+        try {
+            const result = await query(
+                "UPDATE pilot_notifications SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP) " +
+                "WHERE id = $1 AND user_id = $2 RETURNING id, read_at",
+                [id, req.user.id]
+            );
+            if (!result.rows.length) return res.status(404).json({ error: "Notification not found." });
+            return res.json({ notificationId: id, read: true, readAt: result.rows[0].read_at });
+        } catch (error) {
+            console.error("Pilot notification read receipt failed:", error.message);
+            return res.status(500).json({ error: "Unable to update this notification." });
         }
     });
 
