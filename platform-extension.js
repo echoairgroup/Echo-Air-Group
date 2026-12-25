@@ -336,6 +336,8 @@ async function initializePlatformSchema(query) {
         "CREATE TABLE IF NOT EXISTS platform_route_overrides (departure_icao TEXT NOT NULL, arrival_icao TEXT NOT NULL, archived BOOLEAN NOT NULL DEFAULT FALSE, reason TEXT NOT NULL DEFAULT '', changed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, changed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (departure_icao, arrival_icao))",
         "CREATE TABLE IF NOT EXISTS platform_notifications (id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, message TEXT NOT NULL, level TEXT NOT NULL DEFAULT 'info' CHECK (level IN ('info','success','warning','critical')), created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, expires_at TIMESTAMPTZ)",
         "CREATE INDEX IF NOT EXISTS platform_notifications_created_idx ON platform_notifications (created_at DESC)",
+        "CREATE TABLE IF NOT EXISTS platform_notification_reads (notification_id BIGINT NOT NULL REFERENCES platform_notifications(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, read_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (notification_id,user_id))",
+        "CREATE INDEX IF NOT EXISTS platform_notification_reads_user_idx ON platform_notification_reads (user_id, read_at DESC)",
         "CREATE TABLE IF NOT EXISTS academy_courses (id SERIAL PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT 'General', level TEXT NOT NULL DEFAULT 'Beginner', duration_minutes INTEGER NOT NULL DEFAULT 30, published BOOLEAN NOT NULL DEFAULT TRUE, created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
         "CREATE TABLE IF NOT EXISTS academy_lessons (id SERIAL PRIMARY KEY, course_id INTEGER NOT NULL REFERENCES academy_courses(id) ON DELETE CASCADE, title TEXT NOT NULL, lesson_body TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, estimated_minutes INTEGER NOT NULL DEFAULT 10, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(course_id, sort_order))",
         "CREATE TABLE IF NOT EXISTS academy_quizzes (id SERIAL PRIMARY KEY, course_id INTEGER NOT NULL UNIQUE REFERENCES academy_courses(id) ON DELETE CASCADE, title TEXT NOT NULL, pass_percent INTEGER NOT NULL DEFAULT 75 CHECK (pass_percent BETWEEN 1 AND 100), created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)",
@@ -1025,6 +1027,51 @@ function registerPlatformRoutes(app, dependencies) {
             return res.json({ entries: result.rows });
         } catch (error) {
             return res.status(500).json({ error: "Unable to load audit history." });
+        }
+    });
+
+    // Authenticated pilot inbox. Only published platform notifications are returned;
+    // individual read receipts are isolated by user ID.
+    app.get("/api/pilot/notifications", authenticate, async (req, res) => {
+        try {
+            const limit = clamp(req.query.limit || 50, 1, 100);
+            const result = await query(
+                "SELECT n.id, n.title, n.message, n.level, n.created_at, n.expires_at, " +
+                "u.username AS created_by, (r.notification_id IS NOT NULL) AS is_read, r.read_at " +
+                "FROM platform_notifications n " +
+                "LEFT JOIN users u ON u.id = n.created_by " +
+                "LEFT JOIN platform_notification_reads r ON r.notification_id = n.id AND r.user_id = $1 " +
+                "WHERE n.expires_at IS NULL OR n.expires_at > CURRENT_TIMESTAMP " +
+                "ORDER BY CASE WHEN r.notification_id IS NULL THEN 0 ELSE 1 END, n.created_at DESC LIMIT $2",
+                [req.user.id, limit]
+            );
+            return res.json({
+                notifications: result.rows,
+                unreadCount: result.rows.filter(item => item.is_read !== true).length
+            });
+        } catch (error) {
+            console.error("Pilot notification inbox failed:", error.message);
+            return res.status(500).json({ error: "Unable to load your notification inbox." });
+        }
+    });
+
+    app.post("/api/pilot/notifications/:id/read", authenticate, async (req, res) => {
+        const id = Number.parseInt(req.params.id, 10);
+        if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid notification ID." });
+        try {
+            const available = await query(
+                "SELECT id FROM platform_notifications WHERE id = $1 AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)",
+                [id]
+            );
+            if (!available.rows.length) return res.status(404).json({ error: "Notification not found or expired." });
+            await query(
+                "INSERT INTO platform_notification_reads (notification_id, user_id) VALUES ($1, $2) ON CONFLICT (notification_id, user_id) DO NOTHING",
+                [id, req.user.id]
+            );
+            return res.json({ notificationId: id, read: true });
+        } catch (error) {
+            console.error("Pilot notification read receipt failed:", error.message);
+            return res.status(500).json({ error: "Unable to update this notification." });
         }
     });
 
