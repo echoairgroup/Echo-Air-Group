@@ -537,7 +537,8 @@ function registerOperationsRoutes(app, dependencies) {
                 "UPDATE operations_flight_plans SET pilot_user_id=COALESCE(pilot_user_id,$1),updated_at=CURRENT_TIMESTAMP WHERE id=$2",
                 [req.user.id, id]
             );
-            const flightLabel = [plan.flight_number, plan.departure_icao + " → " + plan.arrival_icao].filter(Boolean).join(" · ");
+            const flightRoute = [plan.departure_icao, plan.arrival_icao].filter(Boolean).join(" → ");
+            const flightLabel = [plan.flight_number, flightRoute].filter(Boolean).join(" · ");
             await client.query(
                 "INSERT INTO pilot_notifications (user_id,title,message,level,link_url) VALUES ($1,$2,$3,'success','operations-center.html')",
                 [req.user.id, "Flight assignment confirmed", "You have been assigned to " + (flightLabel || "the selected flight plan") + "."]
@@ -580,7 +581,8 @@ function registerOperationsRoutes(app, dependencies) {
                 "UPDATE operations_flight_plans SET pilot_user_id=(SELECT user_id FROM operations_flight_plan_pilots WHERE plan_id=$1 ORDER BY created_at ASC LIMIT 1),updated_at=CURRENT_TIMESTAMP WHERE id=$1",
                 [id]
             );
-            const flightLabel = [planResult.rows[0].flight_number, planResult.rows[0].departure_icao + " → " + planResult.rows[0].arrival_icao].filter(Boolean).join(" · ");
+            const flightRoute = [planResult.rows[0].departure_icao, planResult.rows[0].arrival_icao].filter(Boolean).join(" → ");
+            const flightLabel = [planResult.rows[0].flight_number, flightRoute].filter(Boolean).join(" · ");
             await client.query(
                 "INSERT INTO pilot_notifications (user_id,title,message,level,link_url) VALUES ($1,$2,$3,'info','operations-center.html')",
                 [req.user.id, "Flight assignment released", "Your assignment for " + (flightLabel || "the selected flight plan") + " has been released."]
