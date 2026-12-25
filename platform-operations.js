@@ -753,22 +753,28 @@ function registerOperationsRoutes(app, dependencies) {
     app.delete("/api/community/events/:id/rsvp", authenticate, async (req, res) => {
         const id = Number.parseInt(req.params.id, 10);
         if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid event ID." });
+        const client = await pool.connect();
         try {
-            const removed = await query(
+            await client.query("BEGIN");
+            const removed = await client.query(
                 "DELETE FROM community_event_rsvps r USING community_events e " +
                 "WHERE r.event_id=$1 AND r.user_id=$2 AND e.id=r.event_id RETURNING e.title",
                 [id, req.user.id]
             );
             if (removed.rows[0]) {
-                await query(
+                await client.query(
                     "INSERT INTO pilot_notifications (user_id,title,message,level,link_url) VALUES ($1,$2,$3,'info','community.html')",
                     [req.user.id, "Event registration cancelled", "Your registration for " + String(removed.rows[0].title || "the event") + " has been cancelled."]
                 );
             }
+            await client.query("COMMIT");
             return res.json({ cancelled: true, eventId: id });
         } catch (error) {
+            await client.query("ROLLBACK");
             console.error("Community RSVP cancellation failed:", error.message);
             return res.status(500).json({ error: "Unable to cancel your event registration." });
+        } finally {
+            client.release();
         }
     });
 
